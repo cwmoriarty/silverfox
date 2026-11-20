@@ -238,10 +238,12 @@
       }
     }
 
-    // C. Strip Chrome-exclusive manifest keys
+    // C. Strip Chrome-exclusive manifest keys (prevents Firefox schema validation warnings)
+    delete translated.sandbox;
     delete translated.minimum_chrome_version;
     delete translated.key;
     delete translated.update_url;
+    delete translated.offline_enabled;
 
     // D. Filter incompatible permissions
     const stripList = Object.keys(CompatibilityEngine.AUTO_STRIP_PERMISSIONS);

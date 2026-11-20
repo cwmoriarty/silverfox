@@ -567,9 +567,36 @@
   }
 
   /**
+   * Removes any "Switch to Chrome to install extensions and themes" promo banners, dialogs, and notices.
+   */
+  function suppressSwitchToChromeBanners() {
+    const candidates = document.querySelectorAll(
+      '[aria-label*="Switch to Chrome" i], [aria-label*="Install Chrome" i], [aria-label="Info"], [role="dialog"], [role="banner"], [role="alert"], aside, div[jscontroller], div[jsaction]'
+    );
+
+    for (const node of candidates) {
+      if (node.dataset?.silverfoxManaged === 'true' || node.id?.startsWith('silverfox-')) continue;
+      const text = (node.textContent || '').trim().toLowerCase();
+      if (
+        text.includes('switch to chrome') ||
+        text.includes('use chrome to install') ||
+        text.includes('to install extensions, switch to chrome') ||
+        (text.includes('chrome') && text.includes('install extensions') && text.includes('themes'))
+      ) {
+        const container = node.closest('[role="dialog"], [role="banner"], [aria-label="Info"], aside') || node;
+        container.classList.add('silverfox-hide-promo');
+        container.style.setProperty('display', 'none', 'important');
+        container.setAttribute('aria-hidden', 'true');
+      }
+    }
+  }
+
+  /**
    * Main page router & scanner loop.
    */
   function checkPage() {
+    suppressSwitchToChromeBanners();
+
     const extId = getExtensionIdFromUrl();
     if (!extId) {
       managedButton = null;
