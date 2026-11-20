@@ -1,0 +1,134 @@
+# Silverfox: Chrome to Firefox Extension Bridge
+
+> Install Google Chrome extensions directly from the Chrome Web Store into Mozilla Firefox with real-time compatibility checks, automated Manifest V3 translation, and local browser installation.
+
+[![Test Suite](https://img.shields.io/badge/tests-13%20passed-brightgreen.svg)](test/test-all.js)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Firefox WebExtension](https://img.shields.io/badge/Firefox-MV3%20Compatible-orange.svg)](manifest.json)
+
+---
+
+## Overview
+
+When Firefox users browse the Google Chrome Web Store (`chromewebstore.google.com`), they are met with a disabled button that states **"Available on Chrome"** or **"Add to Chrome"**.
+
+**Silverfox** changes that. Running inside Firefox, Silverfox:
+1. **Replaces the disabled button** with an active, solid red **"Add to Firefox"** action button.
+2. **Downloads and streams the raw CRX3 package** directly from Google's update infrastructure with live progress.
+3. **Executes a real-time Compatibility Engine** on the extension's manifest and JavaScript source code:
+   - **Compatible Extensions**: Translates Manifest V3 specifications (converting `background.service_worker` to Firefox background scripts, injecting Gecko IDs, stripping rejected Chrome-only keys, injecting runtime shims, sanitizing DeclarativeNetRequest rules, configuring WebAssembly CSP) and packages an installable `.xpi` file.
+   - **Incompatible Extensions**: Automatically grays out the button with an alert indicator (**"Add to Firefox [Incompatible]"**). Clicking it opens an interactive **Diagnostic Modal** detailing the exact APIs and platform constraints preventing translation (e.g., `chrome.offscreen`, `chrome.sidePanel`, `chrome.tabGroups`).
+4. **Coordinates Add-on Loading**: Automatically opens `about:debugging#/runtime/this-firefox` in a new tab upon package completion so the user can point to the `.xpi` in Downloads and load it without intrusive dialogs.
+
+---
+
+## Key Features
+
+* **Real-time Chrome Web Store DOM Injection**: Mutates native action buttons in-place and hides adjacent share icons to avoid UI conflicts with Google Web Components.
+* **Persistent Port & Keepalive Architecture**: Uses `browser.runtime.connect` long-lived ports with an active keepalive loop to prevent Firefox MV3 background event pages from hitting the 30-second idle termination limit during large downloads (e.g. 60MB+ game packages).
+* **Chunked Streaming CRX Downloader**: Pure JavaScript extractor that streams chunks via `ReadableStreamDefaultReader` to report accurate byte counts and download percentages.
+* **Deep DeclarativeNetRequest (DNR) Translation**: Inspects JSON rulesets declared in `declarative_net_request.rule_resources`, sanitizes rule IDs to positive integers, strips invalid action types, repairs broken regex expressions, and validates resource types to meet Firefox Gecko limits.
+* **WebAssembly CSP & Sandbox Support**: Injects `'wasm-unsafe-eval'` into `content_security_policy.extension_pages` and sandbox configurations to support WebAssembly and Unity WebGL game extensions natively in Firefox.
+* **Chrome Identity API Bridge**: Intercepts `chrome.identity.getAuthToken` in runtime shims and routes requests through `browser.identity.launchWebAuthFlow` using manifest OAuth2 client credentials.
+* **Background Update Checker**: Lightweight HEAD queries to Google's update endpoint compare remote CRX versions with installed history, showing available updates in the popup.
+* **Permanent Profile Installer Helper**: Includes cross-platform scripts (`install-to-profile.sh` and `install-to-profile.py`) that detect Firefox profile directories and install `.xpi` files directly to `extensions/<id>.xpi` for persistent use across browser restarts on Developer Edition, Nightly, or LibreWolf.
+* **WebExtension i18n Localization Resolution**: Resolves `__MSG_...__` placeholders by reading `_locales/<default_locale>/messages.json` directly from the package, producing clean filenames and UI headers.
+
+---
+
+## Project Structure
+
+```text
+silverfox/
+├── manifest.json              # Firefox WebExtension Manifest V3
+├── web-ext-config.cjs         # Web-ext build and packaging configuration
+├── background.js              # Background service script (CRX fetching, updates, keepalive, storage)
+├── content.js                 # Chrome Web Store DOM injector & conversion controller
+├── content.css                # Unslop-compliant styles for injected buttons & progress log
+├── core/
+│   ├── crx-parser.js          # Streaming CRX2/CRX3 binary unpacker and ZIP extractor
+│   ├── compatibility-engine.js# Compatibility rules and deep API scanner
+│   ├── translator.js          # Manifest transformer, DNR sanitizer, and .xpi repackager
+│   └── silverfox-shim.js      # Runtime compatibility polyfill (identity, gcm, system.*)
+├── lib/
+│   └── jszip.min.js           # In-browser PKZip manipulation library
+├── popup/
+│   ├── popup.html             # Extension action popup
+│   ├── popup.js               # Manual converter, update checker, and history controller
+│   └── popup.css              # Popup styling
+├── scripts/
+│   ├── install-to-profile.sh  # macOS and Linux profile installer script
+│   └── install-to-profile.py  # Cross-platform Python profile installer script
+├── icons/                     # Extension icons (16-128px)
+├── test/
+│   ├── test-all.js            # Automated unit and integration test suite (13 tests)
+│   └── test-live-conversion.js# Live download and translation test against Google servers
+└── README.md
+```
+
+---
+
+## Installation & Usage
+
+### Installing Silverfox in Firefox
+
+1. Open Mozilla Firefox and navigate to:
+   ```text
+   about:debugging#/runtime/this-firefox
+   ```
+2. Click **"Load Temporary Add-on..."**.
+3. Select the `manifest.json` file inside the `silverfox/` directory.
+4. Silverfox is now active.
+
+---
+
+### Installing a Chrome Extension via Silverfox
+
+1. In Firefox, visit any extension page on the [Google Chrome Web Store](https://chromewebstore.google.com/), for example:
+   * **[Dark Reader](https://chromewebstore.google.com/detail/dark-reader/eimadpbcbfnmbkopoojfekhnkhdbieeh)**
+2. Silverfox automatically analyzes the extension:
+   * **If Compatible**: The button is replaced by **"Add to Firefox"**. Click it.
+   * Silverfox translates the package, downloads the `.xpi`, and opens `about:debugging#/runtime/this-firefox`.
+3. Under **"This Firefox"**, click **"Load Temporary Add-on..."** and select your newly downloaded `.xpi` file from Downloads.
+
+---
+
+### Permanent Profile Installation (Developer Edition, Nightly, LibreWolf)
+
+To install converted extensions permanently across browser restarts without manual reloading:
+1. Open `about:config` and set:
+   ```text
+   xpinstall.signatures.required = false
+   ```
+2. Run the installer script from terminal:
+   ```bash
+   ./scripts/install-to-profile.sh
+   # Or using Python:
+   python3 ./scripts/install-to-profile.py
+   ```
+3. Restart Firefox to load the extension permanently.
+
+---
+
+## Testing
+
+Run the automated test suite:
+```bash
+npm test
+```
+
+Run the live Google servers download test:
+```bash
+npm run test:live
+```
+
+Run the Mozilla WebExtension linter:
+```bash
+npx web-ext lint
+```
+
+---
+
+## License
+
+MIT License. Copyright (c) 2026 cwmoriarty.

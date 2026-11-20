@@ -1,0 +1,332 @@
+/**
+ * Silverfox Extension Translator & Repackager
+ * Converts extracted Chrome extensions into standard Firefox WebExtensions (.xpi/.zip).
+ */
+
+(function (global) {
+  'use strict';
+
+  const SHIM_SOURCE = (typeof global !== 'undefined' && global.SILVERFOX_SHIM_SOURCE)
+    || (typeof require !== 'undefined' ? require('./silverfox-shim') : '');
+
+  /**
+   * Sanitizes a string for safe use in file names and Gecko IDs.
+   */
+  function sanitizeIdentifier(str) {
+    return (str || 'addon')
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, '-')
+      .replace(/-+/g, '-')
+      .replace(/^-|-$/g, '') || 'addon';
+  }
+
+  /**
+   * Resolves WebExtension i18n placeholders like "__MSG_appName__" from _locales in ZIP.
+   */
+  async function resolveManifestString(str, zip, manifest = {}) {
+    if (!str || typeof str !== 'string') return '';
+    const match = str.match(/^__MSG_([A-Za-z0-9_@]+)__$/);
+    if (!match) return str;
+
+    const key = match[1];
+    const candidateLocales = [];
+    if (manifest.default_locale) candidateLocales.push(manifest.default_locale);
+    candidateLocales.push('en', 'en_US', 'en_GB');
+
+    const localeDirs = new Set();
+    for (const path of Object.keys(zip.files)) {
+      const m = path.match(/^_locales\/([^\/]+)\/messages\.json$/i);
+      if (m) localeDirs.add(m[1]);
+    }
+
+    // Check candidate locales first
+    for (const loc of candidateLocales) {
+      for (const actualLoc of localeDirs) {
+        if (actualLoc.toLowerCase() === loc.toLowerCase()) {
+          const val = await readMessageKey(zip, actualLoc, key);
+          if (val) return val;
+        }
+      }
+    }
+
+    // Fallback: search all available locales in _locales
+    for (const actualLoc of localeDirs) {
+      const val = await readMessageKey(zip, actualLoc, key);
+      if (val) return val;
+    }
+
+    return str;
+  }
+
+  async function readMessageKey(zip, locale, key) {
+    const file = zip.file(`_locales/${locale}/messages.json`) ||
+      Object.keys(zip.files).find(p => p.toLowerCase() === `_locales/${locale.toLowerCase()}/messages.json`) &&
+      zip.file(Object.keys(zip.files).find(p => p.toLowerCase() === `_locales/${locale.toLowerCase()}/messages.json`));
+
+    if (!file) return null;
+
+    try {
+      const json = JSON.parse(await file.async('text'));
+      if (json[key]?.message) return json[key].message;
+
+      const lowerKey = key.toLowerCase();
+      for (const k of Object.keys(json)) {
+        if (k.toLowerCase() === lowerKey && json[k]?.message) {
+          return json[k].message;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  const VALID_RESOURCE_TYPES = new Set([
+    'main_frame', 'sub_frame', 'stylesheet', 'script', 'image', 'font',
+    'object', 'xmlhttprequest', 'ping', 'csp_report', 'media', 'websocket', 'other'
+  ]);
+
+  const VALID_ACTION_TYPES = new Set([
+    'block', 'allow', 'redirect', 'upgradeScheme', 'modifyHeaders', 'allowAllRequests'
+  ]);
+
+  /**
+   * Validates and sanitizes DeclarativeNetRequest rule JSON files for Firefox Gecko compatibility.
+   */
+  async function sanitizeDnrRulesets(zip, translated) {
+    if (!translated.declarative_net_request?.rule_resources) return;
+    const resources = translated.declarative_net_request.rule_resources;
+    if (!Array.isArray(resources)) return;
+
+    for (const res of resources) {
+      if (!res.path) continue;
+      const file = zip.file(res.path);
+      if (!file) continue;
+
+      try {
+        const raw = JSON.parse(await file.async('text'));
+        if (!Array.isArray(raw)) continue;
+
+        const sanitized = [];
+        let idCounter = 1;
+
+        for (const rule of raw) {
+          if (!rule || typeof rule !== 'object') continue;
+          const r = { ...rule };
+
+          // 1. Ensure unique positive integer ID
+          if (typeof r.id !== 'number' || r.id < 1 || !Number.isInteger(r.id)) {
+            r.id = idCounter++;
+          } else {
+            idCounter = Math.max(idCounter, r.id + 1);
+          }
+
+          // 2. Validate action
+          if (!r.action || !VALID_ACTION_TYPES.has(r.action.type)) {
+            continue;
+          }
+
+          // 3. Validate condition
+          if (r.condition && typeof r.condition === 'object') {
+            const cond = { ...r.condition };
+
+            // Sanitize regex filter if present
+            if (cond.regexFilter) {
+              try {
+                new RegExp(cond.regexFilter);
+              } catch (_) {
+                delete cond.regexFilter;
+                cond.urlFilter = '*';
+              }
+            }
+
+            // Sanitize resourceTypes
+            if (Array.isArray(cond.resourceTypes)) {
+              cond.resourceTypes = cond.resourceTypes.filter(rt => VALID_RESOURCE_TYPES.has(rt));
+              if (cond.resourceTypes.length === 0) delete cond.resourceTypes;
+            }
+            if (Array.isArray(cond.excludedResourceTypes)) {
+              cond.excludedResourceTypes = cond.excludedResourceTypes.filter(rt => VALID_RESOURCE_TYPES.has(rt));
+              if (cond.excludedResourceTypes.length === 0) delete cond.excludedResourceTypes;
+            }
+
+            r.condition = cond;
+          }
+
+          sanitized.push(r);
+          // Firefox Gecko limit: 30,000 rules per ruleset
+          if (sanitized.length >= 30000) break;
+        }
+
+        zip.file(res.path, JSON.stringify(sanitized, null, 2));
+      } catch (err) {
+        console.warn(`[Silverfox] Could not sanitize DNR ruleset "${res.path}":`, err.message);
+      }
+    }
+  }
+
+  /**
+   * Translates a parsed Chrome extension into a Firefox WebExtension package.
+   */
+  async function translateExtension(zip, extensionId, options = {}) {
+    const CompatibilityEngine = global.CompatibilityEngine || (typeof require !== 'undefined' ? require('./compatibility-engine') : null);
+    if (!CompatibilityEngine) {
+      throw new Error('CompatibilityEngine module not loaded.');
+    }
+
+    // 1. Read manifest.json
+    const manifestFile = zip.file('manifest.json');
+    if (!manifestFile) {
+      throw new Error('Corrupted package: manifest.json not found in archive root.');
+    }
+
+    let manifest;
+    try {
+      manifest = JSON.parse(await manifestFile.async('text'));
+    } catch (e) {
+      throw new Error(`Failed to parse manifest.json: ${e.message}`);
+    }
+
+    // 2. Resolve human-readable extension name from i18n locales or options
+    let humanName = await resolveManifestString(manifest.name, zip, manifest);
+    if ((!humanName || humanName.startsWith('__MSG_')) && options.name) {
+      humanName = options.name;
+    }
+    if (!humanName || humanName.startsWith('__MSG_')) {
+      humanName = 'Extension';
+    }
+
+    // 3. Scan code files and evaluate compatibility
+    const scanResults = await CompatibilityEngine.scanZipForApis(zip);
+    const report = CompatibilityEngine.evaluateCompatibility(manifest, scanResults, humanName);
+
+    if (!report.compatible && !options.force) {
+      return {
+        success: false,
+        compatible: false,
+        report,
+        name: humanName,
+        version: manifest.version,
+        error: 'Extension contains fatal incompatibilities with Firefox.'
+      };
+    }
+
+    // 4. Transform manifest for Firefox WebExtensions
+    const translated = JSON.parse(JSON.stringify(manifest));
+    const safeName = sanitizeIdentifier(humanName);
+    const shortId = extensionId ? extensionId.substring(0, 12) : 'addon';
+
+    // A. Inject Gecko ID in browser_specific_settings
+    translated.browser_specific_settings = translated.browser_specific_settings || {};
+    translated.browser_specific_settings.gecko = translated.browser_specific_settings.gecko || {};
+    if (!translated.browser_specific_settings.gecko.id) {
+      translated.browser_specific_settings.gecko.id = options.geckoId || `${safeName}-${shortId}@silverfox.local`;
+    }
+    if (!translated.browser_specific_settings.gecko.strict_min_version) {
+      translated.browser_specific_settings.gecko.strict_min_version = '109.0';
+    }
+
+    // B. Transform background scripts
+    if (translated.background) {
+      if (translated.manifest_version === 3 && translated.background.service_worker) {
+        translated.background = {
+          scripts: ['silverfox-shim.js', translated.background.service_worker],
+          type: translated.background.type || 'module'
+        };
+      } else if (Array.isArray(translated.background.scripts)) {
+        if (!translated.background.scripts.includes('silverfox-shim.js')) {
+          translated.background.scripts.unshift('silverfox-shim.js');
+        }
+      }
+    }
+
+    // C. Strip Chrome-exclusive manifest keys
+    delete translated.minimum_chrome_version;
+    delete translated.key;
+    delete translated.update_url;
+
+    // D. Filter incompatible permissions
+    const stripList = Object.keys(CompatibilityEngine.AUTO_STRIP_PERMISSIONS);
+    if (Array.isArray(translated.permissions)) {
+      translated.permissions = translated.permissions.filter(p => !stripList.includes(p));
+    }
+    if (Array.isArray(translated.optional_permissions)) {
+      translated.optional_permissions = translated.optional_permissions.filter(p => !stripList.includes(p));
+    }
+
+    // E. Prepend shim to content_scripts
+    if (Array.isArray(translated.content_scripts)) {
+      for (const cs of translated.content_scripts) {
+        if (Array.isArray(cs.js) && !cs.js.includes('silverfox-shim.js')) {
+          cs.js.unshift('silverfox-shim.js');
+        }
+      }
+    }
+
+    // F. WebAssembly CSP & Sandbox Support
+    // Firefox MV3 requires 'wasm-unsafe-eval' in content_security_policy.extension_pages
+    // to permit WebAssembly.instantiate() or WebAssembly.compile().
+    const hasWasm = Object.keys(zip.files).some(f => f.toLowerCase().endsWith('.wasm') || f.toLowerCase().includes('wasm'));
+    if (hasWasm || translated.content_security_policy) {
+      translated.content_security_policy = translated.content_security_policy || {};
+      let ep = translated.content_security_policy.extension_pages || "script-src 'self'; object-src 'self';";
+      if (!ep.includes("'wasm-unsafe-eval'")) {
+        if (ep.includes("script-src")) {
+          ep = ep.replace(/script-src\s+([^;]+)/, "script-src $1 'wasm-unsafe-eval'");
+        } else {
+          ep += " script-src 'self' 'wasm-unsafe-eval';";
+        }
+      }
+      translated.content_security_policy.extension_pages = ep;
+
+      if (translated.sandbox && Array.isArray(translated.sandbox.pages)) {
+        let sb = translated.content_security_policy.sandbox || "sandbox allow-scripts allow-forms allow-popups; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval';";
+        if (!sb.includes("'wasm-unsafe-eval'")) {
+          sb = sb.replace(/script-src\s+([^;]+)/, "script-src $1 'wasm-unsafe-eval'");
+        }
+        translated.content_security_policy.sandbox = sb;
+      }
+    }
+
+    // G. DeclarativeNetRequest ruleset validation & sanitization
+    await sanitizeDnrRulesets(zip, translated);
+
+    // 5. Inject runtime shim and write transformed manifest into ZIP
+    zip.file('silverfox-shim.js', SHIM_SOURCE);
+    zip.file('manifest.json', JSON.stringify(translated, null, 2));
+
+    // 6. Repackage into .xpi
+    const exportFormat = options.format || 'xpi';
+    const filename = `${safeName}-${manifest.version || '1.0'}-firefox.${exportFormat}`;
+    const output = await zip.generateAsync({
+      type: typeof window !== 'undefined' ? 'blob' : 'uint8array',
+      compression: 'DEFLATE',
+      compressionOptions: { level: 6 }
+    });
+
+    return {
+      success: true,
+      compatible: true,
+      report,
+      filename,
+      format: exportFormat,
+      output,
+      translatedManifest: translated,
+      name: humanName,
+      version: manifest.version,
+      id: translated.browser_specific_settings.gecko.id
+    };
+  }
+
+  const Translator = {
+    EMBEDDED_SHIM_SOURCE: SHIM_SOURCE,
+    SHIM_SOURCE,
+    sanitizeIdentifier,
+    resolveManifestString,
+    translateExtension
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = Translator;
+  } else {
+    global.Translator = Translator;
+  }
+})(typeof globalThis !== 'undefined' ? globalThis : this);

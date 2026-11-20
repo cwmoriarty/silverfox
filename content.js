@@ -1,0 +1,628 @@
+/**
+ * Silverfox Content Script
+ * Directly transforms Chrome Web Store install buttons into "Add to Firefox" action buttons,
+ * provides live in-page conversion status and progress reporting above "Overview",
+ * and coordinates Firefox WebExtension installation without intrusive modal popups.
+ */
+
+(function () {
+  'use strict';
+
+  let currentExtensionId = null;
+  let isChecking = false;
+  let cachedEvaluation = null;
+  let managedButton = null;
+  let scheduledFrame = null;
+  let fallbackTimer = null;
+
+  /**
+   * Safe DOM node factory.
+   */
+  function el(tag, attrs = {}, children = []) {
+    const element = document.createElement(tag);
+    for (const [key, val] of Object.entries(attrs)) {
+      if (key === 'className') {
+        element.className = val;
+      } else if (key === 'style' && typeof val === 'object') {
+        Object.assign(element.style, val);
+      } else if (key.startsWith('on') && typeof val === 'function') {
+        element.addEventListener(key.slice(2).toLowerCase(), val);
+      } else if (key === 'id') {
+        element.id = val;
+      } else if (key === 'role' || key.startsWith('aria-') || key.startsWith('data-') || key === 'target' || key === 'href') {
+        element.setAttribute(key, val);
+      } else {
+        element[key] = val;
+      }
+    }
+    for (const child of children) {
+      if (child === null || child === undefined) continue;
+      if (typeof child === 'string' || typeof child === 'number') {
+        element.appendChild(document.createTextNode(String(child)));
+      } else if (child instanceof Node) {
+        element.appendChild(child);
+      }
+    }
+    return element;
+  }
+
+  /**
+   * Extracts the 32-character extension ID from the current URL.
+   */
+  function getExtensionIdFromUrl(url = window.location.href) {
+    const match = url.match(/(?:detail\/)(?:[^\/\?\#]+\/)?([a-p]{32})/i);
+    return match ? match[1].toLowerCase() : null;
+  }
+
+  /**
+   * Locates the "Overview" section element on the Chrome Web Store page.
+   */
+  function findOverviewElement() {
+    const direct = document.querySelector('.MHH2Z, section.qG8Q4d, section[aria-label="Overview"]');
+    if (direct) return direct;
+
+    const headings = document.querySelectorAll('h2, h3, .p9xg1, .SmeJW');
+    for (const h of headings) {
+      if ((h.textContent || '').trim().toLowerCase() === 'overview') {
+        return h.closest('.MHH2Z') || h.closest('section') || h.parentElement || h;
+      }
+    }
+    return document.querySelector('main') || document.body;
+  }
+
+  /**
+   * Creates or retrieves the Conversion status container positioned immediately above "Overview".
+   */
+  function getOrCreateConversionSection() {
+    let section = document.getElementById('silverfox-conversion-section');
+    if (!section) {
+      section = el('section', { id: 'silverfox-conversion-section', className: 'silverfox-conversion-section' }, [
+        el('div', { className: 'silverfox-conversion-header-row' }, [
+          el('h2', { className: 'silverfox-conversion-heading' }, ['Add-on conversion']),
+          el('div', { className: 'silverfox-conversion-percent', id: 'sf-progress-percent' }, ['0%'])
+        ]),
+        el('div', { className: 'silverfox-progress-track' }, [
+          el('div', { className: 'silverfox-progress-bar', id: 'sf-progress-bar', style: { width: '0%' } })
+        ]),
+        el('div', { className: 'silverfox-conversion-status-text', id: 'sf-progress-status' }, [
+          'Ready to convert'
+        ]),
+        el('div', { className: 'silverfox-conversion-details-box' }, [
+          el('div', { className: 'silverfox-conversion-details-header' }, ['Diagnostic log']),
+          el('div', { className: 'silverfox-conversion-logs', id: 'sf-progress-logs' })
+        ]),
+        el('div', {
+          className: 'silverfox-conversion-next-steps',
+          id: 'sf-conversion-next-steps',
+          style: { display: 'none' }
+        }, [
+          el('button', {
+            className: 'silverfox-action-btn-primary',
+            id: 'sf-conv-open-debug-btn',
+            onclick: () => {
+              if (typeof browser !== 'undefined' && browser.runtime) {
+                browser.runtime.sendMessage({ action: 'openDebugger' }).catch(() => {
+                  window.open('about:debugging#/runtime/this-firefox', '_blank');
+                });
+              } else {
+                window.open('about:debugging#/runtime/this-firefox', '_blank');
+              }
+            }
+          }, ['Open add-on loader']),
+          el('span', { className: 'silverfox-conversion-guide-text', id: 'sf-conv-guide-text' })
+        ])
+      ]);
+
+      const overviewEl = findOverviewElement();
+      if (overviewEl && overviewEl.parentNode) {
+        overviewEl.parentNode.insertBefore(section, overviewEl);
+      } else {
+        const main = document.querySelector('main') || document.body;
+        main.insertBefore(section, main.firstChild);
+      }
+    }
+    return section;
+  }
+
+  /**
+   * Appends an entry to the live conversion log and updates progress percentage.
+   */
+  function updateConversionProgress(percent, statusMessage, detailText, type = 'normal') {
+    getOrCreateConversionSection();
+
+    const percentEl = document.getElementById('sf-progress-percent');
+    const barEl = document.getElementById('sf-progress-bar');
+    const statusEl = document.getElementById('sf-progress-status');
+    const logsEl = document.getElementById('sf-progress-logs');
+
+    const clamped = Math.min(100, Math.max(0, percent));
+    if (percentEl) percentEl.textContent = `${clamped}%`;
+    if (barEl) barEl.style.width = `${clamped}%`;
+    if (statusEl && statusMessage) statusEl.textContent = statusMessage;
+
+    if (logsEl && detailText) {
+      const now = new Date();
+      const timeStr = now.toTimeString().split(' ')[0] + '.' + String(now.getMilliseconds()).padStart(3, '0');
+
+      let msgClass = 'silverfox-log-msg';
+      if (type === 'success') msgClass += ' silverfox-log-msg-success';
+      if (type === 'error') msgClass += ' silverfox-log-msg-error';
+
+      const entry = el('div', { className: 'silverfox-log-entry' }, [
+        el('span', { className: 'silverfox-log-time' }, [`[${timeStr}]`]),
+        el('span', { className: msgClass }, [detailText])
+      ]);
+
+      logsEl.appendChild(entry);
+      logsEl.scrollTop = logsEl.scrollHeight;
+    }
+  }
+
+  /**
+   * Identifies whether an element is a native Chrome Web Store share button.
+   */
+  function isShareButton(button) {
+    if (!button) return false;
+    const aria = (button.getAttribute('aria-label') || '').toLowerCase();
+    const text = (button.textContent || '').trim().toLowerCase();
+    const title = (button.getAttribute('title') || '').toLowerCase();
+    if (aria.includes('share') || text === 'share' || title.includes('share')) return true;
+    if (button.querySelector('[aria-label*="share" i], svg[class*="share" i]')) return true;
+    return false;
+  }
+
+  /**
+   * Hides native share buttons adjacent to the install button.
+   */
+  function hideAdjacentShareButton(button) {
+    const container = button.closest('.kgmDH, .OdjmDb') || button.parentElement;
+    if (container) {
+      const shareBtns = container.querySelectorAll('button[aria-label*="share" i], [aria-label="Share"]');
+      shareBtns.forEach(b => {
+        b.classList.add('silverfox-hide-share');
+        b.style.display = 'none';
+      });
+      if (container.parentElement) {
+        const siblingShare = container.parentElement.querySelectorAll('button[aria-label*="share" i], [aria-label="Share"]');
+        siblingShare.forEach(b => {
+          b.classList.add('silverfox-hide-share');
+          b.style.display = 'none';
+        });
+      }
+    }
+  }
+
+  /**
+   * Transforms the native "Add to Chrome" button into an active "Add to Firefox" button.
+   */
+  function transformButton(button, extensionId) {
+    if (!button || button.dataset.silverfoxManaged === 'true') {
+      return false;
+    }
+
+    // Never transform share buttons
+    if (isShareButton(button)) {
+      return false;
+    }
+
+    button.dataset.silverfoxManaged = 'true';
+    button.removeAttribute('disabled');
+    button.removeAttribute('aria-describedby');
+
+    button.classList.add('silverfox-active-btn');
+    button.classList.remove('silverfox-incompatible-btn');
+
+    // Remove or suppress any icon inside the button (e.g. share icon or Chrome logo)
+    const icons = button.querySelectorAll('svg, i, .UywwFc-kSE9Ce, [aria-hidden="true"]');
+    icons.forEach(ic => {
+      ic.style.display = 'none';
+    });
+
+    const labelSpan = button.querySelector('span[jsname="V67aGc"], span.UywwFc-vQzf8d') || button;
+    labelSpan.textContent = 'Add to Firefox';
+
+    button.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      handleInstallClick(button, extensionId);
+    }, true);
+
+    hideAdjacentShareButton(button);
+
+    return true;
+  }
+
+  /**
+   * Searches the DOM for the install button and applies transformation.
+   */
+  function scanAndApply(extensionId) {
+    // 1. Text-based search strictly for "Add to Chrome" or "Available on Chrome"
+    const allButtons = document.querySelectorAll('button, [role="button"]');
+    for (const b of allButtons) {
+      if (isShareButton(b)) continue;
+      const text = (b.textContent || '').trim();
+      const aria = (b.getAttribute('aria-label') || '').trim();
+      if (text.includes('Add to Chrome') || text.includes('Available on Chrome') ||
+          aria.includes('Add to Chrome') || aria.includes('Available on Chrome')) {
+        if (transformButton(b, extensionId)) {
+          managedButton = b;
+          return;
+        }
+      }
+    }
+
+    // 2. Query primary install container buttons (excluding share buttons)
+    const primaryButtons = document.querySelectorAll(
+      '.kgmDH button, .OdjmDb button, button[jscontroller="O626Fe"]'
+    );
+    for (const btn of primaryButtons) {
+      if (isShareButton(btn)) continue;
+      if (transformButton(btn, extensionId)) {
+        managedButton = btn;
+        return;
+      }
+    }
+
+    // 3. Fallback container injection if element not yet rendered
+    const container = document.querySelector('.kgmDH, .OdjmDb');
+    if (container && !container.querySelector('button.silverfox-active-btn')) {
+      const existingBtn = container.querySelector('button');
+      if (existingBtn && !isShareButton(existingBtn)) {
+        if (transformButton(existingBtn, extensionId)) {
+          managedButton = existingBtn;
+          return;
+        }
+      } else if (!existingBtn) {
+        let root = document.getElementById('silverfox-root');
+        if (!root) {
+          const fallbackBtn = el('button', {
+            className: 'silverfox-active-btn',
+            id: 'silverfox-fallback-btn',
+            'data-silverfox-managed': 'true'
+          }, [el('span', {}, ['Add to Firefox'])]);
+
+          fallbackBtn.onclick = (e) => {
+            e.preventDefault();
+            e.stopImmediatePropagation();
+            handleInstallClick(fallbackBtn, extensionId);
+          };
+
+          root = el('div', { id: 'silverfox-root' }, [fallbackBtn]);
+          container.appendChild(root);
+          managedButton = fallbackBtn;
+        }
+      }
+    }
+
+    // Non-blocking background compatibility pre-evaluation
+    if (!cachedEvaluation && !isChecking) {
+      runCompatibilityCheck(extensionId);
+    }
+  }
+
+  /**
+   * Queries background service for compatibility analysis (non-blocking).
+   */
+  async function runCompatibilityCheck(extensionId) {
+    isChecking = true;
+    try {
+      const response = await browser.runtime.sendMessage({
+        action: 'checkCompatibility',
+        extensionId
+      });
+
+      isChecking = false;
+      if (response && response.success) {
+        cachedEvaluation = response.report;
+        if (!response.compatible) {
+          const buttons = document.querySelectorAll('.silverfox-active-btn');
+          for (const btn of buttons) {
+            btn.classList.remove('silverfox-active-btn');
+            btn.classList.add('silverfox-incompatible-btn');
+            const span = btn.querySelector('span[jsname="V67aGc"], span.UywwFc-vQzf8d') || btn;
+            span.textContent = 'Add to Firefox [Incompatible]';
+          }
+        }
+      }
+    } catch (_) {
+      isChecking = false;
+    }
+  }
+
+  /**
+   * Handles user clicking the active "Add to Firefox" button.
+   * Converts package and directly opens the screen where the user points to the file.
+   * Uses a persistent Port connection to keep the background event page alive and stream live progress.
+   */
+  async function handleInstallClick(button, extensionId) {
+    const originalLabel = button.textContent;
+    button.classList.add('silverfox-loading-btn');
+    const labelSpan = button.querySelector('span[jsname="V67aGc"], span.UywwFc-vQzf8d') || button;
+    labelSpan.textContent = 'Translating';
+
+    const convSection = getOrCreateConversionSection();
+    convSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+    updateConversionProgress(5, 'Connecting to Chrome update server', `Initiated fetch for extension ID: ${extensionId}`);
+
+    const pageTitle = document.querySelector('h1')?.textContent?.trim() || '';
+
+    // Communicate via long-lived Port to stream real progress and keep the background script alive
+    const executeConversion = () => {
+      return new Promise((resolve, reject) => {
+        let port = null;
+        let completed = false;
+
+        try {
+          if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.connect) {
+            port = browser.runtime.connect({ name: 'silverfox-convert' });
+          }
+        } catch (_) {
+          port = null;
+        }
+
+        if (port) {
+          port.onMessage.addListener((msg) => {
+            if (msg.type === 'progress') {
+              updateConversionProgress(msg.percent || 50, msg.message, msg.message);
+            } else if (msg.type === 'result') {
+              completed = true;
+              resolve(msg);
+            }
+          });
+
+          port.onDisconnect.addListener(() => {
+            if (!completed) {
+              const err = browser.runtime.lastError;
+              const errMsg = (err && err.message)
+                ? err.message
+                : 'Connection to background service closed unexpectedly. If you recently updated the extension, please refresh this tab.';
+              reject(new Error(errMsg));
+            }
+          });
+
+          port.postMessage({
+            action: 'convertAndDownload',
+            extensionId,
+            options: { name: pageTitle }
+          });
+        } else {
+          // Fallback to one-shot sendMessage if port connection cannot be made
+          browser.runtime.sendMessage({
+            action: 'convertAndDownload',
+            extensionId,
+            options: { name: pageTitle }
+          }).then(resolve).catch(reject);
+        }
+      });
+    };
+
+    try {
+      const response = await executeConversion();
+
+      if (!response.success) {
+        if (!response.compatible && response.report) {
+          updateConversionProgress(100, 'Conversion halted due to platform incompatibility', 'Fatal blocker detected: ' + (response.report.blockers[0]?.title || 'Unsupported API'), 'error');
+          showIncompatibleModal(response.report);
+          button.classList.remove('silverfox-loading-btn');
+          button.classList.add('silverfox-incompatible-btn');
+          labelSpan.textContent = 'Add to Firefox [Incompatible]';
+          return;
+        }
+        throw new Error(response.error || 'Conversion failed');
+      }
+
+      const displayName = (response.name && !response.name.startsWith('__MSG_'))
+        ? response.name
+        : (pageTitle || 'Extension');
+
+      // Update in-page progress banner
+      updateConversionProgress(
+        100,
+        `Conversion complete. Package saved as ${response.filename}`,
+        `Successfully translated "${displayName}" v${response.version}. Injected Gecko ID: ${response.geckoId}. Ready to load in Firefox.`,
+        'success'
+      );
+
+      // Present clean in-page action bar above Overview
+      const nextSteps = document.getElementById('sf-conversion-next-steps');
+      const guideText = document.getElementById('sf-conv-guide-text');
+      if (nextSteps && guideText) {
+        guideText.textContent = '';
+        guideText.append(
+          document.createTextNode('In the opened tab, select '),
+          el('strong', {}, ['This Firefox']),
+          document.createTextNode(' -> click '),
+          el('strong', {}, ['Load Temporary Add-on...']),
+          document.createTextNode(' -> select '),
+          el('code', {}, [response.filename || 'extension.xpi']),
+          document.createTextNode(' from Downloads')
+        );
+        nextSteps.style.display = 'flex';
+      }
+
+      // Download fallback if downloads API was blocked
+      if (response.downloadUrl && !response.downloadId) {
+        const a = el('a', { href: response.downloadUrl, download: response.filename || 'extension.xpi' });
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+      }
+
+      // Transform the in-page button to a direct shortcut to the loader tab
+      button.classList.remove('silverfox-loading-btn');
+      button.classList.add('silverfox-active-btn');
+      labelSpan.textContent = 'Open add-on loader';
+      button.onclick = (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        browser.runtime.sendMessage({ action: 'openDebugger' }).catch(() => {
+          window.open('about:debugging#/runtime/this-firefox', '_blank');
+        });
+      };
+    } catch (err) {
+      console.error('[Silverfox] Install error:', err);
+      let errMsg = err.message || 'Conversion failed';
+      if (errMsg.includes('Receiving end does not exist') || errMsg.includes('closed unexpectedly')) {
+        errMsg = 'Extension background service disconnected. Please reload this store page and try again.';
+      }
+      updateConversionProgress(0, 'Conversion failed', errMsg, 'error');
+      button.classList.remove('silverfox-loading-btn');
+      labelSpan.textContent = originalLabel || 'Add to Firefox';
+      alert(`Silverfox Conversion Error: ${errMsg}`);
+    }
+  }
+
+  /**
+   * Generic Modal Factory (Used only for Incompatible Platform Blockers)
+   */
+  function showModal({ title, bodyChildren, footerChildren }) {
+    let overlay = document.getElementById('silverfox-modal-overlay');
+    if (!overlay) {
+      overlay = el('div', { id: 'silverfox-modal-overlay' });
+      document.body.appendChild(overlay);
+    }
+    overlay.textContent = '';
+
+    const closeBtn = el('button', { className: 'silverfox-modal-close-btn', 'aria-label': 'Close' }, ['Close']);
+    const modal = el('div', {
+      className: 'silverfox-modal',
+      role: 'dialog',
+      'aria-modal': 'true',
+      'aria-labelledby': 'sf-modal-title'
+    }, [
+      el('div', { className: 'silverfox-modal-header' }, [
+        el('h2', { className: 'silverfox-modal-title', id: 'sf-modal-title' }, [title]),
+        closeBtn
+      ]),
+      el('div', { className: 'silverfox-modal-body' }, bodyChildren),
+      el('div', { className: 'silverfox-modal-footer' }, footerChildren)
+    ]);
+
+    overlay.appendChild(modal);
+
+    const closeModal = () => overlay.classList.remove('silverfox-modal-visible');
+    closeBtn.onclick = closeModal;
+    overlay.onclick = (e) => { if (e.target === overlay) closeModal(); };
+
+    const keyHandler = (e) => {
+      if (e.key === 'Escape') {
+        closeModal();
+        document.removeEventListener('keydown', keyHandler);
+      }
+    };
+    document.addEventListener('keydown', keyHandler);
+
+    overlay.classList.add('silverfox-modal-visible');
+    return closeModal;
+  }
+
+  /**
+   * Diagnostic Modal for Incompatible Extensions (Fatal Chrome Blockers)
+   */
+  function showIncompatibleModal(report) {
+    const pageTitle = document.querySelector('h1')?.textContent?.trim() || '';
+    let extName = report.name;
+    if (!extName || extName.startsWith('__MSG_')) {
+      extName = pageTitle || 'This Chrome Extension';
+    }
+    const blockers = report.blockers || [];
+
+    const blockerNodes = blockers.length > 0
+      ? blockers.map(b => el('div', { className: 'silverfox-blocker-card' }, [
+          el('div', { className: 'silverfox-blocker-title' }, [b.title || 'Platform Blocker']),
+          el('div', { className: 'silverfox-blocker-desc' }, [b.reason || 'Unsupported API']),
+          b.recommendation ? el('div', { className: 'silverfox-blocker-rec' }, [`Recommendation: ${b.recommendation}`]) : null
+        ].filter(Boolean)))
+      : [el('div', { className: 'silverfox-blocker-card' }, [
+          el('div', { className: 'silverfox-blocker-desc' }, ['Platform incompatibility detected.'])
+        ])];
+
+    const dismissBtn = el('button', { className: 'silverfox-btn-secondary' }, ['Dismiss']);
+    const closeModal = showModal({
+      title: 'Translation blocked',
+      bodyChildren: [
+        el('div', { className: 'silverfox-badge silverfox-badge-warning' }, [
+          el('span', {}, ['Incompatible with Firefox WebExtensions'])
+        ]),
+        el('p', {}, [
+          el('strong', {}, [extName]),
+          document.createTextNode(' cannot be automatically translated because it relies on unsupported Chrome APIs:')
+        ]),
+        el('div', { className: 'silverfox-blocker-list' }, blockerNodes),
+        el('p', { style: { fontSize: '13px', color: '#525252', marginTop: '16px' } }, [
+          document.createTextNode('Firefox does not implement Chrome-specific APIs such as chrome.offscreen or dynamic chrome.sidePanel.')
+        ])
+      ],
+      footerChildren: [
+        el('a', {
+          href: `https://addons.mozilla.org/firefox/search/?q=${encodeURIComponent(extName)}`,
+          target: '_blank',
+          className: 'silverfox-action-btn-primary'
+        }, ['Search Firefox add-ons']),
+        dismissBtn
+      ]
+    });
+    dismissBtn.onclick = closeModal;
+  }
+
+  /**
+   * Main page router & scanner loop.
+   */
+  function checkPage() {
+    const extId = getExtensionIdFromUrl();
+    if (!extId) {
+      managedButton = null;
+      return;
+    }
+
+    if (extId !== currentExtensionId) {
+      currentExtensionId = extId;
+      cachedEvaluation = null;
+      managedButton = null;
+      const oldConv = document.getElementById('silverfox-conversion-section');
+      if (oldConv) oldConv.remove();
+    }
+
+    if (managedButton && managedButton.isConnected && managedButton.dataset.silverfoxManaged === 'true') {
+      return;
+    }
+
+    scanAndApply(extId);
+  }
+
+  function scheduleCheck() {
+    if (scheduledFrame) return;
+    scheduledFrame = requestAnimationFrame(() => {
+      scheduledFrame = null;
+      checkPage();
+    });
+  }
+
+  // 1. Initial check
+  checkPage();
+
+  // 2. Coalescing MutationObserver via requestAnimationFrame
+  const observer = new MutationObserver(() => {
+    scheduleCheck();
+  });
+  observer.observe(document.documentElement, { childList: true, subtree: true });
+
+  // 3. Navigation change listeners for SPAs
+  window.addEventListener('popstate', scheduleCheck);
+
+  // 4. Low-frequency fallback interval (1000ms) only active when button is unattached
+  fallbackTimer = setInterval(() => {
+    if (!managedButton || !managedButton.isConnected) {
+      checkPage();
+    }
+  }, 1000);
+
+  window.addEventListener('beforeunload', () => {
+    if (fallbackTimer) clearInterval(fallbackTimer);
+    if (scheduledFrame) cancelAnimationFrame(scheduledFrame);
+    observer.disconnect();
+  });
+
+  console.info('[Silverfox] Content script active on Chrome Web Store.');
+})();

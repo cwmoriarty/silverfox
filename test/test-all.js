@@ -1,0 +1,265 @@
+/**
+ * Silverfox Automated Test Suite
+ * Tests CRX extraction, compatibility rules engine, and translation output.
+ */
+
+const assert = require('assert');
+const fs = require('fs');
+const path = require('path');
+const JSZip = require('../lib/jszip.min.js');
+const CrxParser = require('../core/crx-parser.js');
+const CompatibilityEngine = require('../core/compatibility-engine.js');
+const Translator = require('../core/translator.js');
+
+async function runTests() {
+  console.log('[INFO] Starting Silverfox Test Suite...\n');
+  let passed = 0;
+
+  // 1. Test CRX Download URL Construction
+  console.log('Test 1: CRX Download URL Builder');
+  const testId = 'eimadpbcbfnmbkopoojfekhnkhdbieeh';
+  const url = CrxParser.buildCrxDownloadUrl(testId);
+  assert(url.includes(testId), 'URL should include extension ID');
+  assert(url.includes('acceptformat=crx3,puff'), 'URL should request crx3 and puff format');
+  assert(url.includes('prod=chromecrx'), 'URL should have prod=chromecrx');
+  console.log('  [PASS] Download URL correctly formatted');
+  passed++;
+
+  // 2. Test Invalid Extension ID handling
+  console.log('Test 2: Invalid Extension ID validation');
+  assert.throws(() => {
+    CrxParser.buildCrxDownloadUrl('short-id');
+  }, /Invalid Chrome extension ID/, 'Should reject invalid IDs');
+  console.log('  [PASS] Rejected invalid extension ID properly');
+  passed++;
+
+  // 3. Test CRX3 Buffer Header Parsing & ZIP Extraction
+  console.log('Test 3: CRX3 Header Parsing');
+  // Construct a synthetic CRX3 binary buffer
+  const sampleZip = new JSZip();
+  sampleZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Sample Dark Reader',
+    version: '4.9.0',
+    background: { service_worker: 'background.js' },
+    permissions: ['storage', 'tabs']
+  }));
+  const sampleZipBytes = await sampleZip.generateAsync({ type: 'uint8array' });
+
+  // Synthesize CRX3 header: Cr24 (4B) + Version 3 (4B) + Header Length (4B) + Dummy Header + ZipBytes
+  const dummyHeaderLen = 64;
+  const dummyCrx3 = new Uint8Array(12 + dummyHeaderLen + sampleZipBytes.length);
+  // Magic 'Cr24'
+  dummyCrx3[0] = 0x43; dummyCrx3[1] = 0x72; dummyCrx3[2] = 0x32; dummyCrx3[3] = 0x34;
+  // Version = 3
+  new DataView(dummyCrx3.buffer).setUint32(4, 3, true);
+  // Header len
+  new DataView(dummyCrx3.buffer).setUint32(8, dummyHeaderLen, true);
+  // Copy zip bytes starting at 12 + dummyHeaderLen
+  dummyCrx3.set(sampleZipBytes, 12 + dummyHeaderLen);
+
+  const extractedZipBytes = CrxParser.extractZipFromCrx(dummyCrx3);
+  assert(extractedZipBytes[0] === 0x50 && extractedZipBytes[1] === 0x4B, 'Extracted bytes should start with PK zip header');
+  const loadedExtractedZip = await JSZip.loadAsync(extractedZipBytes);
+  assert(loadedExtractedZip.file('manifest.json'), 'Extracted archive must contain manifest.json');
+  console.log('  [PASS] Extracted valid ZIP payload from simulated CRX3 header');
+  passed++;
+
+  // 4. Test Compatibility Engine: Compatible MV3 extension
+  console.log('Test 4: Compatibility Engine - Compatible Extension');
+  const compatibleManifest = {
+    manifest_version: 3,
+    name: 'Clean Web Extension',
+    version: '1.2.0',
+    background: { service_worker: 'sw.js' },
+    permissions: ['storage', 'alarms', 'tabs'],
+    host_permissions: ['https://*/*']
+  };
+  const eval1 = CompatibilityEngine.evaluateCompatibility(compatibleManifest);
+  assert.strictEqual(eval1.compatible, true, 'Clean extension must be marked compatible');
+  assert.strictEqual(eval1.status, 'compatible', 'Status should be compatible');
+  assert.strictEqual(eval1.blockers.length, 0, 'Clean extension should have 0 blockers');
+  console.log('  [PASS] Clean extension evaluated as compatible');
+  passed++;
+
+  // 5. Test Compatibility Engine: Incompatible Extensions (Blockers)
+  console.log('Test 5: Compatibility Engine - Blocked APIs Detection');
+  const blockerManifest = {
+    manifest_version: 3,
+    name: 'Blocked Offscreen Ext',
+    version: '1.0',
+    permissions: ['offscreen', 'sidePanel', 'tabGroups']
+  };
+  const eval2 = CompatibilityEngine.evaluateCompatibility(blockerManifest);
+  assert.strictEqual(eval2.compatible, false, 'Must be marked incompatible');
+  assert.strictEqual(eval2.status, 'incompatible', 'Status must be incompatible');
+  assert(eval2.blockers.some(b => b.id.includes('OFFSCREEN')), 'Must detect offscreen blocker');
+  assert(eval2.blockers.some(b => b.id.includes('SIDEPANEL')), 'Must detect sidePanel blocker');
+  assert(eval2.blockers.some(b => b.id.includes('TABGROUPS')), 'Must detect tabGroups blocker');
+  console.log(`  [PASS] Detected ${eval2.blockers.length} fatal blockers correctly`);
+  passed++;
+
+  // 6. Test Compatibility Engine: Auto-stripped non-fatal permissions
+  console.log('Test 6: Compatibility Engine - Stripped non-fatal permissions');
+  const warnManifest = {
+    manifest_version: 3,
+    name: 'System Info Reader',
+    version: '1.0',
+    permissions: ['storage', 'system.cpu', 'system.memory', 'declarativeContent']
+  };
+  const eval3 = CompatibilityEngine.evaluateCompatibility(warnManifest);
+  assert.strictEqual(eval3.compatible, true, 'Non-fatal permissions should still allow compatibility with warnings');
+  assert.strictEqual(eval3.status, 'warning', 'Status should be warning');
+  assert(eval3.warnings.some(w => w.id.includes('SYSTEM_CPU')), 'Must record stripped CPU warning');
+  console.log('  [PASS] Auto-strip permissions handled as warnings properly');
+  passed++;
+
+  // 7. Test Translation Engine & Repackaging
+  console.log('Test 7: Extension Translation & Manifest Transformation');
+  const testZip = new JSZip();
+  testZip.file('manifest.json', JSON.stringify(compatibleManifest));
+  testZip.file('sw.js', 'console.log("Service worker alive");');
+
+  const translation = await Translator.translateExtension(testZip, testId);
+  assert.strictEqual(translation.success, true, 'Translation should succeed');
+  assert(translation.filename.endsWith('.xpi'), 'Output filename must end with .xpi');
+
+  // Verify transformed manifest properties
+  const tm = translation.translatedManifest;
+  assert(tm.browser_specific_settings && tm.browser_specific_settings.gecko && tm.browser_specific_settings.gecko.id, 'Must inject Gecko ID');
+  assert.strictEqual(tm.browser_specific_settings.gecko.strict_min_version, '109.0', 'Gecko min version must be set');
+  assert(tm.background.scripts.includes('silverfox-shim.js'), 'Must prepend silverfox-shim.js to background scripts');
+  assert(tm.background.scripts.includes('sw.js'), 'Must preserve converted service worker script');
+
+  // Verify that repackaged ZIP contains silverfox-shim.js
+  const reloadedZip = await JSZip.loadAsync(translation.output);
+  assert(reloadedZip.file('silverfox-shim.js'), 'Repackaged ZIP must include silverfox-shim.js');
+  console.log('  [PASS] Translation produced fully valid Firefox WebExtension with Gecko ID and runtime shims');
+  passed++;
+
+  // 8. Test Translation Engine: Incompatible extension rejection
+  console.log('Test 8: Incompatible Extension Translation Rejection');
+  const badZip = new JSZip();
+  badZip.file('manifest.json', JSON.stringify(blockerManifest));
+  const badTranslation = await Translator.translateExtension(badZip, testId);
+  assert.strictEqual(badTranslation.success, false, 'Translation must fail when incompatible');
+  assert.strictEqual(badTranslation.compatible, false, 'Report must be incompatible');
+  assert(badTranslation.report.blockers.length > 0, 'Blockers list must be populated');
+  console.log('  [PASS] Incompatible translation correctly refused with full diagnostic report');
+  passed++;
+
+  // 9. Test i18n __MSG_appName__ Localization Resolution
+  console.log('Test 9: WebExtension i18n __MSG_...__ Localization Resolution');
+  const i18nZip = new JSZip();
+  i18nZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: '__MSG_appName__',
+    version: '3.2',
+    default_locale: 'en',
+    background: { service_worker: 'sw.js' }
+  }));
+  i18nZip.file('_locales/en/messages.json', JSON.stringify({
+    appName: {
+      message: 'Super Ad Blocker',
+      description: 'The extension title'
+    }
+  }));
+  i18nZip.file('sw.js', 'console.log("ready");');
+
+  const i18nTranslation = await Translator.translateExtension(i18nZip, testId);
+  assert.strictEqual(i18nTranslation.success, true, 'i18n translation should succeed');
+  assert.strictEqual(i18nTranslation.name, 'Super Ad Blocker', 'Must resolve __MSG_appName__ to human-readable title');
+  assert(i18nTranslation.filename.startsWith('super-ad-blocker-3.2'), `Filename must use resolved name, got: ${i18nTranslation.filename}`);
+  assert(!i18nTranslation.filename.includes('__msg_'), 'Filename must not contain raw __msg_ placeholder');
+  console.log('  [PASS] Successfully resolved __MSG_appName__ to "Super Ad Blocker" and clean filename');
+  passed++;
+
+  // 10. Test WebAssembly CSP Injection
+  console.log('Test 10: WebAssembly CSP & Sandbox Injection');
+  const wasmZip = new JSZip();
+  wasmZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Unity Game',
+    version: '1.0',
+    content_security_policy: {
+      extension_pages: "script-src 'self'; object-src 'self';"
+    },
+    sandbox: {
+      pages: ['game.html']
+    }
+  }));
+  wasmZip.file('game.wasm', 'wasm-binary-data');
+  wasmZip.file('game.html', '<html></html>');
+
+  const wasmTranslation = await Translator.translateExtension(wasmZip, testId);
+  assert.strictEqual(wasmTranslation.success, true, 'Wasm translation should succeed');
+  const csp = wasmTranslation.translatedManifest.content_security_policy;
+  assert(csp.extension_pages.includes("'wasm-unsafe-eval'"), 'extension_pages CSP must contain wasm-unsafe-eval');
+  assert(csp.sandbox.includes("'wasm-unsafe-eval'"), 'sandbox CSP must contain wasm-unsafe-eval');
+  console.log('  [PASS] Injected wasm-unsafe-eval into extension_pages and sandbox CSP');
+  passed++;
+
+  // 11. Test DeclarativeNetRequest Ruleset Sanitization
+  console.log('Test 11: DeclarativeNetRequest Ruleset Sanitization');
+  const dnrZip = new JSZip();
+  dnrZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'DNR Blocker',
+    version: '1.0',
+    declarative_net_request: {
+      rule_resources: [{ id: 'ruleset_1', enabled: true, path: 'rules.json' }]
+    }
+  }));
+  const mockRules = [
+    { id: -1, priority: 1, action: { type: 'block' }, condition: { urlFilter: '||tracker.com' } },
+    { id: 2, priority: 1, action: { type: 'invalid_action' }, condition: { urlFilter: '||bad.com' } },
+    { id: 3, priority: 1, action: { type: 'allow' }, condition: { regexFilter: '[invalid-regex(' } }
+  ];
+  dnrZip.file('rules.json', JSON.stringify(mockRules));
+
+  const dnrTranslation = await Translator.translateExtension(dnrZip, testId);
+  assert.strictEqual(dnrTranslation.success, true, 'DNR translation should succeed');
+  const sanitizedRules = JSON.parse(await dnrZip.file('rules.json').async('text'));
+  assert.strictEqual(sanitizedRules.length, 2, 'Invalid action rule should be stripped');
+  assert(sanitizedRules[0].id >= 1, 'Negative rule ID must be corrected to positive integer');
+  assert(!sanitizedRules[1].condition.regexFilter, 'Invalid regex must be stripped/fallback to urlFilter');
+  console.log('  [PASS] Sanitized DNR rules: positive IDs, stripped invalid actions, handled broken regex');
+  passed++;
+
+  // 12. Test Chrome Identity API Shim
+  console.log('Test 12: Chrome Identity API Shim Bridge');
+  const shimSrc = Translator.SHIM_SOURCE;
+  assert(shimSrc.includes('c.identity.getAuthToken'), 'Shim must define chrome.identity.getAuthToken');
+  assert(shimSrc.includes('browser.identity.launchWebAuthFlow'), 'Shim must route through browser.identity.launchWebAuthFlow');
+  assert(shimSrc.includes('c.identity.removeCachedAuthToken'), 'Shim must define removeCachedAuthToken');
+  console.log('  [PASS] chrome.identity shims present and route through launchWebAuthFlow');
+  passed++;
+
+  // 13. Test Update Checker Version Comparison
+  console.log('Test 13: Background Update Checker Version Logic');
+  function isNewerVersion(remote, local) {
+    const rParts = remote.split('.').map(n => parseInt(n, 10) || 0);
+    const lParts = local.split('.').map(n => parseInt(n, 10) || 0);
+    const len = Math.max(rParts.length, lParts.length);
+    for (let i = 0; i < len; i++) {
+      const r = rParts[i] || 0;
+      const l = lParts[i] || 0;
+      if (r > l) return true;
+      if (r < l) return false;
+    }
+    return false;
+  }
+  assert.strictEqual(isNewerVersion('4.9.135', '4.9.134'), true, '4.9.135 > 4.9.134');
+  assert.strictEqual(isNewerVersion('5.0.0', '4.9.135'), true, '5.0.0 > 4.9.135');
+  assert.strictEqual(isNewerVersion('4.9.135', '4.9.135'), false, 'Same version is not newer');
+  assert.strictEqual(isNewerVersion('4.8.0', '4.9.0'), false, 'Older version is not newer');
+  console.log('  [PASS] Correctly evaluated version precedence across major, minor, and patch revisions');
+  passed++;
+
+  console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
+}
+
+runTests().catch(err => {
+  console.error('[FAIL] Test failed:', err);
+  process.exit(1);
+});

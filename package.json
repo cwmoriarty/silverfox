@@ -1,0 +1,25 @@
+{
+  "name": "silverfox",
+  "version": "1.0.0",
+  "description": "Firefox extension that extracts, translates, and installs Chrome extensions directly from the Chrome Web Store.",
+  "scripts": {
+    "start": "npx web-ext run",
+    "test": "node test/test-all.js",
+    "test:live": "node test/test-live-conversion.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cwmoriarty/silverfox.git"
+  },
+  "keywords": [
+    "firefox",
+    "chrome-extension",
+    "webextension",
+    "converter",
+    "crx",
+    "xpi",
+    "chrome-web-store"
+  ],
+  "author": "cwmoriarty",
+  "license": "MIT"
+}

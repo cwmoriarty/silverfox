@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Silverfox</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header class="header">
+    <div class="logo-group">
+      <img src="../icons/icon-32.png" alt="Silverfox Logo" class="logo-img">
+      <div>
+        <h1 class="title">Silverfox</h1>
+        <p class="subtitle">Chrome to Firefox Extension Bridge</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="content">
+    <!-- Manual Converter Input -->
+    <div class="card">
+      <label for="input-url" class="input-label">Convert extension</label>
+      <div class="input-group">
+        <input
+          type="text"
+          id="input-url"
+          class="text-input"
+          placeholder="Chrome Web Store URL or 32-char ID"
+          autocomplete="off"
+        >
+        <button class="btn btn-primary" id="btn-manual-convert">Convert</button>
+      </div>
+      <div id="manual-status" class="status-msg" style="display: none;"></div>
+    </div>
+
+    <!-- Quick Shortcuts -->
+    <div class="shortcuts-row">
+      <button class="shortcut-btn" id="btn-open-debugging">
+        <span>about:debugging</span>
+      </button>
+      <button class="shortcut-btn" id="btn-open-addons">
+        <span>about:addons</span>
+      </button>
+    </div>
+
+    <!-- Permanent Profile Install Helper -->
+    <div class="card permanent-card">
+      <div class="permanent-header">
+        <span class="permanent-title">Permanent profile install</span>
+        <button class="btn-text" id="btn-toggle-permanent">View guide</button>
+      </div>
+      <div id="permanent-guide" class="permanent-body" style="display: none;">
+        <p class="permanent-desc">For Developer Edition, Nightly, or LibreWolf (survives restarts):</p>
+        <ol class="permanent-list">
+          <li>Set <code>xpinstall.signatures.required</code> to <code>false</code> in <code>about:config</code></li>
+          <li>Run the profile installer script:</li>
+        </ol>
+        <div class="code-box">
+          <code id="install-cmd">./scripts/install-to-profile.sh</code>
+          <button class="btn-copy" id="btn-copy-cmd">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recent Conversions Section -->
+    <div class="section-title-row">
+      <span class="section-title">Recent conversions</span>
+      <button class="btn-text" id="btn-check-updates">Check updates</button>
+    </div>
+    <div id="history-container" class="history-list">
+      <div class="history-empty">No conversions yet</div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <a href="https://github.com/cwmoriarty/silverfox" target="_blank" class="footer-link">GitHub (cwmoriarty/silverfox)</a>
+    <span class="footer-dot">•</span>
+    <span class="footer-ver">v1.0.0</span>
+  </footer>
+
+  <script src="popup.js"></script>
+</body>
+</html>

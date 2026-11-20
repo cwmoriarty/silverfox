@@ -1,0 +1,71 @@
+{
+  "manifest_version": 3,
+  "name": "Silverfox: Chrome to Firefox Bridge",
+  "version": "1.0.0",
+  "description": "Enables Firefox users to install Chrome extensions directly from the Chrome Web Store with real-time compatibility checks and translation.",
+  "author": "cwmoriarty",
+  "homepage_url": "https://github.com/cwmoriarty/silverfox",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "silverfox@cwmoriarty.github.com",
+      "strict_min_version": "142.0",
+      "data_collection_permissions": {
+        "required": ["none"]
+      }
+    }
+  },
+  "icons": {
+    "16": "icons/icon-16.png",
+    "32": "icons/icon-32.png",
+    "48": "icons/icon-48.png",
+    "64": "icons/icon-64.png",
+    "128": "icons/icon-128.png"
+  },
+  "permissions": [
+    "downloads",
+    "storage",
+    "tabs"
+  ],
+  "host_permissions": [
+    "*://chromewebstore.google.com/*",
+    "*://chrome.google.com/webstore/*",
+    "*://clients2.google.com/*",
+    "*://clients2.googleusercontent.com/*"
+  ],
+  "background": {
+    "scripts": [
+      "lib/jszip.min.js",
+      "core/silverfox-shim.js",
+      "core/crx-parser.js",
+      "core/compatibility-engine.js",
+      "core/translator.js",
+      "background.js"
+    ]
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://chromewebstore.google.com/*",
+        "*://chrome.google.com/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_start"
+    }
+  ],
+  "action": {
+    "default_title": "Silverfox",
+    "default_popup": "popup/popup.html",
+    "default_icon": {
+      "16": "icons/icon-16.png",
+      "32": "icons/icon-32.png",
+      "48": "icons/icon-48.png",
+      "64": "icons/icon-64.png",
+      "128": "icons/icon-128.png"
+    }
+  }
+}
