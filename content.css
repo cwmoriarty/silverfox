@@ -41,7 +41,10 @@ button.silverfox-active-btn svg,
 button.silverfox-active-btn .UywwFc-kSE9Ce,
 button.silverfox-active-btn i,
 button.silverfox-active-btn [aria-hidden="true"],
-.silverfox-hide-share {
+.silverfox-hide-share,
+.silverfox-hide-promo,
+[aria-label*="Switch to Chrome" i],
+[aria-label*="Install Chrome" i] {
   display: none !important;
 }
 

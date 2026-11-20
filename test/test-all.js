@@ -175,7 +175,7 @@ async function runTests() {
   passed++;
 
   // 10. Test WebAssembly CSP Injection
-  console.log('Test 10: WebAssembly CSP & Sandbox Injection');
+  console.log('Test 10: WebAssembly CSP Injection');
   const wasmZip = new JSZip();
   wasmZip.file('manifest.json', JSON.stringify({
     manifest_version: 3,
@@ -195,8 +195,8 @@ async function runTests() {
   assert.strictEqual(wasmTranslation.success, true, 'Wasm translation should succeed');
   const csp = wasmTranslation.translatedManifest.content_security_policy;
   assert(csp.extension_pages.includes("'wasm-unsafe-eval'"), 'extension_pages CSP must contain wasm-unsafe-eval');
-  assert(csp.sandbox.includes("'wasm-unsafe-eval'"), 'sandbox CSP must contain wasm-unsafe-eval');
-  console.log('  [PASS] Injected wasm-unsafe-eval into extension_pages and sandbox CSP');
+  assert.strictEqual(wasmTranslation.translatedManifest.sandbox, undefined, 'sandbox key must be stripped from translated manifest');
+  console.log('  [PASS] Injected wasm-unsafe-eval into extension_pages CSP and stripped sandbox key');
   passed++;
 
   // 11. Test DeclarativeNetRequest Ruleset Sanitization
@@ -254,6 +254,23 @@ async function runTests() {
   assert.strictEqual(isNewerVersion('4.9.135', '4.9.135'), false, 'Same version is not newer');
   assert.strictEqual(isNewerVersion('4.8.0', '4.9.0'), false, 'Older version is not newer');
   console.log('  [PASS] Correctly evaluated version precedence across major, minor, and patch revisions');
+  passed++;
+
+  // 14. Test Chrome Sandbox Property Stripping (Prevents Firefox Schema Warnings)
+  console.log('Test 14: Chrome Sandbox Property Stripping');
+  const sandboxZip = new JSZip();
+  sandboxZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Sandbox Game',
+    version: '1.0',
+    sandbox: {
+      pages: ['game.html']
+    }
+  }));
+  const sandboxTranslation = await Translator.translateExtension(sandboxZip, testId);
+  assert.strictEqual(sandboxTranslation.success, true, 'Translation should succeed');
+  assert.strictEqual(sandboxTranslation.translatedManifest.sandbox, undefined, 'sandbox key must be stripped from translated manifest');
+  console.log('  [PASS] Successfully stripped sandbox manifest property to eliminate Firefox schema warning');
   passed++;
 
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
