@@ -18,7 +18,7 @@ When Firefox users browse the Google Chrome Web Store (`chromewebstore.google.co
 3. **Executes a real-time Compatibility Engine** on the extension's manifest and JavaScript source code:
    - **Compatible Extensions**: Translates Manifest V3 specifications (converting `background.service_worker` to Firefox background scripts, injecting Gecko IDs, stripping rejected Chrome-only keys, injecting runtime shims, sanitizing DeclarativeNetRequest rules, configuring WebAssembly CSP) and packages an installable `.xpi` file.
    - **Incompatible Extensions**: Automatically grays out the button with an alert indicator (**"Add to Firefox [Incompatible]"**). Clicking it opens an interactive **Diagnostic Modal** detailing the exact APIs and platform constraints preventing translation (e.g., `chrome.offscreen`, `chrome.sidePanel`, `chrome.tabGroups`).
-4. **Coordinates Add-on Loading**: Automatically opens `about:debugging#/runtime/this-firefox` in a new tab upon package completion so the user can point to the `.xpi` in Downloads and load it without intrusive dialogs.
+4. **Coordinates Add-on Loading**: Automatically opens a dedicated Add-on Loader tab upon package completion displaying package details, a one-click copy button for `about:debugging#/runtime/this-firefox`, drag-and-drop guidance, and permanent profile install commands.
 
 ---
 
@@ -52,6 +52,10 @@ silverfox/
 │   └── silverfox-shim.js      # Runtime compatibility polyfill (identity, gcm, system.*)
 ├── lib/
 │   └── jszip.min.js           # In-browser PKZip manipulation library
+├── loader/
+│   ├── loader.html            # Dedicated Add-on Loader screen
+│   ├── loader.css             # Loader screen styles
+│   └── loader.js              # Loader controller (copy helpers, history view)
 ├── popup/
 │   ├── popup.html             # Extension action popup
 │   ├── popup.js               # Manual converter, update checker, and history controller
@@ -61,7 +65,7 @@ silverfox/
 │   └── install-to-profile.py  # Cross-platform Python profile installer script
 ├── icons/                     # Extension icons (16-128px)
 ├── test/
-│   ├── test-all.js            # Automated unit and integration test suite (13 tests)
+│   ├── test-all.js            # Automated unit and integration test suite (16 tests)
 │   └── test-live-conversion.js# Live download and translation test against Google servers
 └── README.md
 ```

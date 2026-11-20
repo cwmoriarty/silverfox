@@ -157,6 +157,20 @@
       }
     }
 
+    // Inspect optional_permissions for Firefox schema incompatibilities
+    if (Array.isArray(manifest.optional_permissions)) {
+      const dnrOptional = manifest.optional_permissions.filter(
+        p => p === 'declarativeNetRequest' || p === 'declarativeNetRequestWithHostAccess'
+      );
+      if (dnrOptional.length > 0) {
+        fixes.push({
+          id: 'DNR_OPTIONAL_PERMISSIONS_PROMOTED',
+          title: 'Declarative Net Request in optional_permissions',
+          action: 'Promoted declarativeNetRequest to required permissions and stripped from optional_permissions to satisfy Firefox schema validator.'
+        });
+      }
+    }
+
     // Inspect code scan results for hardcoded fatal API usage
     if (codeScanResults && typeof codeScanResults === 'object') {
       for (const [apiName, occurrences] of Object.entries(codeScanResults)) {
