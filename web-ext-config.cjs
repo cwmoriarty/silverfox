@@ -3,10 +3,17 @@ module.exports = {
     'package.json',
     'package-lock.json',
     'test/**',
+    'test',
     'scripts/**',
+    'scripts',
+    'dist/**',
+    'dist',
+    'web-ext-artifacts/**',
+    'web-ext-artifacts',
     '.agents/**',
     'README.md',
     '.gitignore',
-    '.web-ext-config.js'
+    '.web-ext-config.js',
+    'web-ext-config.cjs'
   ]
 };
