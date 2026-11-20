@@ -201,13 +201,16 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
     let loaderTabOpened = false;
     if (typeof browser !== 'undefined' && browser.tabs && browser.tabs.create) {
       try {
+        const loaderUrl = browser.runtime.getURL(
+          `loader/loader.html?xpi=${encodeURIComponent(translation.filename)}&name=${encodeURIComponent(translation.name)}&id=${encodeURIComponent(extensionId)}`
+        );
         await browser.tabs.create({
-          url: 'about:debugging#/runtime/this-firefox',
+          url: loaderUrl,
           active: true
         });
         loaderTabOpened = true;
       } catch (tabErr) {
-        console.warn('[Silverfox] Could not auto-open about:debugging tab:', tabErr);
+        console.warn('[Silverfox] Could not auto-open loader tab:', tabErr);
       }
     }
 
@@ -379,10 +382,21 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return true;
 
     case 'openDebugger':
-      browser.tabs.create({ url: 'about:debugging#/runtime/this-firefox' })
-        .then(() => sendResponse({ success: true }))
-        .catch(err => sendResponse({ success: false, error: err.message }));
+    case 'openLoader': {
+      const q = [];
+      if (message.filename) q.push(`xpi=${encodeURIComponent(message.filename)}`);
+      if (message.name) q.push(`name=${encodeURIComponent(message.name)}`);
+      if (message.extensionId) q.push(`id=${encodeURIComponent(message.extensionId)}`);
+      const qs = q.length > 0 ? `?${q.join('&')}` : '';
+      const loaderUrl = browser.runtime.getURL(`loader/loader.html${qs}`);
+      browser.tabs.create({ url: loaderUrl, active: true })
+        .then(() => sendResponse({ success: true, url: loaderUrl }))
+        .catch(err => {
+          console.error('[Silverfox] Could not open loader tab:', err);
+          sendResponse({ success: false, error: err.message });
+        });
       return true;
+    }
 
     case 'getHistory':
       if (typeof browser !== 'undefined' && browser.storage) {

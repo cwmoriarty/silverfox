@@ -249,9 +249,53 @@
     const stripList = Object.keys(CompatibilityEngine.AUTO_STRIP_PERMISSIONS);
     if (Array.isArray(translated.permissions)) {
       translated.permissions = translated.permissions.filter(p => !stripList.includes(p));
+      // Normalize declarativeNetRequestWithHostAccess to declarativeNetRequest in permissions
+      if (translated.permissions.includes('declarativeNetRequestWithHostAccess') && !translated.permissions.includes('declarativeNetRequest')) {
+        translated.permissions.push('declarativeNetRequest');
+      }
     }
     if (Array.isArray(translated.optional_permissions)) {
       translated.optional_permissions = translated.optional_permissions.filter(p => !stripList.includes(p));
+
+      // Firefox schema strictly restricts optional_permissions.
+      // In particular, declarativeNetRequest and declarativeNetRequestWithHostAccess
+      // are rejected by Firefox in optional_permissions.
+      // If requested as optional, promote declarativeNetRequest to required permissions
+      // and strip unsupported entries from optional_permissions.
+      const dnrOptionalKeys = ['declarativeNetRequest', 'declarativeNetRequestWithHostAccess'];
+      const hasDnrOptional = translated.optional_permissions.some(p => dnrOptionalKeys.includes(p));
+      if (hasDnrOptional) {
+        translated.permissions = translated.permissions || [];
+        if (!translated.permissions.includes('declarativeNetRequest')) {
+          translated.permissions.push('declarativeNetRequest');
+        }
+        translated.optional_permissions = translated.optional_permissions.filter(p => !dnrOptionalKeys.includes(p));
+      }
+
+      // Filter any other non-permitted optional permission strings (Firefox only allows specific APIs or match patterns)
+      const validFirefoxOptional = new Set([
+        'idle', 'menus.overrideContext', 'search', 'tabGroups', 'activeTab',
+        'cookies', 'publicSuffix', 'scripting', 'webRequest', 'webRequestAuthProvider',
+        'webRequestBlocking', 'webRequestFilterResponse', 'webRequestFilterResponse.serviceWorkerScript',
+        'clipboardRead', 'clipboardWrite', 'geolocation', 'notifications',
+        'bookmarks', 'browsingData', 'devtools', 'find', 'history', 'pkcs11',
+        'sessions', 'tabs', 'tabHide', 'topSites', 'browserSettings',
+        'declarativeNetRequestFeedback', 'downloads', 'downloads.open',
+        'management', 'privacy', 'proxy', 'nativeMessaging', 'webNavigation',
+        'trialML', 'userScripts'
+      ]);
+
+      translated.optional_permissions = translated.optional_permissions.filter(p => {
+        if (validFirefoxOptional.has(p)) return true;
+        if (p === '<all_urls>' || /^(https?|wss?|file|ftp|\*):\/\/(\*|\*\.[^*/]+|[^*/]+)\/.*$/.test(p) || /^file:\/\/\/.*$/.test(p)) {
+          return true;
+        }
+        return false;
+      });
+
+      if (translated.optional_permissions.length === 0) {
+        delete translated.optional_permissions;
+      }
     }
 
     // E. Prepend shim to content_scripts

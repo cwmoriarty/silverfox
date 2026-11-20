@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Silverfox: Add-on Loader</title>
+  <link rel="stylesheet" href="loader.css">
+</head>
+<body>
+  <div class="loader-container">
+    <header class="header">
+      <div class="header-brand">
+        <img src="../icons/icon-32.png" alt="" class="header-logo">
+        <div>
+          <h1 class="header-title">Silverfox Add-on Loader</h1>
+          <p class="header-subtitle">Load converted Chrome extensions directly into Firefox</p>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content">
+      <!-- Active Converted Package Card -->
+      <section class="card package-card" id="package-card">
+        <div class="card-header">
+          <span class="card-badge">Ready to load</span>
+          <h2 class="card-title" id="package-name">Converted Extension</h2>
+        </div>
+        <div class="package-details">
+          <div class="detail-row">
+            <span class="detail-label">File name</span>
+            <code class="detail-value" id="package-filename">extension.xpi</code>
+          </div>
+          <div class="detail-row">
+            <span class="detail-label">Saved location</span>
+            <span class="detail-value">Downloads folder</span>
+          </div>
+          <div class="detail-row" id="package-id-row" style="display: none;">
+            <span class="detail-label">Extension ID</span>
+            <code class="detail-value" id="package-id"></code>
+          </div>
+        </div>
+      </section>
+
+      <!-- Primary Loading Method: Firefox Debugger -->
+      <section class="card method-card">
+        <div class="method-header">
+          <span class="method-number">1</span>
+          <div>
+            <h2 class="card-title">Load temporary add-on (Firefox Debugger)</h2>
+            <p class="card-desc">Fastest way to test and use your converted extension in your active session.</p>
+          </div>
+        </div>
+
+        <div class="method-steps">
+          <div class="step-item">
+            <span class="step-index">A</span>
+            <div class="step-body">
+              <p class="step-text">Firefox security prevents extensions from opening <code>about:</code> URLs directly. Copy the loader address below:</p>
+              <div class="copy-input-group">
+                <input type="text" id="debugger-url-input" class="text-input" value="about:debugging#/runtime/this-firefox" readonly>
+                <button type="button" class="btn btn-secondary" id="btn-copy-debugger-url">Copy address</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <span class="step-index">B</span>
+            <div class="step-body">
+              <p class="step-text">Open a new Firefox tab (<kbd>Cmd + T</kbd> or <kbd>Ctrl + T</kbd>), paste the address into the address bar, and press Enter.</p>
+            </div>
+          </div>
+
+          <div class="step-item">
+            <span class="step-index">C</span>
+            <div class="step-body">
+              <p class="step-text">Click <strong>Load Temporary Add-on...</strong> and select <strong id="step-filename">your downloaded .xpi file</strong> from your Downloads folder.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Secondary Loading Method: Drag and Drop -->
+      <section class="card method-card">
+        <div class="method-header">
+          <span class="method-number">2</span>
+          <div>
+            <h2 class="card-title">Drag and drop into Firefox</h2>
+            <p class="card-desc">Install directly via native browser file drop.</p>
+          </div>
+        </div>
+        <div class="method-body">
+          <p class="step-text">Open your system file manager (Finder on macOS or Downloads folder on Windows/Linux), find <code id="drag-filename">extension.xpi</code>, and drag the file directly onto any Firefox window. Click <strong>Add</strong> when prompted.</p>
+        </div>
+      </section>
+
+      <!-- Tertiary Loading Method: Permanent Profile Install -->
+      <section class="card method-card">
+        <div class="method-header">
+          <span class="method-number">3</span>
+          <div>
+            <h2 class="card-title">Permanent install (Survives browser restarts)</h2>
+            <p class="card-desc">For Firefox Developer Edition, Nightly, or LibreWolf.</p>
+          </div>
+        </div>
+        <div class="method-body">
+          <p class="step-text">Ensure <code>xpinstall.signatures.required</code> is set to <code>false</code> in <code>about:config</code>, then run the installer script in your terminal:</p>
+          <div class="code-box-group">
+            <pre class="code-block"><code id="profile-install-cmd">python3 scripts/install-to-profile.py ~/Downloads/extension.xpi</code></pre>
+            <button type="button" class="btn btn-secondary" id="btn-copy-install-cmd">Copy command</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Conversion History Table -->
+      <section class="card history-card">
+        <div class="card-header">
+          <h2 class="card-title">Recent conversions</h2>
+          <span class="history-count" id="history-count">0 items</span>
+        </div>
+        <div class="history-table-wrapper">
+          <table class="history-table" id="history-table">
+            <thead>
+              <tr>
+                <th>Extension</th>
+                <th>Version</th>
+                <th>Package file</th>
+                <th>Converted at</th>
+              </tr>
+            </thead>
+            <tbody id="history-tbody">
+              <tr>
+                <td colspan="4" class="empty-cell">No conversion history found.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p class="footer-text">Silverfox Extension Bridge &bull; Built for Mozilla Firefox</p>
+    </footer>
+  </div>
+
+  <script src="loader.js"></script>
+</body>
+</html>

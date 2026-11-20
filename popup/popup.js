@@ -16,11 +16,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Quick navigation shortcuts
   document.getElementById('btn-open-debugging').onclick = () => {
-    browser.tabs.create({ url: 'about:debugging#/runtime/this-firefox' });
+    browser.tabs.create({ url: browser.runtime.getURL('loader/loader.html') });
   };
-  document.getElementById('btn-open-addons').onclick = () => {
-    browser.tabs.create({ url: 'about:addons' });
-  };
+  const btnCopyLoaderUrl = document.getElementById('btn-copy-loader-url');
+  if (btnCopyLoaderUrl) {
+    btnCopyLoaderUrl.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText('about:debugging#/runtime/this-firefox');
+        const span = btnCopyLoaderUrl.querySelector('span');
+        if (span) {
+          const oldText = span.textContent;
+          span.textContent = 'Copied';
+          setTimeout(() => { span.textContent = oldText; }, 2000);
+        }
+      } catch (_) {}
+    };
+  }
 
   // Permanent profile install toggle and copy
   const btnTogglePermanent = document.getElementById('btn-toggle-permanent');

@@ -273,6 +273,71 @@ async function runTests() {
   console.log('  [PASS] Successfully stripped sandbox manifest property to eliminate Firefox schema warning');
   passed++;
 
+  console.log('Test 15: Optional Permissions Sanitization & DNR Promotion');
+  const dnrOptZip = new JSZip();
+  dnrOptZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'DNR Optional Extension',
+    version: '1.0',
+    optional_permissions: [
+      'tabs',
+      'declarativeNetRequestWithHostAccess'
+    ]
+  }));
+  const dnrOptTranslation = await Translator.translateExtension(dnrOptZip, testId);
+  assert.strictEqual(dnrOptTranslation.success, true, 'Translation should succeed');
+  assert.ok(Array.isArray(dnrOptTranslation.translatedManifest.optional_permissions), 'optional_permissions should remain array');
+  assert.strictEqual(
+    dnrOptTranslation.translatedManifest.optional_permissions.includes('declarativeNetRequestWithHostAccess'),
+    false,
+    'declarativeNetRequestWithHostAccess must be stripped from optional_permissions'
+  );
+  assert.ok(
+    dnrOptTranslation.translatedManifest.optional_permissions.includes('tabs'),
+    'Valid optional permission "tabs" must be preserved'
+  );
+  assert.ok(
+    Array.isArray(dnrOptTranslation.translatedManifest.permissions) &&
+    dnrOptTranslation.translatedManifest.permissions.includes('declarativeNetRequest'),
+    'declarativeNetRequest must be promoted into required permissions'
+  );
+
+  // Test single DNR optional permission cleanup
+  const dnrOnlyZip = new JSZip();
+  dnrOnlyZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'DNR Only Extension',
+    version: '1.0',
+    optional_permissions: ['declarativeNetRequestWithHostAccess']
+  }));
+  const dnrOnlyTranslation = await Translator.translateExtension(dnrOnlyZip, testId);
+  assert.strictEqual(dnrOnlyTranslation.success, true, 'Translation should succeed');
+  assert.strictEqual(dnrOnlyTranslation.translatedManifest.optional_permissions, undefined, 'Empty optional_permissions should be removed');
+  assert.ok(
+    dnrOnlyTranslation.translatedManifest.permissions.includes('declarativeNetRequest'),
+    'declarativeNetRequest should be present in permissions'
+  );
+  console.log('  [PASS] Successfully sanitized optional_permissions and promoted declarativeNetRequest to required permissions');
+  passed++;
+
+  console.log('Test 16: Add-on Loader Files Integrity');
+  const fs = require('fs');
+  const loaderHtmlPath = path.join(__dirname, '..', 'loader', 'loader.html');
+  const loaderCssPath = path.join(__dirname, '..', 'loader', 'loader.css');
+  const loaderJsPath = path.join(__dirname, '..', 'loader', 'loader.js');
+
+  assert.ok(fs.existsSync(loaderHtmlPath), 'loader.html must exist');
+  assert.ok(fs.existsSync(loaderCssPath), 'loader.css must exist');
+  assert.ok(fs.existsSync(loaderJsPath), 'loader.js must exist');
+
+  const htmlContent = fs.readFileSync(loaderHtmlPath, 'utf8');
+  assert.ok(htmlContent.includes('id="btn-copy-debugger-url"'), 'loader.html must include copy debugger url button');
+  assert.ok(htmlContent.includes('id="package-card"'), 'loader.html must include package card');
+  assert.ok(htmlContent.includes('about:debugging#/runtime/this-firefox'), 'loader.html must reference debugger URL');
+
+  console.log('  [PASS] Add-on loader interface files verified with required elements');
+  passed++;
+
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
 }
 

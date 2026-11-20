@@ -70,6 +70,41 @@
     return document.querySelector('main') || document.body;
   }
 
+  let lastConversionDetails = null;
+
+  function copyLoaderAddressFallback() {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText('about:debugging#/runtime/this-firefox').catch(() => {});
+    }
+    const guide = document.getElementById('sf-conv-guide-text');
+    if (guide) {
+      guide.textContent = 'Address copied to clipboard: about:debugging#/runtime/this-firefox. Paste into a new tab to load.';
+    }
+  }
+
+  function openAddonLoader(filename, name, extId) {
+    const fn = filename || (lastConversionDetails && lastConversionDetails.filename);
+    const nm = name || (lastConversionDetails && lastConversionDetails.name);
+    const id = extId || (lastConversionDetails && lastConversionDetails.id);
+
+    if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.sendMessage) {
+      browser.runtime.sendMessage({
+        action: 'openLoader',
+        filename: fn,
+        name: nm,
+        extensionId: id
+      }).then(res => {
+        if (!res || !res.success) {
+          copyLoaderAddressFallback();
+        }
+      }).catch(() => {
+        copyLoaderAddressFallback();
+      });
+    } else {
+      copyLoaderAddressFallback();
+    }
+  }
+
   /**
    * Creates or retrieves the Conversion status container positioned immediately above "Overview".
    */
@@ -100,13 +135,7 @@
             className: 'silverfox-action-btn-primary',
             id: 'sf-conv-open-debug-btn',
             onclick: () => {
-              if (typeof browser !== 'undefined' && browser.runtime) {
-                browser.runtime.sendMessage({ action: 'openDebugger' }).catch(() => {
-                  window.open('about:debugging#/runtime/this-firefox', '_blank');
-                });
-              } else {
-                window.open('about:debugging#/runtime/this-firefox', '_blank');
-              }
+              openAddonLoader();
             }
           }, ['Open add-on loader']),
           el('span', { className: 'silverfox-conversion-guide-text', id: 'sf-conv-guide-text' })
@@ -430,13 +459,11 @@
       if (nextSteps && guideText) {
         guideText.textContent = '';
         guideText.append(
-          document.createTextNode('In the opened tab, select '),
-          el('strong', {}, ['This Firefox']),
-          document.createTextNode(' -> click '),
-          el('strong', {}, ['Load Temporary Add-on...']),
-          document.createTextNode(' -> select '),
-          el('code', {}, [response.filename || 'extension.xpi']),
-          document.createTextNode(' from Downloads')
+          document.createTextNode('Package downloaded to '),
+          el('code', {}, ['Downloads/' + (response.filename || 'extension.xpi')]),
+          document.createTextNode('. Click '),
+          el('strong', {}, ['Open add-on loader']),
+          document.createTextNode(' to view instructions and load into Firefox.')
         );
         nextSteps.style.display = 'flex';
       }
@@ -449,6 +476,13 @@
         document.body.removeChild(a);
       }
 
+      // Save conversion details for loader
+      lastConversionDetails = {
+        filename: response.filename,
+        name: response.name || originalLabel,
+        id: extId
+      };
+
       // Transform the in-page button to a direct shortcut to the loader tab
       button.classList.remove('silverfox-loading-btn');
       button.classList.add('silverfox-active-btn');
@@ -456,9 +490,7 @@
       button.onclick = (e) => {
         e.preventDefault();
         e.stopImmediatePropagation();
-        browser.runtime.sendMessage({ action: 'openDebugger' }).catch(() => {
-          window.open('about:debugging#/runtime/this-firefox', '_blank');
-        });
+        openAddonLoader(response.filename, response.name || originalLabel, extId);
       };
     } catch (err) {
       console.error('[Silverfox] Install error:', err);
