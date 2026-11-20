@@ -62,11 +62,13 @@ silverfox/
 │   └── popup.css              # Popup styling
 ├── scripts/
 │   ├── install-to-profile.sh  # macOS and Linux profile installer script
-│   └── install-to-profile.py  # Cross-platform Python profile installer script
+│   ├── install-to-profile.py  # Cross-platform Python profile installer script
+│   └── package-xpi.js         # Production .xpi packaging script
 ├── icons/                     # Extension icons (16-128px)
 ├── test/
 │   ├── test-all.js            # Automated unit and integration test suite (16 tests)
-│   └── test-live-conversion.js# Live download and translation test against Google servers
+│   ├── test-live-conversion.js# Live download and translation test against Google servers
+│   └── test-headless.js       # Live headless Firefox browser installation test
 └── README.md
 ```
 
@@ -126,9 +128,23 @@ Run the live Google servers download test:
 npm run test:live
 ```
 
+Run the live headless Firefox installation test:
+```bash
+npm run test:e2e
+```
+
 Run the Mozilla WebExtension linter:
 ```bash
 npx web-ext lint
+```
+
+---
+
+## Packaging & Distribution
+
+Build the production `.xpi` and `.zip` distribution archives into `dist/` and `web-ext-artifacts/`:
+```bash
+npm run build
 ```
 
 ---

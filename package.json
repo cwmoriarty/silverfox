@@ -4,8 +4,10 @@
   "description": "Firefox extension that extracts, translates, and installs Chrome extensions directly from the Chrome Web Store.",
   "scripts": {
     "start": "npx web-ext run",
+    "build": "npx web-ext build --overwrite-dest && node scripts/package-xpi.js",
     "test": "node test/test-all.js",
-    "test:live": "node test/test-live-conversion.js"
+    "test:live": "node test/test-live-conversion.js",
+    "test:e2e": "node test/test-headless.js"
   },
   "repository": {
     "type": "git",
