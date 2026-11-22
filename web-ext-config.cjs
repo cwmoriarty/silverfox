@@ -11,6 +11,8 @@ module.exports = {
     'web-ext-artifacts/**',
     'web-ext-artifacts',
     '.agents/**',
+    '.github/**',
+    '.github',
     'README.md',
     '.gitignore',
     '.web-ext-config.js',

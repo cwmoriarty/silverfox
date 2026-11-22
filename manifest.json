@@ -24,7 +24,8 @@
   "permissions": [
     "downloads",
     "storage",
-    "tabs"
+    "tabs",
+    "menus"
   ],
   "host_permissions": [
     "*://chromewebstore.google.com/*",

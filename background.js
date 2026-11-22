@@ -424,4 +424,55 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 });
 
+// ============================================================================
+// Section 7: Context Menu Integration
+// ============================================================================
+
+const menusApi = (typeof browser !== 'undefined' && (browser.menus || browser.contextMenus)) || null;
+
+function setupContextMenu() {
+  if (!menusApi || !menusApi.create) return;
+
+  try {
+    menusApi.removeAll().then(() => {
+      menusApi.create({
+        id: 'silverfox-convert-context-menu',
+        title: 'Convert Chrome extension with Silverfox',
+        contexts: ['link'],
+        targetUrlPatterns: [
+          '*://chromewebstore.google.com/detail/*',
+          '*://chrome.google.com/webstore/detail/*'
+        ]
+      }, () => {
+        if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.lastError) {
+          console.warn('[Silverfox] Context menu notice:', browser.runtime.lastError);
+        }
+      });
+    }).catch(err => {
+      console.warn('[Silverfox] Could not initialize context menu:', err);
+    });
+  } catch (err) {
+    console.warn('[Silverfox] Context menu setup error:', err);
+  }
+}
+
+setupContextMenu();
+
+if (menusApi && menusApi.onClicked) {
+  menusApi.onClicked.addListener(async (info) => {
+    if (info.menuItemId === 'silverfox-convert-context-menu' && info.linkUrl) {
+      const match = info.linkUrl.match(/(?:detail\/)(?:[^\/\?\#]+\/)?([a-p]{32})/i);
+      if (match && match[1]) {
+        const extensionId = match[1].toLowerCase();
+        console.info(`[Silverfox] Context menu initiated conversion for ID: ${extensionId}`);
+        try {
+          await handleConvertAndDownload(extensionId);
+        } catch (err) {
+          console.error('[Silverfox] Context menu conversion error:', err);
+        }
+      }
+    }
+  });
+}
+
 console.info('[Silverfox] Background service initialized.');
