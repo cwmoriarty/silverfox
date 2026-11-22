@@ -31,6 +31,10 @@ When Firefox users browse the Google Chrome Web Store (`chromewebstore.google.co
 * **WebAssembly CSP & Sandbox Support**: Injects `'wasm-unsafe-eval'` into `content_security_policy.extension_pages` and sandbox configurations to support WebAssembly and Unity WebGL game extensions natively in Firefox.
 * **Chrome Identity API Bridge**: Intercepts `chrome.identity.getAuthToken` in runtime shims and routes requests through `browser.identity.launchWebAuthFlow` using manifest OAuth2 client credentials.
 * **Background Update Checker**: Lightweight HEAD queries to Google's update endpoint compare remote CRX versions with installed history, showing available updates in the popup.
+* **Local CRX & ZIP Conversion Drop Zone**: Built-in drag-and-drop area in the Add-on Loader allows translating locally stored `.crx` binaries and unpacked `.zip` archives directly into Firefox `.xpi` packages without visiting the web store.
+* **Right-Click Context Menu Integration**: Adds a native Firefox context menu action on Chrome Web Store detail links to convert extensions directly from search results or external pages.
+* **Mozilla AMO Self-Signing Automation**: Includes `scripts/sign-addon.js` and `npm run sign` to automate unlisted self-signing via the Mozilla Add-ons API, enabling persistent installation on standard release Firefox.
+* **Automated CI/CD Pipeline**: GitHub Actions matrix workflow verifying unit tests, linting, packaging, and headless browser installation across Ubuntu and macOS on Node 20 and 22.
 * **Permanent Profile Installer Helper**: Includes cross-platform scripts (`install-to-profile.sh` and `install-to-profile.py`) that detect Firefox profile directories and install `.xpi` files directly to `extensions/<id>.xpi` for persistent use across browser restarts on Developer Edition, Nightly, or LibreWolf.
 * **WebExtension i18n Localization Resolution**: Resolves `__MSG_...__` placeholders by reading `_locales/<default_locale>/messages.json` directly from the package, producing clean filenames and UI headers.
 
@@ -40,6 +44,8 @@ When Firefox users browse the Google Chrome Web Store (`chromewebstore.google.co
 
 ```text
 silverfox/
+├── .github/
+│   └── workflows/ci.yml       # GitHub Actions CI workflow (Ubuntu & macOS)
 ├── manifest.json              # Firefox WebExtension Manifest V3
 ├── web-ext-config.cjs         # Web-ext build and packaging configuration
 ├── background.js              # Background service script (CRX fetching, updates, keepalive, storage)
@@ -53,9 +59,9 @@ silverfox/
 ├── lib/
 │   └── jszip.min.js           # In-browser PKZip manipulation library
 ├── loader/
-│   ├── loader.html            # Dedicated Add-on Loader screen
+│   ├── loader.html            # Dedicated Add-on Loader screen & local drop zone
 │   ├── loader.css             # Loader screen styles
-│   └── loader.js              # Loader controller (copy helpers, history view)
+│   └── loader.js              # Loader controller (local converter, copy helpers, history view)
 ├── popup/
 │   ├── popup.html             # Extension action popup
 │   ├── popup.js               # Manual converter, update checker, and history controller
@@ -63,10 +69,11 @@ silverfox/
 ├── scripts/
 │   ├── install-to-profile.sh  # macOS and Linux profile installer script
 │   ├── install-to-profile.py  # Cross-platform Python profile installer script
-│   └── package-xpi.js         # Production .xpi packaging script
+│   ├── package-xpi.js         # Production .xpi packaging script
+│   └── sign-addon.js          # Mozilla AMO unlisted self-signing automation script
 ├── icons/                     # Extension icons (16-128px)
 ├── test/
-│   ├── test-all.js            # Automated unit and integration test suite (16 tests)
+│   ├── test-all.js            # Automated unit and integration test suite (19 tests)
 │   ├── test-live-conversion.js# Live download and translation test against Google servers
 │   └── test-headless.js       # Live headless Firefox browser installation test
 └── README.md
@@ -146,6 +153,21 @@ Build the production `.xpi` and `.zip` distribution archives into `dist/` and `w
 ```bash
 npm run build
 ```
+
+### Self-Signing via Mozilla AMO (For Standard Release Firefox)
+
+Standard release Firefox requires extensions to be signed by Mozilla. To automate unlisted self-signing:
+1. Generate your API credentials at [addons.mozilla.org](https://addons.mozilla.org/developers/addon/api/key/).
+2. Export your credentials in your terminal:
+   ```bash
+   export AMO_JWT_ISSUER="your_api_issuer_key"
+   export AMO_JWT_SECRET="your_api_secret"
+   ```
+3. Run the automated signing script:
+   ```bash
+   npm run sign
+   ```
+   The signed `.xpi` artifact will be output to `dist/signed/` and can be permanently installed into standard Firefox by dragging it onto any browser window.
 
 ---
 

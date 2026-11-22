@@ -7,7 +7,8 @@
     "build": "npx web-ext build --overwrite-dest && node scripts/package-xpi.js",
     "test": "node test/test-all.js",
     "test:live": "node test/test-live-conversion.js",
-    "test:e2e": "node test/test-headless.js"
+    "test:e2e": "node test/test-headless.js",
+    "sign": "node scripts/sign-addon.js"
   },
   "repository": {
     "type": "git",

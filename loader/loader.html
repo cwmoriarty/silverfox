@@ -41,6 +41,33 @@
         </div>
       </section>
 
+      <!-- Local Package Converter (Drop Zone) -->
+      <section class="card local-convert-card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Convert local Chrome package</h2>
+            <p class="card-desc">Translate a local .crx or unpacked .zip extension directly into an installable Firefox .xpi.</p>
+          </div>
+        </div>
+        <div class="drop-zone" id="drop-zone">
+          <input type="file" id="local-file-input" class="file-input-hidden" accept=".crx,.zip">
+          <div class="drop-zone-content">
+            <span class="drop-zone-title">Drag and drop .crx or .zip file here</span>
+            <span class="drop-zone-subtitle">or click to browse from your computer</span>
+          </div>
+        </div>
+        <div id="local-convert-status" class="local-convert-status" style="display: none;">
+          <div class="local-status-bar-track">
+            <div id="local-status-bar" class="local-status-bar" style="width: 0%;"></div>
+          </div>
+          <div class="local-status-text-row">
+            <span id="local-status-msg" class="local-status-msg">Processing...</span>
+            <span id="local-status-percent" class="local-status-percent">0%</span>
+          </div>
+          <div id="local-status-logs" class="local-status-logs"></div>
+        </div>
+      </section>
+
       <!-- Primary Loading Method: Firefox Debugger -->
       <section class="card method-card">
         <div class="method-header">
@@ -142,6 +169,11 @@
     </footer>
   </div>
 
+  <script src="../lib/jszip.min.js"></script>
+  <script src="../core/silverfox-shim.js"></script>
+  <script src="../core/crx-parser.js"></script>
+  <script src="../core/compatibility-engine.js"></script>
+  <script src="../core/translator.js"></script>
   <script src="loader.js"></script>
 </body>
 </html>

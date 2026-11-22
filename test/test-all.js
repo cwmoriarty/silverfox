@@ -338,6 +338,67 @@ async function runTests() {
   console.log('  [PASS] Add-on loader interface files verified with required elements');
   passed++;
 
+  console.log('Test 17: Context Menu Extension ID Extraction & Manifest Permissions');
+  const manifestRaw = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+  assert.ok(manifestRaw.permissions.includes('menus'), 'Manifest permissions must include "menus"');
+
+  const extractId = (url) => {
+    const match = url.match(/(?:detail\/)(?:[^\/\?\#]+\/)?([a-p]{32})/i);
+    return match ? match[1].toLowerCase() : null;
+  };
+
+  assert.strictEqual(
+    extractId('https://chromewebstore.google.com/detail/dark-reader/eimadpbcbfnmbkopoojfekhnkhdbieeh'),
+    'eimadpbcbfnmbkopoojfekhnkhdbieeh',
+    'Extracts ID from new Chrome Web Store URL format'
+  );
+  assert.strictEqual(
+    extractId('https://chrome.google.com/webstore/detail/adblocker/aomkpefnllinimbhddlfhelelngakbbn?hl=en'),
+    'aomkpefnllinimbhddlfhelelngakbbn',
+    'Extracts ID from legacy Chrome Web Store URL format'
+  );
+  assert.strictEqual(
+    extractId('https://chromewebstore.google.com/category/extensions'),
+    null,
+    'Non-item link returns null'
+  );
+  console.log('  [PASS] Context menu link matcher accurately parses 32-character extension IDs');
+  passed++;
+
+  console.log('Test 18: Local Package Converter Drop Zone Integrity');
+  assert.ok(htmlContent.includes('id="drop-zone"'), 'loader.html must include drop-zone');
+  assert.ok(htmlContent.includes('id="local-file-input"'), 'loader.html must include file input');
+  assert.ok(htmlContent.includes('id="local-convert-status"'), 'loader.html must include conversion status');
+  assert.ok(htmlContent.includes('core/translator.js'), 'loader.html must import core translator');
+  assert.ok(htmlContent.includes('core/crx-parser.js'), 'loader.html must import CRX parser');
+
+  const cssContent = fs.readFileSync(loaderCssPath, 'utf8');
+  assert.ok(cssContent.includes('.drop-zone'), 'loader.css must contain drop-zone rules');
+  assert.ok(cssContent.includes('.drop-zone.dragover'), 'loader.css must contain dragover styles');
+
+  const jsContent = fs.readFileSync(loaderJsPath, 'utf8');
+  assert.ok(jsContent.includes('handleLocalFile'), 'loader.js must define handleLocalFile');
+  console.log('  [PASS] Local package converter drop zone and scripts verified');
+  passed++;
+
+  console.log('Test 19: Mozilla AMO Signing Helper Configuration');
+  const signScriptPath = path.join(__dirname, '..', 'scripts', 'sign-addon.js');
+  assert.ok(fs.existsSync(signScriptPath), 'scripts/sign-addon.js must exist');
+
+  const pkgJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'package.json'), 'utf8'));
+  assert.ok(pkgJson.scripts && pkgJson.scripts.sign, 'package.json must contain sign script');
+
+  // Verify signing script exits with code 1 and outputs guidance when credentials are unset
+  const { spawnSync } = require('child_process');
+  const signProc = spawnSync('node', [signScriptPath], {
+    env: { ...process.env, AMO_JWT_ISSUER: '', AMO_JWT_SECRET: '', WEB_EXT_API_KEY: '', WEB_EXT_API_SECRET: '' },
+    encoding: 'utf8'
+  });
+  assert.strictEqual(signProc.status, 1, 'Script must exit with code 1 when credentials missing');
+  assert.ok(signProc.stdout.includes('https://addons.mozilla.org/developers/addon/api/key/'), 'Script must print credential instructions');
+  console.log('  [PASS] Mozilla AMO signing script verified with credential guards');
+  passed++;
+
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
 }
 
