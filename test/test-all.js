@@ -399,6 +399,80 @@ async function runTests() {
   console.log('  [PASS] Mozilla AMO signing script verified with credential guards');
   passed++;
 
+  console.log('Test 20: Manifest V2 String CSP & MV3 Sandbox CSP Directive Stripping');
+  const mv2WasmZip = new JSZip();
+  mv2WasmZip.file('manifest.json', JSON.stringify({
+    manifest_version: 2,
+    name: '__MSG_appName__ Pro',
+    default_locale: 'en',
+    version: '2.1',
+    content_security_policy: "script-src 'self'; object-src 'self'"
+  }));
+  mv2WasmZip.file('_locales/en/messages.json', JSON.stringify({
+    appName: { message: 'Retro Emulator' }
+  }));
+  mv2WasmZip.file('core.wasm', 'wasm-bytes');
+  const mv2Result = await Translator.translateExtension(mv2WasmZip, testId);
+  assert.strictEqual(mv2Result.success, true, 'MV2 Wasm translation must succeed without string property TypeError');
+  assert.strictEqual(typeof mv2Result.translatedManifest.content_security_policy, 'string', 'MV2 CSP must remain a string');
+  assert.ok(mv2Result.translatedManifest.content_security_policy.includes("'wasm-unsafe-eval'"), 'MV2 CSP must include wasm-unsafe-eval');
+  assert.strictEqual(mv2Result.name, 'Retro Emulator Pro', 'Must resolve embedded __MSG_appName__ placeholder');
+  assert.strictEqual(mv2Result.geckoId, mv2Result.id, 'Must expose both id and geckoId properties');
+
+  const mv3SandboxCspZip = new JSZip();
+  mv3SandboxCspZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'MV3 Sandbox CSP Test',
+    version: '1.0',
+    content_security_policy: {
+      extension_pages: "object-src 'self'",
+      sandbox: "sandbox allow-scripts"
+    }
+  }));
+  const mv3SandboxCspRes = await Translator.translateExtension(mv3SandboxCspZip, testId);
+  assert.strictEqual(mv3SandboxCspRes.success, true, 'MV3 Sandbox CSP translation should succeed');
+  assert.strictEqual(mv3SandboxCspRes.translatedManifest.content_security_policy.sandbox, undefined, 'content_security_policy.sandbox must be stripped');
+  assert.ok(
+    mv3SandboxCspRes.translatedManifest.content_security_policy.extension_pages.includes("object-src 'self'; script-src 'self' 'wasm-unsafe-eval';"),
+    'Must append semicolon before injecting script-src when missing'
+  );
+  console.log('  [PASS] Manifest V2 string CSP and MV3 sandbox CSP directives handled cleanly');
+  passed++;
+
+  console.log('Test 21: DeclarativeNetRequest Rule ID Collision Prevention');
+  const collisionZip = new JSZip();
+  collisionZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'DNR Collision Test',
+    version: '1.0',
+    declarative_net_request: {
+      rule_resources: [{ id: 'ruleset_1', enabled: true, path: 'rules.json' }]
+    }
+  }));
+  collisionZip.file('rules.json', JSON.stringify([
+    { id: -1, priority: 1, action: { type: 'block' }, condition: { urlFilter: '||a.com' } },
+    { id: 1, priority: 1, action: { type: 'block' }, condition: { urlFilter: '||b.com' } },
+    { id: 1, priority: 1, action: { type: 'block' }, condition: { urlFilter: '||c.com' } }
+  ]));
+  await Translator.translateExtension(collisionZip, testId);
+  const dedupedRules = JSON.parse(await collisionZip.file('rules.json').async('text'));
+  const ruleIds = dedupedRules.map(r => r.id);
+  const uniqueRuleIds = new Set(ruleIds);
+  assert.strictEqual(dedupedRules.length, 3, 'All 3 valid-action rules should be retained');
+  assert.strictEqual(uniqueRuleIds.size, 3, `All rule IDs must be unique positive integers, got: ${JSON.stringify(ruleIds)}`);
+  console.log('  [PASS] Prevented duplicate DNR rule IDs when reassigning invalid or colliding IDs');
+  passed++;
+
+  console.log('Test 22: Content Script & Loader Regression Verification');
+  const contentJsPath = path.join(__dirname, '..', 'content.js');
+  const contentJsText = fs.readFileSync(contentJsPath, 'utf8');
+  assert.ok(!contentJsText.includes('id: extId'), 'content.js must not reference undeclared extId in handleInstallClick');
+  assert.ok(contentJsText.includes("dataset.silverfoxState === 'converted'"), 'content.js must dispatch converted state inside capture listener');
+  assert.ok(!contentJsText.includes('div[jscontroller], div[jsaction]'), 'suppressSwitchToChromeBanners must not target root jscontroller wrapper divs');
+  assert.ok(!jsContent.includes('translation.zip.generateAsync'), 'loader.js must use translation.output rather than undefined translation.zip');
+  console.log('  [PASS] Verified content.js and loader.js runtime regression guards');
+  passed++;
+
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
 }
 

@@ -6,6 +6,10 @@
   padding: 0;
 }
 
+button, a, input, select, textarea, [role="button"] {
+  cursor: default !important;
+}
+
 body {
   width: 352px;
   min-height: 384px;
@@ -225,8 +229,8 @@ body {
 }
 
 .permanent-body {
-  margin-top: 10px;
-  padding-top: 10px;
+  margin-top: 8px;
+  padding-top: 8px;
   border-top: 1px solid #E5E7EB;
   font-size: 11px;
   color: #525252;
@@ -234,7 +238,7 @@ body {
 }
 
 .permanent-desc {
-  margin-bottom: 6px;
+  margin-bottom: 8px;
 }
 
 .permanent-list {
@@ -250,7 +254,7 @@ body {
   background: #F4F4F5;
   border: 1px solid #E5E7EB;
   border-radius: 6px;
-  padding: 6px 10px;
+  padding: 8px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;

@@ -47,7 +47,7 @@
     {
       "matches": [
         "*://chromewebstore.google.com/*",
-        "*://chrome.google.com/*"
+        "*://chrome.google.com/webstore/*"
       ],
       "js": [
         "content.js"

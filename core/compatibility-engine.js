@@ -163,10 +163,12 @@
         p => p === 'declarativeNetRequest' || p === 'declarativeNetRequestWithHostAccess'
       );
       if (dnrOptional.length > 0) {
+        const desc = 'Promoted declarativeNetRequest to required permissions and stripped from optional_permissions to satisfy Firefox schema validator.';
         fixes.push({
           id: 'DNR_OPTIONAL_PERMISSIONS_PROMOTED',
           title: 'Declarative Net Request in optional_permissions',
-          action: 'Promoted declarativeNetRequest to required permissions and stripped from optional_permissions to satisfy Firefox schema validator.'
+          description: desc,
+          action: desc
         });
       }
     }

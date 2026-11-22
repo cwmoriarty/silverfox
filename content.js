@@ -113,7 +113,7 @@
     if (!section) {
       section = el('section', { id: 'silverfox-conversion-section', className: 'silverfox-conversion-section' }, [
         el('div', { className: 'silverfox-conversion-header-row' }, [
-          el('h2', { className: 'silverfox-conversion-heading' }, ['Add-on conversion']),
+          el('h2', { className: 'silverfox-conversion-heading' }, ['Conversion']),
           el('div', { className: 'silverfox-conversion-percent', id: 'sf-progress-percent' }, ['0%'])
         ]),
         el('div', { className: 'silverfox-progress-track' }, [
@@ -253,6 +253,17 @@
     button.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopImmediatePropagation();
+      if (button.dataset.silverfoxState === 'loading') {
+        return;
+      }
+      if (button.dataset.silverfoxState === 'converted') {
+        openAddonLoader(
+          button.dataset.silverfoxFilename,
+          button.dataset.silverfoxName,
+          button.dataset.silverfoxExtId || extensionId
+        );
+        return;
+      }
       handleInstallClick(button, extensionId);
     }, true);
 
@@ -310,11 +321,22 @@
             'data-silverfox-managed': 'true'
           }, [el('span', {}, ['Add to Firefox'])]);
 
-          fallbackBtn.onclick = (e) => {
+          fallbackBtn.addEventListener('click', (e) => {
             e.preventDefault();
             e.stopImmediatePropagation();
+            if (fallbackBtn.dataset.silverfoxState === 'loading') {
+              return;
+            }
+            if (fallbackBtn.dataset.silverfoxState === 'converted') {
+              openAddonLoader(
+                fallbackBtn.dataset.silverfoxFilename,
+                fallbackBtn.dataset.silverfoxName,
+                fallbackBtn.dataset.silverfoxExtId || extensionId
+              );
+              return;
+            }
             handleInstallClick(fallbackBtn, extensionId);
-          };
+          }, true);
 
           root = el('div', { id: 'silverfox-root' }, [fallbackBtn]);
           container.appendChild(root);
@@ -364,9 +386,10 @@
    * Uses a persistent Port connection to keep the background event page alive and stream live progress.
    */
   async function handleInstallClick(button, extensionId) {
-    const originalLabel = button.textContent;
-    button.classList.add('silverfox-loading-btn');
     const labelSpan = button.querySelector('span[jsname="V67aGc"], span.UywwFc-vQzf8d') || button;
+    const originalLabel = (labelSpan.textContent || '').trim() || 'Add to Firefox';
+    button.dataset.silverfoxState = 'loading';
+    button.classList.add('silverfox-loading-btn');
     labelSpan.textContent = 'Translating';
 
     const convSection = getOrCreateConversionSection();
@@ -430,6 +453,7 @@
       const response = await executeConversion();
 
       if (!response.success) {
+        delete button.dataset.silverfoxState;
         if (!response.compatible && response.report) {
           updateConversionProgress(100, 'Conversion halted due to platform incompatibility', 'Fatal blocker detected: ' + (response.report.blockers[0]?.title || 'Unsupported API'), 'error');
           showIncompatibleModal(response.report);
@@ -479,20 +503,20 @@
       // Save conversion details for loader
       lastConversionDetails = {
         filename: response.filename,
-        name: response.name || originalLabel,
-        id: extId
+        name: displayName,
+        id: extensionId
       };
 
       // Transform the in-page button to a direct shortcut to the loader tab
+      button.dataset.silverfoxState = 'converted';
+      button.dataset.silverfoxFilename = response.filename || '';
+      button.dataset.silverfoxName = displayName;
+      button.dataset.silverfoxExtId = extensionId;
       button.classList.remove('silverfox-loading-btn');
       button.classList.add('silverfox-active-btn');
       labelSpan.textContent = 'Open add-on loader';
-      button.onclick = (e) => {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        openAddonLoader(response.filename, response.name || originalLabel, extId);
-      };
     } catch (err) {
+      delete button.dataset.silverfoxState;
       console.error('[Silverfox] Install error:', err);
       let errMsg = err.message || 'Conversion failed';
       if (errMsg.includes('Receiving end does not exist') || errMsg.includes('closed unexpectedly')) {
@@ -600,22 +624,36 @@
 
   /**
    * Removes any "Switch to Chrome to install extensions and themes" promo banners, dialogs, and notices.
+   * Carefully bounds candidate nodes so ancestor page containers or site headers are never hidden.
    */
   function suppressSwitchToChromeBanners() {
     const candidates = document.querySelectorAll(
-      '[aria-label*="Switch to Chrome" i], [aria-label*="Install Chrome" i], [aria-label="Info"], [role="dialog"], [role="banner"], [role="alert"], aside, div[jscontroller], div[jsaction]'
+      '[aria-label*="Switch to Chrome" i], [aria-label*="Install Chrome" i], [aria-label="Info"], [role="dialog"], [role="alert"], aside, c-wiz div'
     );
 
     for (const node of candidates) {
+      if (node.classList.contains('silverfox-hide-promo')) continue;
       if (node.dataset?.silverfoxManaged === 'true' || node.id?.startsWith('silverfox-')) continue;
+
       const text = (node.textContent || '').trim().toLowerCase();
+      // Promo banners have short, self-contained text; skip huge ancestor containers
+      if (!text || text.length > 320) continue;
+
       if (
         text.includes('switch to chrome') ||
         text.includes('use chrome to install') ||
         text.includes('to install extensions, switch to chrome') ||
         (text.includes('chrome') && text.includes('install extensions') && text.includes('themes'))
       ) {
-        const container = node.closest('[role="dialog"], [role="banner"], [aria-label="Info"], aside') || node;
+        const container = node.closest('[role="dialog"], [role="alert"], [aria-label="Info"], aside') || node;
+        // Never hide an ancestor that wraps main content, headings, or our managed install button
+        if (
+          container === document.body ||
+          container === document.documentElement ||
+          container.querySelector('main, h1, [data-silverfox-managed="true"], #silverfox-conversion-section')
+        ) {
+          continue;
+        }
         container.classList.add('silverfox-hide-promo');
         container.style.setProperty('display', 'none', 'important');
         container.setAttribute('aria-hidden', 'true');

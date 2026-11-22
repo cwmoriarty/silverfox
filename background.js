@@ -293,9 +293,14 @@ async function checkForHistoryUpdates() {
     const data = await browser.storage.local.get('conversionHistory');
     const history = Array.isArray(data.conversionHistory) ? data.conversionHistory : [];
     const updates = [];
+    const seenIds = new Set();
 
     for (const item of history.slice(0, 10)) {
       if (!item.extensionId || !item.version) continue;
+      if (!/^[a-p]{32}$/i.test(item.extensionId)) continue;
+      if (seenIds.has(item.extensionId)) continue;
+      seenIds.add(item.extensionId);
+
       const latest = await checkLatestVersion(item.extensionId);
       if (latest && isNewerVersion(latest, item.version)) {
         updates.push({
@@ -315,16 +320,30 @@ async function checkForHistoryUpdates() {
 }
 
 /**
- * Appends to conversion history in browser.storage.local
+ * Appends to conversion history in browser.storage.local, deduplicating previous versions
+ * of the same extension and clearing any resolved update notification.
  */
 async function recordConversionHistory(item) {
   if (typeof browser === 'undefined' || !browser.storage) return;
   try {
-    const data = await browser.storage.local.get('conversionHistory');
-    const history = Array.isArray(data.conversionHistory) ? data.conversionHistory : [];
+    const data = await browser.storage.local.get(['conversionHistory', 'availableUpdates']);
+    const rawHistory = Array.isArray(data.conversionHistory) ? data.conversionHistory : [];
+    const history = rawHistory.filter(existing => {
+      if (item.extensionId && existing.extensionId === item.extensionId) return false;
+      if (!item.extensionId && item.filename && existing.filename === item.filename) return false;
+      return true;
+    });
     history.unshift(item);
-    if (history.length > 50) history.pop();
-    await browser.storage.local.set({ conversionHistory: history });
+    if (history.length > 50) history.length = 50;
+
+    const updates = Array.isArray(data.availableUpdates)
+      ? data.availableUpdates.filter(u => u.extensionId !== item.extensionId)
+      : [];
+
+    await browser.storage.local.set({
+      conversionHistory: history,
+      availableUpdates: updates
+    });
   } catch (e) {
     console.error('[Silverfox] Error saving conversion history:', e);
   }
@@ -466,7 +485,18 @@ if (menusApi && menusApi.onClicked) {
         const extensionId = match[1].toLowerCase();
         console.info(`[Silverfox] Context menu initiated conversion for ID: ${extensionId}`);
         try {
-          await handleConvertAndDownload(extensionId);
+          const result = await handleConvertAndDownload(extensionId);
+          if (!result || !result.success) {
+            const blockerMsg = result?.report?.blockers?.length
+              ? `${result.error || 'Incompatible'}: ${result.report.blockers.map(b => b.title).join(', ')}`
+              : (result?.error || 'Conversion failed');
+            if (typeof browser !== 'undefined' && browser.tabs && browser.tabs.create) {
+              const errUrl = browser.runtime.getURL(
+                `loader/loader.html?error=${encodeURIComponent(blockerMsg)}&name=${encodeURIComponent(result?.name || extensionId)}&id=${encodeURIComponent(extensionId)}`
+              );
+              await browser.tabs.create({ url: errUrl, active: true });
+            }
+          }
         } catch (err) {
           console.error('[Silverfox] Context menu conversion error:', err);
         }

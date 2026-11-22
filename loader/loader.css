@@ -5,13 +5,13 @@
    ========================================================================== */
 
 :root {
-  --color-bg: #F8FAFC;
+  --color-bg: #FAFAFA;
   --color-card-bg: #FFFFFF;
-  --color-border: #E2E8F0;
-  --color-border-subtle: #F1F5F9;
-  --color-text-main: #0F172A;
-  --color-text-muted: #64748B;
-  --color-text-subtle: #94A3B8;
+  --color-border: #E5E7EB;
+  --color-border-subtle: #F4F4F5;
+  --color-text-main: #171717;
+  --color-text-muted: #525252;
+  --color-text-subtle: #737373;
 
   --color-accent-red: #DC2626;
   --color-accent-red-hover: #B91C1C;
@@ -19,7 +19,7 @@
 
   --color-badge-bg: #F0FDF4;
   --color-badge-text: #166534;
-  --color-badge-border: #BBF7D0;
+  --color-badge-border: #DCFCE7;
 
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
@@ -41,7 +41,7 @@ body {
 }
 
 /* Strict cursor invariance rule */
-button, a, input, select, textarea, [role="button"], kbd {
+button, a, input, select, textarea, [role="button"], kbd, .drop-zone {
   cursor: default !important;
 }
 
@@ -70,7 +70,6 @@ button, a, input, select, textarea, [role="button"], kbd {
 .header-title {
   font-size: 20px;
   font-weight: 600;
-  letter-spacing: -0.01em;
   color: var(--color-text-main);
   line-height: 1.25;
 }
@@ -78,7 +77,7 @@ button, a, input, select, textarea, [role="button"], kbd {
 .header-subtitle {
   font-size: 13px;
   color: var(--color-text-muted);
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 /* Main Cards */
@@ -91,9 +90,9 @@ button, a, input, select, textarea, [role="button"], kbd {
 .card {
   background: var(--color-card-bg);
   border: 1px solid var(--color-border);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 20px;
-  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
 }
 
 .card-header {
@@ -112,16 +111,14 @@ button, a, input, select, textarea, [role="button"], kbd {
 .card-desc {
   font-size: 13px;
   color: var(--color-text-muted);
-  margin-top: 2px;
+  margin-top: 4px;
 }
 
 .card-badge {
   display: inline-block;
-  font-size: 11px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 4px 8px;
   border-radius: 4px;
   background-color: var(--color-badge-bg);
   color: var(--color-badge-text);
@@ -139,10 +136,10 @@ button, a, input, select, textarea, [role="button"], kbd {
 }
 
 .drop-zone {
-  margin-top: 14px;
+  margin-top: 12px;
   border: 2px dashed var(--color-border);
-  border-radius: 6px;
-  padding: 28px 16px;
+  border-radius: 8px;
+  padding: 24px 16px;
   text-align: center;
   background-color: var(--color-bg);
   transition: border-color 150ms ease, background-color 150ms ease;
@@ -173,18 +170,18 @@ button, a, input, select, textarea, [role="button"], kbd {
 }
 
 .local-convert-status {
-  margin-top: 14px;
+  margin-top: 12px;
   padding: 12px;
-  background-color: #F8FAFC;
+  background-color: var(--color-bg);
   border: 1px solid var(--color-border);
   border-radius: 4px;
 }
 
 .local-status-bar-track {
   width: 100%;
-  height: 6px;
-  background-color: #E2E8F0;
-  border-radius: 3px;
+  height: 8px;
+  background-color: var(--color-border);
+  border-radius: 4px;
   overflow: hidden;
 }
 
@@ -213,7 +210,7 @@ button, a, input, select, textarea, [role="button"], kbd {
   font-family: var(--font-mono);
   font-size: 11px;
   color: var(--color-text-muted);
-  max-height: 90px;
+  max-height: 96px;
   overflow-y: auto;
   line-height: 1.4;
   white-space: pre-wrap;
@@ -231,7 +228,7 @@ button, a, input, select, textarea, [role="button"], kbd {
   align-items: center;
   justify-content: space-between;
   font-size: 13px;
-  padding-bottom: 6px;
+  padding-bottom: 8px;
   border-bottom: 1px solid var(--color-border-subtle);
 }
 
@@ -253,7 +250,7 @@ code {
   font-family: var(--font-mono);
   font-size: 12px;
   background-color: var(--color-border-subtle);
-  padding: 2px 6px;
+  padding: 2px 8px;
   border-radius: 4px;
   color: var(--color-text-main);
 }
@@ -261,11 +258,11 @@ code {
 kbd {
   font-family: var(--font-mono);
   font-size: 11px;
-  background-color: #E2E8F0;
-  padding: 2px 5px;
-  border-radius: 3px;
-  border: 1px solid #CBD5E1;
-  color: #334155;
+  background-color: var(--color-border-subtle);
+  padding: 2px 4px;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  color: var(--color-text-muted);
 }
 
 /* Method Cards */
@@ -286,8 +283,8 @@ kbd {
   justify-content: center;
   width: 24px;
   height: 24px;
-  border-radius: 50%;
-  background-color: #0F172A;
+  border-radius: 4px;
+  background-color: var(--color-text-main);
   color: #FFFFFF;
   font-size: 12px;
   font-weight: 600;
@@ -297,7 +294,7 @@ kbd {
 .method-steps {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 
 .step-item {
@@ -309,7 +306,7 @@ kbd {
 .step-index {
   display: inline-block;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--color-text-muted);
   width: 16px;
   padding-top: 2px;
@@ -322,7 +319,7 @@ kbd {
 .step-text {
   font-size: 13px;
   color: var(--color-text-main);
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .copy-input-group {
@@ -336,7 +333,7 @@ kbd {
   font-family: var(--font-mono);
   font-size: 12px;
   padding: 8px 12px;
-  background-color: #F8FAFC;
+  background-color: var(--color-bg);
   border: 1px solid var(--color-border);
   border-radius: 4px;
   color: var(--color-text-main);
@@ -344,14 +341,14 @@ kbd {
 }
 
 .text-input:focus {
-  border-color: #94A3B8;
+  border-color: var(--color-text-subtle);
 }
 
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 8px 14px;
+  padding: 8px 16px;
   font-size: 13px;
   font-weight: 500;
   border-radius: 4px;
@@ -362,17 +359,17 @@ kbd {
 }
 
 .btn-secondary {
-  background-color: #F1F5F9;
-  border-color: #CBD5E1;
-  color: #1E293B;
+  background-color: var(--color-border-subtle);
+  border-color: var(--color-border);
+  color: var(--color-text-main);
 }
 
 .btn-secondary:hover {
-  background-color: #E2E8F0;
+  background-color: var(--color-border);
 }
 
 .btn-secondary:active {
-  background-color: #CBD5E1;
+  background-color: #D4D4D8;
 }
 
 /* Method 2 & 3 bodies */
@@ -390,7 +387,7 @@ kbd {
 
 .code-block {
   flex: 1;
-  background-color: #F8FAFC;
+  background-color: var(--color-bg);
   border: 1px solid var(--color-border);
   border-radius: 4px;
   padding: 8px 12px;
@@ -423,21 +420,21 @@ kbd {
 }
 
 .history-table th {
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-bottom: 2px solid var(--color-border);
   color: var(--color-text-muted);
   font-weight: 600;
 }
 
 .history-table td {
-  padding: 8px 10px;
+  padding: 8px 12px;
   border-bottom: 1px solid var(--color-border-subtle);
   color: var(--color-text-main);
   font-variant-numeric: tabular-nums;
 }
 
 .history-table tbody tr:hover {
-  background-color: #F8FAFC;
+  background-color: var(--color-bg);
 }
 
 .empty-cell {

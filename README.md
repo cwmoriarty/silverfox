@@ -73,7 +73,7 @@ silverfox/
 │   └── sign-addon.js          # Mozilla AMO unlisted self-signing automation script
 ├── icons/                     # Extension icons (16-128px)
 ├── test/
-│   ├── test-all.js            # Automated unit and integration test suite (19 tests)
+│   ├── test-all.js            # Automated unit and integration test suite (22 tests)
 │   ├── test-live-conversion.js# Live download and translation test against Google servers
 │   └── test-headless.js       # Live headless Firefox browser installation test
 └── README.md

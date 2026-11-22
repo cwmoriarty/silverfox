@@ -9,7 +9,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   let paramXpi = urlParams.get('xpi');
   let paramName = urlParams.get('name');
   let paramId = urlParams.get('id');
+  const paramError = urlParams.get('error');
 
+  const packageBadgeEl = document.querySelector('#package-card .card-badge');
   const packageNameEl = document.getElementById('package-name');
   const packageFilenameEl = document.getElementById('package-filename');
   const packageIdRow = document.getElementById('package-id-row');
@@ -49,11 +51,15 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function setActivePackage(name, filename, id) {
     const fn = filename || 'extension.xpi';
-    const nm = name || 'Converted Extension';
+    const nm = name || 'Converted extension';
     packageNameEl.textContent = nm;
     packageFilenameEl.textContent = fn;
     stepFilenameEl.textContent = fn;
     dragFilenameEl.textContent = fn;
+
+    if (packageBadgeEl) {
+      packageBadgeEl.textContent = 'Ready to load';
+    }
 
     if (id) {
       packageIdEl.textContent = id;
@@ -66,7 +72,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // Hydrate active package if not in query parameters
-  if (!paramXpi && historyList.length > 0) {
+  if (!paramXpi && !paramError && historyList.length > 0) {
     const latest = historyList[0];
     paramXpi = latest.filename;
     paramName = latest.name;
@@ -160,7 +166,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const clamped = Math.min(100, Math.max(0, percent));
     if (localStatusBar) {
       localStatusBar.style.width = `${clamped}%`;
-      localStatusBar.style.backgroundColor = isError ? '#EF4444' : 'var(--color-accent-red)';
+      localStatusBar.style.backgroundColor = isError ? '#DC2626' : 'var(--color-accent-red)';
     }
     if (localStatusPercent) localStatusPercent.textContent = `${clamped}%`;
     if (localStatusMsg) localStatusMsg.textContent = msg;
@@ -170,6 +176,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       localStatusLogs.textContent += line;
       localStatusLogs.scrollTop = localStatusLogs.scrollHeight;
     }
+  }
+
+  if (paramError) {
+    if (packageBadgeEl) {
+      packageBadgeEl.textContent = 'Conversion failed';
+    }
+    updateLocalProgress(0, 'Conversion failed', paramError, true);
   }
 
   async function handleLocalFile(file) {
@@ -187,7 +200,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     if (localStatusLogs) localStatusLogs.textContent = '';
-    updateLocalProgress(10, 'Reading file contents...', `Loaded ${file.name} (${file.size} bytes)`);
+    updateLocalProgress(10, 'Reading file contents', `Loaded ${file.name} (${file.size} bytes)`);
 
     try {
       const buffer = await file.arrayBuffer();
@@ -197,41 +210,37 @@ document.addEventListener('DOMContentLoaded', async () => {
       const isCrx = header[0] === 0x43 && header[1] === 0x72 && header[2] === 0x32 && header[3] === 0x34; // 'Cr24'
 
       if (isCrx) {
-        updateLocalProgress(30, 'Unpacking CRX archive...', 'Parsing CRX3 binary header and extracting inner payload');
+        updateLocalProgress(30, 'Unpacking CRX archive', 'Parsing CRX binary header and extracting inner ZIP payload');
         zipBuffer = CrxParser.extractZipFromCrx(buffer);
       } else {
-        updateLocalProgress(30, 'Reading ZIP archive...', 'Reading raw ZIP archive buffer');
+        updateLocalProgress(30, 'Reading ZIP archive', 'Reading raw ZIP archive buffer');
         zipBuffer = buffer;
       }
 
-      updateLocalProgress(50, 'Inspecting manifest...', 'Parsing manifest.json and scanning files');
+      updateLocalProgress(55, 'Inspecting manifest and source files', 'Parsing manifest.json and scanning code for API compatibility');
       const zip = await JSZip.loadAsync(zipBuffer);
       const manifestEntry = zip.file('manifest.json');
       if (!manifestEntry) {
         throw new Error('Archive does not contain a manifest.json file');
       }
 
-      const manifestText = await manifestEntry.async('text');
-      const manifest = JSON.parse(manifestText);
+      const idMatch = file.name.match(/([a-p]{32})/i);
+      const extId = idMatch ? idMatch[1].toLowerCase() : Translator.sanitizeIdentifier(file.name.replace(/\.(crx|zip)$/i, ''));
 
-      updateLocalProgress(65, 'Checking compatibility...', `Evaluating permissions and APIs for ${manifest.name || file.name}`);
-      const report = CompatibilityEngine.evaluateCompatibility(manifest, {});
-      if (!report.compatible) {
-        const blockerMsg = report.blockers.map(b => b.title).join(', ');
-        throw new Error(`Extension is not compatible with Firefox: ${blockerMsg}`);
-      }
-
-      updateLocalProgress(80, 'Translating extension...', 'Injecting Gecko ID, CSP rules, and runtime shims');
-      const syntheticId = 'local' + Math.random().toString(36).substring(2, 10) + '00000000000000000000';
-      const cleanId = syntheticId.substring(0, 32);
-
-      const translation = await Translator.translateExtension(zip, cleanId);
+      updateLocalProgress(75, 'Translating extension', 'Transforming manifest, injecting Gecko ID, CSP rules, and runtime shims');
+      const translation = await Translator.translateExtension(zip, extId);
       if (!translation.success) {
+        if (!translation.compatible && translation.report && Array.isArray(translation.report.blockers) && translation.report.blockers.length > 0) {
+          const blockerMsg = translation.report.blockers.map(b => b.title).join(', ');
+          throw new Error(`Extension is not compatible with Firefox: ${blockerMsg}`);
+        }
         throw new Error(translation.error || 'Translation failed');
       }
 
-      updateLocalProgress(90, 'Packaging Firefox .xpi...', `Compressing files into ${translation.filename}`);
-      const xpiBlob = await translation.zip.generateAsync({ type: 'blob' });
+      updateLocalProgress(90, 'Packaging Firefox .xpi', `Preparing ${translation.filename} for download`);
+      const xpiBlob = translation.output instanceof Blob
+        ? translation.output
+        : new Blob([translation.output], { type: 'application/x-xpinstall' });
 
       // Trigger browser download
       const dlUrl = URL.createObjectURL(xpiBlob);
@@ -243,12 +252,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.body.removeChild(a);
       setTimeout(() => { try { URL.revokeObjectURL(dlUrl); } catch (_) {} }, 60000);
 
-      updateLocalProgress(100, 'Conversion completed', `Saved ${translation.filename} to Downloads folder.`);
-      setActivePackage(translation.name, translation.filename, translation.geckoId);
+      const resolvedGeckoId = translation.id || translation.geckoId;
+      updateLocalProgress(100, 'Conversion complete', `Saved ${translation.filename} (${resolvedGeckoId}) to Downloads folder`);
+      setActivePackage(translation.name, translation.filename, resolvedGeckoId);
 
-      // Record in conversion history
+      // Record in conversion history (deduplicated by extensionId / filename)
+      const recordId = idMatch ? extId : resolvedGeckoId;
       const newHistoryItem = {
-        extensionId: translation.geckoId,
+        extensionId: recordId,
         name: translation.name,
         version: translation.version,
         filename: translation.filename,
@@ -256,11 +267,18 @@ document.addEventListener('DOMContentLoaded', async () => {
         status: 'converted'
       };
 
+      historyList = historyList.filter(existing => {
+        if (recordId && existing.extensionId === recordId) return false;
+        if (translation.filename && existing.filename === translation.filename) return false;
+        return true;
+      });
+      historyList.unshift(newHistoryItem);
+      if (historyList.length > 50) historyList.length = 50;
+
       if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
-        historyList.unshift(newHistoryItem);
-        await browser.storage.local.set({ conversionHistory: historyList.slice(0, 50) });
-        renderHistoryTable();
+        await browser.storage.local.set({ conversionHistory: historyList });
       }
+      renderHistoryTable();
     } catch (err) {
       console.error('[Silverfox Loader] Local conversion failed:', err);
       updateLocalProgress(0, 'Conversion failed', err.message || 'Unknown processing error', true);

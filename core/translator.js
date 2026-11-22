@@ -22,13 +22,12 @@
 
   /**
    * Resolves WebExtension i18n placeholders like "__MSG_appName__" from _locales in ZIP.
+   * Supports both full-string and embedded placeholders.
    */
   async function resolveManifestString(str, zip, manifest = {}) {
     if (!str || typeof str !== 'string') return '';
-    const match = str.match(/^__MSG_([A-Za-z0-9_@]+)__$/);
-    if (!match) return str;
+    if (!/__MSG_[A-Za-z0-9_@]+__/.test(str)) return str;
 
-    const key = match[1];
     const candidateLocales = [];
     if (manifest.default_locale) candidateLocales.push(manifest.default_locale);
     candidateLocales.push('en', 'en_US', 'en_GB');
@@ -39,23 +38,32 @@
       if (m) localeDirs.add(m[1]);
     }
 
-    // Check candidate locales first
-    for (const loc of candidateLocales) {
-      for (const actualLoc of localeDirs) {
-        if (actualLoc.toLowerCase() === loc.toLowerCase()) {
-          const val = await readMessageKey(zip, actualLoc, key);
-          if (val) return val;
+    async function lookupKey(key) {
+      for (const loc of candidateLocales) {
+        for (const actualLoc of localeDirs) {
+          if (actualLoc.toLowerCase() === loc.toLowerCase()) {
+            const val = await readMessageKey(zip, actualLoc, key);
+            if (val) return val;
+          }
         }
       }
+      for (const actualLoc of localeDirs) {
+        const val = await readMessageKey(zip, actualLoc, key);
+        if (val) return val;
+      }
+      return null;
     }
 
-    // Fallback: search all available locales in _locales
-    for (const actualLoc of localeDirs) {
-      const val = await readMessageKey(zip, actualLoc, key);
-      if (val) return val;
+    const tokenRegex = /__MSG_([A-Za-z0-9_@]+)__/g;
+    const matches = [...str.matchAll(tokenRegex)];
+    let resolved = str;
+    for (const m of matches) {
+      const replacement = await lookupKey(m[1]);
+      if (replacement) {
+        resolved = resolved.replace(m[0], replacement);
+      }
     }
-
-    return str;
+    return resolved;
   }
 
   async function readMessageKey(zip, locale, key) {
@@ -106,23 +114,32 @@
         if (!Array.isArray(raw)) continue;
 
         const sanitized = [];
+        const usedIds = new Set();
+        for (const rule of raw) {
+          if (rule && typeof rule === 'object' && typeof rule.id === 'number' && rule.id >= 1 && Number.isInteger(rule.id)) {
+            usedIds.add(rule.id);
+          }
+        }
+        const assignedIds = new Set();
         let idCounter = 1;
 
         for (const rule of raw) {
           if (!rule || typeof rule !== 'object') continue;
           const r = { ...rule };
 
-          // 1. Ensure unique positive integer ID
-          if (typeof r.id !== 'number' || r.id < 1 || !Number.isInteger(r.id)) {
-            r.id = idCounter++;
-          } else {
-            idCounter = Math.max(idCounter, r.id + 1);
-          }
-
-          // 2. Validate action
+          // 1. Validate action first before reserving an ID
           if (!r.action || !VALID_ACTION_TYPES.has(r.action.type)) {
             continue;
           }
+
+          // 2. Ensure unique positive integer ID across the ruleset
+          if (typeof r.id !== 'number' || r.id < 1 || !Number.isInteger(r.id) || assignedIds.has(r.id)) {
+            while (usedIds.has(idCounter) || assignedIds.has(idCounter)) {
+              idCounter++;
+            }
+            r.id = idCounter++;
+          }
+          assignedIds.add(r.id);
 
           // 3. Validate condition
           if (r.condition && typeof r.condition === 'object') {
@@ -308,27 +325,35 @@
     }
 
     // F. WebAssembly CSP & Sandbox Support
-    // Firefox MV3 requires 'wasm-unsafe-eval' in content_security_policy.extension_pages
-    // to permit WebAssembly.instantiate() or WebAssembly.compile().
+    // Firefox requires 'wasm-unsafe-eval' in script-src to permit WebAssembly.instantiate() / compile().
     const hasWasm = Object.keys(zip.files).some(f => f.toLowerCase().endsWith('.wasm') || f.toLowerCase().includes('wasm'));
     if (hasWasm || translated.content_security_policy) {
-      translated.content_security_policy = translated.content_security_policy || {};
-      let ep = translated.content_security_policy.extension_pages || "script-src 'self'; object-src 'self';";
-      if (!ep.includes("'wasm-unsafe-eval'")) {
-        if (ep.includes("script-src")) {
-          ep = ep.replace(/script-src\s+([^;]+)/, "script-src $1 'wasm-unsafe-eval'");
-        } else {
-          ep += " script-src 'self' 'wasm-unsafe-eval';";
+      const injectWasmDirective = (cspStr) => {
+        let ep = (typeof cspStr === 'string' && cspStr.trim()) ? cspStr.trim() : "script-src 'self'; object-src 'self';";
+        if (!ep.includes("'wasm-unsafe-eval'")) {
+          if (ep.includes('script-src')) {
+            ep = ep.replace(/script-src\s+([^;]+)/, "script-src $1 'wasm-unsafe-eval'");
+          } else {
+            if (!ep.endsWith(';')) ep += ';';
+            ep += " script-src 'self' 'wasm-unsafe-eval';";
+          }
         }
-      }
-      translated.content_security_policy.extension_pages = ep;
+        return ep;
+      };
 
-      if (translated.sandbox && Array.isArray(translated.sandbox.pages)) {
-        let sb = translated.content_security_policy.sandbox || "sandbox allow-scripts allow-forms allow-popups; script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval';";
-        if (!sb.includes("'wasm-unsafe-eval'")) {
-          sb = sb.replace(/script-src\s+([^;]+)/, "script-src $1 'wasm-unsafe-eval'");
-        }
-        translated.content_security_policy.sandbox = sb;
+      if (translated.manifest_version === 2) {
+        const rawCsp = typeof translated.content_security_policy === 'string'
+          ? translated.content_security_policy
+          : (translated.content_security_policy && translated.content_security_policy.extension_pages);
+        translated.content_security_policy = injectWasmDirective(rawCsp);
+      } else {
+        const cspObj = (translated.content_security_policy && typeof translated.content_security_policy === 'object')
+          ? { ...translated.content_security_policy }
+          : {};
+        // Strip Chrome-only sandbox CSP directive to avoid Firefox manifest validation warning
+        delete cspObj.sandbox;
+        cspObj.extension_pages = injectWasmDirective(cspObj.extension_pages);
+        translated.content_security_policy = cspObj;
       }
     }
 
@@ -348,6 +373,7 @@
       compressionOptions: { level: 6 }
     });
 
+    const geckoId = translated.browser_specific_settings.gecko.id;
     return {
       success: true,
       compatible: true,
@@ -358,7 +384,8 @@
       translatedManifest: translated,
       name: humanName,
       version: manifest.version,
-      id: translated.browser_specific_settings.gecko.id
+      id: geckoId,
+      geckoId
     };
   }
 

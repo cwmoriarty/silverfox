@@ -126,6 +126,10 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       if (!resp.success) {
+        if (!resp.compatible && resp.report && Array.isArray(resp.report.blockers) && resp.report.blockers.length > 0) {
+          const blockerNames = resp.report.blockers.map(b => b.title).join(', ');
+          throw new Error(`Incompatible: ${blockerNames}`);
+        }
         throw new Error(resp.error || 'Conversion failed');
       }
 
