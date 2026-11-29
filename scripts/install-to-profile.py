@@ -10,28 +10,75 @@ import glob
 import json
 import zipfile
 import platform
+import configparser
+
+def resolve_profile_from_ini(app_root):
+    ini_path = os.path.join(app_root, 'profiles.ini')
+    if not os.path.isfile(ini_path):
+        return None
+    parser = configparser.RawConfigParser()
+    try:
+        parser.read(ini_path, encoding='utf-8')
+    except Exception:
+        return None
+
+    # 1. Prefer [Install*] Default=... (modern Firefox active profile pointer)
+    for section in parser.sections():
+        if section.startswith('Install') and parser.has_option(section, 'Default'):
+            rel = parser.get(section, 'Default').strip()
+            candidate = os.path.normpath(os.path.join(app_root, rel))
+            if os.path.isdir(candidate):
+                return candidate
+
+    # 2. Fallback to [Profile*] with Default=1
+    for section in parser.sections():
+        if section.startswith('Profile') and parser.get(section, 'Default', fallback='0') == '1':
+            raw_path = parser.get(section, 'Path', fallback='').strip()
+            is_rel = parser.get(section, 'IsRelative', fallback='1') == '1'
+            candidate = os.path.normpath(os.path.join(app_root, raw_path)) if is_rel else raw_path
+            if os.path.isdir(candidate):
+                return candidate
+    return None
 
 def find_profile_dir():
     home = os.path.expanduser('~')
     system = platform.system()
-    
+
     if system == 'Darwin':
-        base = os.path.join(home, 'Library', 'Application Support', 'Firefox', 'Profiles')
+        roots = [
+            (os.path.join(home, 'Library', 'Application Support', 'Firefox'), os.path.join(home, 'Library', 'Application Support', 'Firefox', 'Profiles')),
+            (os.path.join(home, 'Library', 'Application Support', 'LibreWolf'), os.path.join(home, 'Library', 'Application Support', 'LibreWolf', 'Profiles')),
+        ]
     elif system == 'Windows':
         appdata = os.environ.get('APPDATA', '')
-        base = os.path.join(appdata, 'Mozilla', 'Firefox', 'Profiles')
-    else:  # Linux / BSD
-        base = os.path.join(home, '.mozilla', 'firefox')
-        
-    if not os.path.isdir(base):
-        return None
-        
-    # Search for default or dev-edition profiles
-    profiles = [p for p in glob.glob(os.path.join(base, '*')) if os.path.isdir(p)]
-    preferred = [p for p in profiles if 'default' in p or 'dev-edition' in p]
-    if preferred:
-        return preferred[0]
-    return profiles[0] if profiles else None
+        roots = [
+            (os.path.join(appdata, 'Mozilla', 'Firefox'), os.path.join(appdata, 'Mozilla', 'Firefox', 'Profiles')),
+            (os.path.join(appdata, 'LibreWolf'), os.path.join(appdata, 'LibreWolf', 'Profiles')),
+        ]
+    else:  # Linux / BSD (native, LibreWolf, Snap, Flatpak)
+        roots = [
+            (os.path.join(home, '.mozilla', 'firefox'), os.path.join(home, '.mozilla', 'firefox')),
+            (os.path.join(home, '.librewolf'), os.path.join(home, '.librewolf')),
+            (os.path.join(home, 'snap', 'firefox', 'common', '.mozilla', 'firefox'), os.path.join(home, 'snap', 'firefox', 'common', '.mozilla', 'firefox')),
+            (os.path.join(home, '.var', 'app', 'org.mozilla.firefox', '.mozilla', 'firefox'), os.path.join(home, '.var', 'app', 'org.mozilla.firefox', '.mozilla', 'firefox')),
+            (os.path.join(home, '.var', 'app', 'io.gitlab.librewolf-community', '.librewolf'), os.path.join(home, '.var', 'app', 'io.gitlab.librewolf-community', '.librewolf')),
+        ]
+
+    for app_root, profiles_base in roots:
+        ini_match = resolve_profile_from_ini(app_root)
+        if ini_match:
+            return ini_match
+        if not os.path.isdir(profiles_base):
+            continue
+        profiles = [p for p in glob.glob(os.path.join(profiles_base, '*')) if os.path.isdir(p) and not os.path.basename(p).startswith('Crash')]
+        for pattern in ('dev-edition-default', 'default-release', 'default-nightly', 'default-esr', 'default'):
+            matched = [p for p in profiles if pattern in os.path.basename(p)]
+            if matched:
+                return matched[0]
+        if profiles:
+            return profiles[0]
+
+    return None
 
 def get_gecko_id(xpi_path):
     try:

@@ -24,5 +24,8 @@
     "chrome-web-store"
   ],
   "author": "cwmoriarty",
-  "license": "MIT"
+  "license": "MIT",
+  "devDependencies": {
+    "web-ext": "^10.8.0"
+  }
 }

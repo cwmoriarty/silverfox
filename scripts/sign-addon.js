@@ -3,7 +3,7 @@
  * Automates unlisted self-signing via Mozilla Add-ons API using web-ext sign.
  */
 
-const { execSync } = require('child_process');
+const { execFileSync } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
@@ -38,19 +38,25 @@ console.log('[INFO] Building and signing extension via Mozilla Add-ons API...');
 console.log(`[INFO] Signing channel: ${channel}`);
 
 try {
-  const signCommand = [
-    'npx', 'web-ext', 'sign',
-    '--source-dir', `"${rootDir}"`,
-    '--artifacts-dir', `"${distSignedDir}"`,
-    '--api-key', `"${apiKey}"`,
-    '--api-secret', `"${apiSecret}"`,
-    '--channel', `"${channel}"`
-  ].join(' ');
-
-  execSync(signCommand, {
-    cwd: rootDir,
-    stdio: 'inherit'
-  });
+  const npxBin = process.platform === 'win32' ? 'npx.cmd' : 'npx';
+  execFileSync(
+    npxBin,
+    [
+      'web-ext', 'sign',
+      '--source-dir', rootDir,
+      '--artifacts-dir', distSignedDir,
+      '--channel', channel
+    ],
+    {
+      cwd: rootDir,
+      stdio: 'inherit',
+      env: {
+        ...process.env,
+        WEB_EXT_API_KEY: apiKey,
+        WEB_EXT_API_SECRET: apiSecret
+      }
+    }
+  );
 
   console.log(`[SUCCESS] Signed extension saved to: ${distSignedDir}`);
 } catch (err) {
