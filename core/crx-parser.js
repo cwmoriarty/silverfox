@@ -6,10 +6,12 @@
 (function (global) {
   'use strict';
 
-  const CHROME_VERSION = '130.0.6723.117';
+  const CHROME_VERSION = '145.0.0.0';
 
   /**
    * Constructs the official Google Update service URL for downloading .crx files.
+   * Includes modern Chrome version and architecture parameters so extensions with
+   * minimum_chrome_version >= 131 or platform-aware manifests do not return HTTP 204.
    * @param {string} extensionId - 32-character Chrome extension ID.
    * @param {string} [chromeVersion] - Simulated Chrome client version.
    * @returns {string} Download URL.
@@ -20,7 +22,7 @@
     }
     const cleanId = extensionId.toLowerCase();
     const encodedPayload = encodeURIComponent(`id=${cleanId}&installsource=ondemand&uc`);
-    return `https://clients2.google.com/service/update2/crx?response=redirect&prod=chromecrx&prodchannel=&prodversion=${chromeVersion}&lang=en-US&acceptformat=crx3,puff&x=${encodedPayload}`;
+    return `https://clients2.google.com/service/update2/crx?response=redirect&os=mac&arch=x64&os_arch=x86_64&nacl_arch=x86-64&prod=chromecrx&prodchannel=stable&prodversion=${chromeVersion}&lang=en-US&acceptformat=crx2,crx3,puff&x=${encodedPayload}`;
   }
 
   /**
@@ -72,7 +74,7 @@
         receivedBytes += value.length;
 
         const now = Date.now();
-        if (progressCallback && (now - lastReportTime > 250 || done)) {
+        if (progressCallback && (now - lastReportTime > 250)) {
           lastReportTime = now;
           const mbReceived = (receivedBytes / (1024 * 1024)).toFixed(1);
           let percent = 10;
@@ -96,6 +98,21 @@
 
       if (receivedBytes === 0) {
         throw new Error(`Received empty package for extension "${extensionId}".`);
+      }
+
+      if (progressCallback) {
+        const mbReceived = (receivedBytes / (1024 * 1024)).toFixed(1);
+        const finalTotal = totalBytes || receivedBytes;
+        const message = totalBytes > 0
+          ? `Downloading package: ${mbReceived} MB / ${(totalBytes / (1024 * 1024)).toFixed(1)} MB (100%)`
+          : `Downloading package: ${mbReceived} MB`;
+        progressCallback({
+          status: 'downloading',
+          percent: 60,
+          loaded: receivedBytes,
+          total: finalTotal,
+          message
+        });
       }
 
       // Assemble chunks into a single Uint8Array

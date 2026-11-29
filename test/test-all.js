@@ -20,7 +20,8 @@ async function runTests() {
   const testId = 'eimadpbcbfnmbkopoojfekhnkhdbieeh';
   const url = CrxParser.buildCrxDownloadUrl(testId);
   assert(url.includes(testId), 'URL should include extension ID');
-  assert(url.includes('acceptformat=crx3,puff'), 'URL should request crx3 and puff format');
+  assert(url.includes('acceptformat=crx2,crx3,puff'), 'URL should request crx2, crx3, and puff format');
+  assert(url.includes('nacl_arch=x86-64'), 'URL should include nacl_arch parameter');
   assert(url.includes('prod=chromecrx'), 'URL should have prod=chromecrx');
   console.log('  [PASS] Download URL correctly formatted');
   passed++;

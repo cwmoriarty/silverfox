@@ -360,17 +360,34 @@
     // G. DeclarativeNetRequest ruleset validation & sanitization
     await sanitizeDnrRulesets(zip, translated);
 
-    // 5. Inject runtime shim and write transformed manifest into ZIP
-    zip.file('silverfox-shim.js', SHIM_SOURCE);
-    zip.file('manifest.json', JSON.stringify(translated, null, 2));
+    // Strip OS metadata and merge backup files (.DS_Store, Thumbs.db, __MACOSX, .orig/.rej)
+    const junkFileRegex = /(?:^|\/)(?:\.DS_Store|Thumbs\.db|__MACOSX(?:\/.*)?|[^/]+\.(?:orig|rej))$/i;
+    for (const fileKey of Object.keys(zip.files)) {
+      if (junkFileRegex.test(fileKey)) {
+        zip.remove(fileKey);
+      }
+    }
 
-    // 6. Repackage into .xpi
+    // 5. Preserve native compression on untouched archive entries (avoids re-deflating STOREd media)
+    const precompressedExt = /\.(?:png|jpe?g|gif|webp|avif|woff2?|mp[34]|ogg|webm|zip|gz|br)$/i;
+    for (const entry of Object.values(zip.files)) {
+      if (entry.dir) continue;
+      if (entry._data && entry._data.compression) {
+        entry.options.compression = entry._data.compression.magic === '\x08\x00' ? 'DEFLATE' : 'STORE';
+      } else if (!entry.options.compression) {
+        entry.options.compression = precompressedExt.test(entry.name) ? 'STORE' : 'DEFLATE';
+      }
+    }
+
+    // 6. Inject runtime shim and write transformed manifest into ZIP
+    zip.file('silverfox-shim.js', SHIM_SOURCE, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    zip.file('manifest.json', JSON.stringify(translated, null, 2), { compression: 'DEFLATE', compressionOptions: { level: 6 } });
+
+    // 7. Repackage into .xpi
     const exportFormat = options.format || 'xpi';
     const filename = `${safeName}-${manifest.version || '1.0'}-firefox.${exportFormat}`;
     const output = await zip.generateAsync({
-      type: typeof window !== 'undefined' ? 'blob' : 'uint8array',
-      compression: 'DEFLATE',
-      compressionOptions: { level: 6 }
+      type: typeof window !== 'undefined' ? 'blob' : 'uint8array'
     });
 
     const geckoId = translated.browser_specific_settings.gecko.id;
