@@ -25,6 +25,53 @@
   const noop = () => {};
   const noopEvent = { addListener: noop, removeListener: noop, hasListener: () => false };
 
+  function makeUnsupported(msg) {
+    return function (...args) {
+      const cb = typeof args[args.length - 1] === 'function' ? args[args.length - 1] : null;
+      if (cb) {
+        setTimeout(() => {
+          try {
+            if (c.runtime) c.runtime.lastError = { message: msg };
+            cb(undefined);
+          } finally {
+            if (c.runtime) delete c.runtime.lastError;
+          }
+        }, 0);
+        return undefined;
+      }
+      return Promise.reject(new Error(msg));
+    };
+  }
+
+  def('tabGroups', {
+    TAB_GROUP_ID_NONE: -1,
+    Color: {
+      GREY: 'grey', BLUE: 'blue', RED: 'red', YELLOW: 'yellow',
+      GREEN: 'green', PINK: 'pink', PURPLE: 'purple', CYAN: 'cyan', ORANGE: 'orange'
+    },
+    query: (q, cb) => { if (typeof cb === 'function') { setTimeout(() => cb([]), 0); return undefined; } return Promise.resolve([]); },
+    get: makeUnsupported('Tab group not found'),
+    update: (id, props, cb) => { if (typeof cb === 'function') { setTimeout(() => cb(undefined), 0); return undefined; } return Promise.resolve(undefined); },
+    move: (id, props, cb) => { if (typeof cb === 'function') { setTimeout(() => cb(undefined), 0); return undefined; } return Promise.resolve(undefined); },
+    onCreated: noopEvent, onUpdated: noopEvent, onMoved: noopEvent, onRemoved: noopEvent
+  });
+
+  def('debugger', {
+    attach: makeUnsupported('chrome.debugger is not supported in Firefox'),
+    detach: makeUnsupported('chrome.debugger is not supported in Firefox'),
+    sendCommand: makeUnsupported('chrome.debugger is not supported in Firefox'),
+    getTargets: (cb) => { if (typeof cb === 'function') { setTimeout(() => cb([]), 0); return undefined; } return Promise.resolve([]); },
+    onEvent: noopEvent,
+    onDetach: noopEvent
+  });
+
+  def('tabCapture', {
+    capture: (opts, cb) => { if (typeof cb === 'function') setTimeout(() => cb(null), 0); return null; },
+    getCapturedTabs: (cb) => { if (typeof cb === 'function') { setTimeout(() => cb([]), 0); return undefined; } return Promise.resolve([]); },
+    getMediaStreamId: makeUnsupported('chrome.tabCapture is not supported in Firefox'),
+    onStatusChanged: noopEvent
+  });
+
   // ServiceWorkerGlobalScope lifecycle & globals bridge for Firefox MV3 background event pages
   try {
     if (typeof g.ServiceWorkerGlobalScope === 'undefined') {
@@ -227,6 +274,44 @@
       return Promise.resolve(u);
     };
   }
+
+  try {
+    if (c.permissions) {
+      const validOptPerms = new Set([
+        'bookmarks', 'browserSettings', 'browsingData', 'clipboardRead', 'clipboardWrite',
+        'contextMenus', 'cookies', 'declarativeNetRequest', 'declarativeNetRequestFeedback',
+        'devtools', 'downloads', 'downloads.open', 'find', 'geolocation', 'history', 'idle',
+        'management', 'menus', 'nativeMessaging', 'notifications', 'pkcs11', 'privacy',
+        'proxy', 'publicSuffix', 'scripting', 'search', 'sessions', 'tabGroups', 'tabHide',
+        'tabs', 'topSites', 'trialML', 'userScripts', 'webNavigation', 'webRequest',
+        'webRequestAuthProvider', 'webRequestBlocking', 'webRequestFilterResponse',
+        'webRequestFilterResponse.serviceWorkerScript'
+      ]);
+      for (const fnName of ['request', 'contains', 'remove']) {
+        if (typeof c.permissions[fnName] === 'function' && !c.permissions[fnName].__sfWrapped) {
+          const origPermFn = c.permissions[fnName].bind(c.permissions);
+          const wrappedPermFn = function (permsObj, cb) {
+            if (!permsObj || typeof permsObj !== 'object') return origPermFn(permsObj, cb);
+            const cleaned = { ...permsObj };
+            if (Array.isArray(cleaned.permissions)) {
+              cleaned.permissions = cleaned.permissions.filter(p => validOptPerms.has(p));
+            }
+            const hasPerms = Array.isArray(cleaned.permissions) && cleaned.permissions.length > 0;
+            const hasOrigins = Array.isArray(cleaned.origins) && cleaned.origins.length > 0;
+            if (!hasPerms && !hasOrigins) {
+              if (typeof cb === 'function') { setTimeout(() => cb(true), 0); return undefined; }
+              return Promise.resolve(true);
+            }
+            if (!hasPerms) delete cleaned.permissions;
+            return origPermFn(cleaned, cb);
+          };
+          wrappedPermFn.__sfWrapped = true;
+          c.permissions[fnName] = wrappedPermFn;
+        }
+      }
+    }
+
+  } catch (_) {}
 
   if (typeof g.importScripts !== 'function' && typeof document !== 'undefined') {
     const preloaded = new Set(Array.isArray(g.__SILVERFOX_PRELOADED_SCRIPTS__) ? g.__SILVERFOX_PRELOADED_SCRIPTS__ : []);
