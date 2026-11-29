@@ -87,16 +87,16 @@ async function runTests() {
   console.log('Test 5: Compatibility Engine - Blocked APIs Detection');
   const blockerManifest = {
     manifest_version: 3,
-    name: 'Blocked Offscreen Ext',
+    name: 'Blocked Low-Level Ext',
     version: '1.0',
-    permissions: ['offscreen', 'sidePanel', 'tabGroups']
+    permissions: ['tabGroups', 'debugger', 'tabCapture']
   };
   const eval2 = CompatibilityEngine.evaluateCompatibility(blockerManifest);
   assert.strictEqual(eval2.compatible, false, 'Must be marked incompatible');
   assert.strictEqual(eval2.status, 'incompatible', 'Status must be incompatible');
-  assert(eval2.blockers.some(b => b.id.includes('OFFSCREEN')), 'Must detect offscreen blocker');
-  assert(eval2.blockers.some(b => b.id.includes('SIDEPANEL')), 'Must detect sidePanel blocker');
-  assert(eval2.blockers.some(b => b.id.includes('TABGROUPS')), 'Must detect tabGroups blocker');
+  assert(!eval2.blockers.some(b => b.id.includes('TABGROUPS')), 'Firefox 139+ natively supports tabGroups without blocking');
+  assert(eval2.blockers.some(b => b.id.includes('DEBUGGER')), 'Must detect debugger blocker on pure non-UI debugger extension');
+  assert(eval2.blockers.some(b => b.id.includes('TABCAPTURE')), 'Must detect tabCapture blocker');
   console.log(`  [PASS] Detected ${eval2.blockers.length} fatal blockers correctly`);
   passed++;
 
@@ -431,6 +431,7 @@ async function runTests() {
       sandbox: "sandbox allow-scripts"
     }
   }));
+  mv3SandboxCspZip.file('engine.wasm', 'wasm-bytes');
   const mv3SandboxCspRes = await Translator.translateExtension(mv3SandboxCspZip, testId);
   assert.strictEqual(mv3SandboxCspRes.success, true, 'MV3 Sandbox CSP translation should succeed');
   assert.strictEqual(mv3SandboxCspRes.translatedManifest.content_security_policy.sandbox, undefined, 'content_security_policy.sandbox must be stripped');

@@ -643,6 +643,9 @@
     }
 
     // C. Normalize incognito mode & strip Chrome-exclusive manifest keys
+    if (translated.incognito === 'split') {
+      translated.incognito = 'spanning';
+    }
     const chromeExclusiveRootKeys = [
       'sandbox', 'minimum_chrome_version', 'key', 'update_url', 'offline_enabled',
       'oauth2', 'version_name', 'externally_connectable', 'tts_engine', 'trial_tokens',
@@ -666,34 +669,122 @@
       }
     }
 
-    // D. Filter incompatible permissions
+    // D. Filter incompatible permissions, demote userScripts to optional_permissions, & normalize MV3 host patterns
     const stripSet = new Set(Object.keys(CompatibilityEngine.AUTO_STRIP_PERMISSIONS));
+    if (CompatibilityEngine.isAuxiliaryDebugger && CompatibilityEngine.isAuxiliaryDebugger(manifest)) {
+      stripSet.add('debugger');
+    }
+    if (options.force) {
+      for (const fatalPerm of Object.keys(CompatibilityEngine.FATAL_PERMISSIONS || {})) {
+        stripSet.add(fatalPerm);
+      }
+      stripSet.add('debugger');
+    }
+    const isChromeInternalUrl = (s) => typeof s === 'string' && /^(?:chrome|chrome-extension):\/\//i.test(s);
+    const isChromePrivatePerm = (s) => typeof s === 'string' && /Private$/.test(s);
+
     if (Array.isArray(translated.permissions)) {
-      translated.permissions = translated.permissions.filter(p => !stripSet.has(p));
+      const keptPerms = [];
+      for (const p of translated.permissions) {
+        if (stripSet.has(p) || isChromeInternalUrl(p) || isChromePrivatePerm(p)) continue;
+        if (translated.manifest_version === 3 && p === 'userScripts') {
+          translated.optional_permissions = translated.optional_permissions || [];
+          if (!translated.optional_permissions.includes('userScripts')) {
+            translated.optional_permissions.push('userScripts');
+          }
+          continue;
+        }
+        if (translated.manifest_version === 3 && isHostMatchPattern(p)) {
+          translated.host_permissions = translated.host_permissions || [];
+          if (!translated.host_permissions.includes(p)) {
+            translated.host_permissions.push(p);
+          }
+          continue;
+        }
+        if (!keptPerms.includes(p)) {
+          keptPerms.push(p);
+        }
+      }
+      translated.permissions = keptPerms;
       if (translated.permissions.includes('declarativeNetRequestWithHostAccess') && !translated.permissions.includes('declarativeNetRequest')) {
         translated.permissions.push('declarativeNetRequest');
       }
     }
-    if (Array.isArray(translated.optional_permissions)) {
-      translated.optional_permissions = translated.optional_permissions.filter(p => !stripSet.has(p));
-      const dnrOptionalKeys = ['declarativeNetRequest', 'declarativeNetRequestWithHostAccess'];
-      if (translated.optional_permissions.some(p => dnrOptionalKeys.includes(p))) {
-        translated.permissions = translated.permissions || [];
-        if (!translated.permissions.includes('declarativeNetRequest')) translated.permissions.push('declarativeNetRequest');
-        translated.optional_permissions = translated.optional_permissions.filter(p => !dnrOptionalKeys.includes(p));
-      }
-      if (translated.optional_permissions.length === 0) delete translated.optional_permissions;
+
+    if (Array.isArray(translated.host_permissions)) {
+      translated.host_permissions = translated.host_permissions.filter(p => !isChromeInternalUrl(p));
+      if (translated.host_permissions.length === 0) delete translated.host_permissions;
     }
 
-    // E. Normalize content_scripts paths & prepend shim
-    const isChromeInternalUrl = (s) => typeof s === 'string' && /^(?:chrome|chrome-extension):\/\//i.test(s);
+    if (Array.isArray(translated.optional_permissions)) {
+      translated.optional_permissions = translated.optional_permissions.filter(
+        p => !stripSet.has(p) && !isChromeInternalUrl(p) && !isChromePrivatePerm(p)
+      );
+
+      // Promote Firefox PermissionNoPrompt keys that Chrome allows in optional_permissions
+      // but Firefox schema restricts to required permissions (causes zero extra install prompts)
+      const promoteToRequired = new Set([
+        'activeTab', 'alarms', 'contextualIdentities', 'declarativeNetRequest',
+        'declarativeNetRequestWithHostAccess', 'dns', 'identity',
+        'menus.overrideContext', 'storage', 'theme', 'unlimitedStorage'
+      ]);
+      const validFirefoxOptional = new Set([
+        'bookmarks', 'browserSettings', 'browsingData', 'clipboardRead', 'clipboardWrite',
+        'contextMenus', 'cookies', 'declarativeNetRequestFeedback', 'devtools', 'downloads',
+        'downloads.open', 'find', 'geolocation', 'history', 'idle', 'management', 'menus',
+        'nativeMessaging', 'notifications', 'pkcs11', 'privacy', 'proxy', 'publicSuffix',
+        'scripting', 'search', 'sessions', 'tabGroups', 'tabHide', 'tabs', 'topSites',
+        'trialML', 'userScripts', 'webNavigation', 'webRequest', 'webRequestAuthProvider',
+        'webRequestBlocking', 'webRequestFilterResponse', 'webRequestFilterResponse.serviceWorkerScript'
+      ]);
+
+      const nextOptionalPerms = [];
+      for (const p of translated.optional_permissions) {
+        if (promoteToRequired.has(p)) {
+          const targetPerm = p === 'declarativeNetRequestWithHostAccess' ? 'declarativeNetRequest' : p;
+          translated.permissions = translated.permissions || [];
+          if (!translated.permissions.includes(targetPerm)) {
+            translated.permissions.push(targetPerm);
+          }
+        } else if (validFirefoxOptional.has(p)) {
+          if (!nextOptionalPerms.includes(p)) {
+            nextOptionalPerms.push(p);
+          }
+        } else if (isHostMatchPattern(p)) {
+          if (translated.manifest_version === 3) {
+            translated.optional_host_permissions = translated.optional_host_permissions || [];
+            if (!translated.optional_host_permissions.includes(p)) {
+              translated.optional_host_permissions.push(p);
+            }
+          } else if (!nextOptionalPerms.includes(p)) {
+            nextOptionalPerms.push(p);
+          }
+        }
+      }
+      translated.optional_permissions = nextOptionalPerms;
+
+      if (translated.optional_permissions.length === 0) {
+        delete translated.optional_permissions;
+      }
+    }
+
+    if (Array.isArray(translated.optional_host_permissions)) {
+      translated.optional_host_permissions = translated.optional_host_permissions.filter(p => !isChromeInternalUrl(p));
+      if (translated.optional_host_permissions.length === 0) delete translated.optional_host_permissions;
+    }
+
+    // E. Normalize content_scripts paths & prepend shim to isolated-world scripts (never pollute MAIN world)
     if (Array.isArray(translated.content_scripts)) {
       for (const cs of translated.content_scripts) {
         if (Array.isArray(cs.js)) {
           cs.js = cs.js.map(cleanManifestRelPath);
-          if (!cs.js.includes('silverfox-shim.js')) cs.js.unshift('silverfox-shim.js');
+          if (cs.world !== 'MAIN' && !cs.js.includes('silverfox-shim.js')) {
+            cs.js.unshift('silverfox-shim.js');
+          }
         }
-        if (Array.isArray(cs.css)) cs.css = cs.css.map(cleanManifestRelPath);
+        if (Array.isArray(cs.css)) {
+          cs.css = cs.css.map(cleanManifestRelPath);
+        }
       }
     }
 
@@ -754,32 +845,39 @@
       }
     }
 
-    const hasWasm = Object.keys(zip.files).some(f => f.toLowerCase().endsWith('.wasm') || f.toLowerCase().includes('wasm'));
-    if (hasWasm || translated.content_security_policy) {
-      const injectWasmDirective = (cspStr) => {
-        let ep = (typeof cspStr === 'string' && cspStr.trim()) ? cspStr.trim() : "script-src 'self'; object-src 'self';";
-        if (!ep.includes("'wasm-unsafe-eval'")) {
-          if (ep.includes('script-src')) {
-            ep = ep.replace(/script-src\s+([^;]+)/, "script-src $1 'wasm-unsafe-eval'");
-          } else {
-            if (!ep.endsWith(';')) ep += ';';
-            ep += " script-src 'self' 'wasm-unsafe-eval';";
-          }
-        }
-        return ep;
-      };
-      if (translated.manifest_version === 2) {
+    const hasWasm = Object.keys(zip.files).some(
+      f => !zip.files[f].dir && (/\.wasm$/i.test(f) || /(?:^|[/._-])wasm(?:[/._-]|$)/i.test(f))
+    );
+
+    if (translated.manifest_version === 2) {
+      if (hasWasm || typeof translated.content_security_policy === 'string') {
         const rawCsp = typeof translated.content_security_policy === 'string'
           ? translated.content_security_policy
           : (translated.content_security_policy && translated.content_security_policy.extension_pages);
-        translated.content_security_policy = injectWasmDirective(rawCsp);
-      } else {
-        const cspObj = (translated.content_security_policy && typeof translated.content_security_policy === 'object')
-          ? { ...translated.content_security_policy }
-          : {};
-        delete cspObj.sandbox;
-        cspObj.extension_pages = injectWasmDirective(cspObj.extension_pages);
+        const cleanedCsp = sanitizeFirefoxCsp(rawCsp, hasWasm);
+        if (cleanedCsp) {
+          translated.content_security_policy = cleanedCsp;
+        } else {
+          delete translated.content_security_policy;
+        }
+      }
+    } else if (hasWasm || translated.content_security_policy) {
+      const cspObj = (translated.content_security_policy && typeof translated.content_security_policy === 'object')
+        ? { ...translated.content_security_policy }
+        : {};
+      delete cspObj.sandbox;
+      if (hasWasm || typeof cspObj.extension_pages === 'string') {
+        const cleanedEp = sanitizeFirefoxCsp(cspObj.extension_pages, hasWasm);
+        if (cleanedEp) {
+          cspObj.extension_pages = cleanedEp;
+        } else {
+          delete cspObj.extension_pages;
+        }
+      }
+      if (Object.keys(cspObj).length > 0) {
         translated.content_security_policy = cspObj;
+      } else {
+        delete translated.content_security_policy;
       }
     }
 
