@@ -155,6 +155,87 @@
   }
 
   /**
+   * Resolves a path relative to a directory inside a POSIX-style ZIP archive.
+   */
+  function resolveZipRelativePath(baseDir, relPath) {
+    if (!relPath || /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(relPath)) return null;
+    const combined = relPath.startsWith('/') ? relPath.slice(1) : `${baseDir || ''}${relPath}`;
+    const parts = [];
+    for (const seg of combined.split('/')) {
+      if (!seg || seg === '.') continue;
+      if (seg === '..') parts.pop();
+      else parts.push(seg);
+    }
+    return parts.join('/');
+  }
+
+  function skipLeadingTrivia(src, startPos = 0) {
+    let pos = startPos;
+    const len = src.length;
+    while (pos < len) {
+      const ch = src.charCodeAt(pos);
+      if (ch === 32 || ch === 9 || ch === 10 || ch === 13 || ch === 0xFEFF) {
+        pos++;
+        continue;
+      }
+      if (ch === 47 && src.charCodeAt(pos + 1) === 47) {
+        pos += 2;
+        while (pos < len && src.charCodeAt(pos) !== 10 && src.charCodeAt(pos) !== 13) pos++;
+        continue;
+      }
+      if (ch === 47 && src.charCodeAt(pos + 1) === 42) {
+        const end = src.indexOf('*/', pos + 2);
+        pos = end >= 0 ? end + 2 : len;
+        continue;
+      }
+      if ((ch === 39 || ch === 34) && src.slice(pos + 1, pos + 12) === `use strict${String.fromCharCode(ch)}`) {
+        pos += 12;
+        while (pos < len && (src.charCodeAt(pos) === 32 || src.charCodeAt(pos) === 9)) pos++;
+        if (src.charCodeAt(pos) === 59) pos++;
+        continue;
+      }
+      break;
+    }
+    return pos;
+  }
+
+  /**
+   * Extracts unconditional top-level importScripts(...) paths from a classic MV3 service worker
+   * so Firefox can load them synchronously via background.scripts without violating extension CSP.
+   */
+  async function extractStaticImportScripts(zip, swPath, swBaseDir) {
+    const swFile = zip.file(swPath);
+    if (!swFile) return [];
+    let code;
+    try {
+      code = await swFile.async('text');
+    } catch (_) {
+      return [];
+    }
+
+    const preloaded = [];
+    let pos = 0;
+    while (pos < code.length) {
+      pos = skipLeadingTrivia(code, pos);
+      if (!code.startsWith('importScripts', pos)) break;
+      const sub = code.slice(pos, pos + 4096);
+      const callMatch = sub.match(/^importScripts\s*\(([^)]*)\)\s*;?/);
+      if (!callMatch) break;
+      const argsRaw = callMatch[1];
+      const strRegex = /(['"])((?:\\.|(?!\1)[^\\])*)\1/g;
+      let strMatch;
+      while ((strMatch = strRegex.exec(argsRaw)) !== null) {
+        const resolved = resolveZipRelativePath(swBaseDir, strMatch[2]);
+        if (resolved && zip.file(resolved) && !preloaded.includes(resolved)) {
+          preloaded.push(resolved);
+        }
+      }
+      pos += callMatch[0].length;
+    }
+    return preloaded;
+  }
+
+  /**
    * Sanitizes a string for safe use in file names and Gecko IDs.
    */
   function sanitizeIdentifier(str) {
@@ -534,14 +615,25 @@
       }
     }
 
-    // B. Transform background scripts
+    // B. Transform background scripts (preserve classic vs module semantics & lift static importScripts)
+    let swBaseDir = '';
+    let preloadedScripts = [];
     if (translated.background) {
       if (translated.manifest_version === 3 && translated.background.service_worker) {
         const swPath = cleanManifestRelPath(translated.background.service_worker);
-        translated.background = {
-          scripts: ['silverfox-shim.js', swPath],
-          type: 'module'
-        };
+        const isModule = translated.background.type === 'module';
+        const slashIdx = swPath.lastIndexOf('/');
+        swBaseDir = slashIdx >= 0 ? swPath.slice(0, slashIdx + 1) : '';
+
+        if (!isModule) {
+          preloadedScripts = await extractStaticImportScripts(zip, swPath, swBaseDir);
+        }
+
+        const bgScripts = [...new Set(['silverfox-shim.js', ...preloadedScripts, swPath])];
+        translated.background = { scripts: bgScripts };
+        if (isModule) {
+          translated.background.type = 'module';
+        }
       } else if (Array.isArray(translated.background.scripts)) {
         translated.background.scripts = translated.background.scripts.map(cleanManifestRelPath);
         if (!translated.background.scripts.includes('silverfox-shim.js')) {
@@ -694,6 +786,45 @@
     // G. DeclarativeNetRequest ruleset validation & sanitization
     await sanitizeDnrRulesets(zip, translated);
 
+    // H. Inject silverfox-shim.js into extension HTML entrypoints (popup, options, sidebar, overrides, offscreen)
+    const htmlEntrypoints = new Set();
+    const addHtmlEntry = (p) => {
+      if (typeof p !== 'string' || !p) return;
+      const clean = cleanManifestRelPath(p.split(/[?#]/)[0]);
+      if (clean && /\.html?$/i.test(clean) && zip.file(clean)) {
+        htmlEntrypoints.add(clean);
+      }
+    };
+    addHtmlEntry(translated.action?.default_popup);
+    addHtmlEntry(translated.browser_action?.default_popup);
+    addHtmlEntry(translated.page_action?.default_popup);
+    addHtmlEntry(translated.options_ui?.page);
+    addHtmlEntry(translated.sidebar_action?.default_panel);
+    addHtmlEntry(translated.devtools_page);
+    if (translated.chrome_url_overrides && typeof translated.chrome_url_overrides === 'object') {
+      for (const p of Object.values(translated.chrome_url_overrides)) addHtmlEntry(p);
+    }
+    for (const fileKey of Object.keys(zip.files)) {
+      if (!zip.files[fileKey].dir && /offscreen/i.test(fileKey) && /\.html?$/i.test(fileKey)) {
+        htmlEntrypoints.add(fileKey);
+      }
+    }
+    for (const htmlPath of htmlEntrypoints) {
+      try {
+        const htmlRaw = await zip.files[htmlPath].async('text');
+        if (!htmlRaw.includes('silverfox-shim.js')) {
+          const scriptTag = '<script src="/silverfox-shim.js"></script>';
+          let patchedHtml;
+          if (/<head(?:\s[^>]*)?>/i.test(htmlRaw)) {
+            patchedHtml = htmlRaw.replace(/<head(?:\s[^>]*)?>/i, (m) => `${m}${scriptTag}`);
+          } else {
+            patchedHtml = `${scriptTag}${htmlRaw}`;
+          }
+          zip.file(htmlPath, patchedHtml, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
+        }
+      } catch (_) {}
+    }
+
     // 5. Preserve native compression on untouched archive entries (avoids re-deflating STOREd media)
     const precompressedExt = /\.(?:png|jpe?g|gif|webp|avif|woff2?|mp[34]|ogg|webm|zip|gz|br)$/i;
     for (const entry of Object.values(zip.files)) {
@@ -706,7 +837,8 @@
     }
 
     // 6. Inject runtime shim and write transformed manifest into ZIP
-    zip.file('silverfox-shim.js', SHIM_SOURCE, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
+    const shimContent = buildShimSource({ swBaseDir, preloadedScripts });
+    zip.file('silverfox-shim.js', shimContent, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
     zip.file('manifest.json', JSON.stringify(translated, null, 2), { compression: 'DEFLATE', compressionOptions: { level: 6 } });
 
     // 7. Repackage into .xpi
