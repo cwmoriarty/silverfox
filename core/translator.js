@@ -865,6 +865,79 @@
       }
     }
 
+    // E1b. Auto-bridge externally_connectable web-app <-> extension RPC on matching origins
+    if (rawExternallyConnectable && Array.isArray(rawExternallyConnectable.matches) && extensionId) {
+      const extMatches = rawExternallyConnectable.matches.filter(m => !isChromeInternalUrl(m) && isHostMatchPattern(m));
+      if (extMatches.length > 0) {
+        const mainBridgeSrc = `(function () {
+  'use strict';
+  const EXT_ID = ${JSON.stringify(extensionId)};
+  window.chrome = window.chrome || {};
+  window.chrome.runtime = window.chrome.runtime || {};
+  const origSend = typeof window.chrome.runtime.sendMessage === 'function'
+    ? window.chrome.runtime.sendMessage.bind(window.chrome.runtime)
+    : null;
+  window.chrome.runtime.sendMessage = function (targetId, message, options, callback) {
+    const cb = typeof options === 'function' ? options : callback;
+    if (typeof targetId !== 'string' || targetId.toLowerCase() !== EXT_ID.toLowerCase()) {
+      return origSend ? origSend(targetId, message, options, callback) : undefined;
+    }
+    const reqId = 'sf_ext_' + Math.random().toString(36).slice(2) + '_' + Date.now();
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => {
+        window.removeEventListener('message', onReply);
+        if (typeof cb === 'function') cb(undefined);
+        resolve(undefined);
+      }, 10000);
+      function onReply(ev) {
+        if (ev.source !== window || !ev.data || ev.data.__sfExtReply !== reqId) return;
+        clearTimeout(timer);
+        window.removeEventListener('message', onReply);
+        if (typeof cb === 'function') cb(ev.data.response);
+        resolve(ev.data.response);
+      }
+      window.addEventListener('message', onReply);
+      window.postMessage({ __sfExtReq: reqId, payload: message }, '*');
+    });
+  };
+})();\n`;
+        const relayBridgeSrc = `(function () {
+  'use strict';
+  const rt = (typeof browser !== 'undefined' && browser.runtime) ? browser.runtime : (typeof chrome !== 'undefined' && chrome.runtime);
+  if (!rt || typeof rt.sendMessage !== 'function') return;
+  window.addEventListener('message', (ev) => {
+    if (ev.source !== window || !ev.data || !ev.data.__sfExtReq) return;
+    const reqId = ev.data.__sfExtReq;
+    Promise.resolve(rt.sendMessage({
+      __silverfoxExternalBridge: true,
+      payload: ev.data.payload,
+      origin: location.origin,
+      url: location.href
+    })).then(
+      (response) => window.postMessage({ __sfExtReply: reqId, response }, '*'),
+      () => window.postMessage({ __sfExtReply: reqId, response: undefined }, '*')
+    );
+  });
+})();\n`;
+        zip.file('silverfox-external-main.js', mainBridgeSrc, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
+        zip.file('silverfox-external-relay.js', relayBridgeSrc, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
+        translated.content_scripts = translated.content_scripts || [];
+        if (translated.manifest_version === 3) {
+          translated.content_scripts.push({
+            matches: extMatches,
+            js: ['silverfox-external-main.js'],
+            run_at: 'document_start',
+            world: 'MAIN'
+          });
+        }
+        translated.content_scripts.push({
+          matches: extMatches,
+          js: ['silverfox-external-relay.js'],
+          run_at: 'document_start'
+        });
+      }
+    }
+
     // E2. Sanitize MV3 web_accessible_resources (strip use_dynamic_url, Chrome extension_ids, and chrome-extension:// matches)
     if (translated.manifest_version === 3 && Array.isArray(translated.web_accessible_resources)) {
       const cleanedWar = [];
@@ -998,6 +1071,37 @@
           zip.file(htmlPath, patchedHtml, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
         }
       } catch (_) {}
+    }
+
+    // I. Safe JS literal & CSS protocol normalization for chrome-extension:// references
+    const cleanOrigExtId = /^[a-p]{32}$/i.test(extensionId || '') ? extensionId.toLowerCase() : '';
+    const jsOriginConcatRegex = /(['"])chrome-extension:\/\/\1\s*\+\s*(?:chrome|browser)\.runtime\.id\b/g;
+    for (const fileKey of Object.keys(zip.files)) {
+      const entry = zip.files[fileKey];
+      if (!entry || entry.dir) continue;
+      if (fileKey.startsWith('silverfox-')) continue;
+      if (entry._data && entry._data.uncompressedSize > 2 * 1024 * 1024) continue;
+
+      if (/\.(?:js|mjs)$/i.test(fileKey)) {
+        try {
+          const rawJs = await entry.async('text');
+          if (!rawJs.includes('chrome-extension://')) continue;
+          const nextJs = rawJs.replace(jsOriginConcatRegex, "chrome.runtime.getURL('').slice(0, -1)");
+          if (nextJs !== rawJs) {
+            zip.file(fileKey, nextJs, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
+          }
+        } catch (_) {}
+      } else if (/\.css$/i.test(fileKey) && cleanOrigExtId) {
+        try {
+          const rawCss = await entry.async('text');
+          if (!rawCss.toLowerCase().includes(`chrome-extension://${cleanOrigExtId}/`)) continue;
+          const idCssRegex = new RegExp(`chrome-extension://${cleanOrigExtId}/`, 'gi');
+          const nextCss = rawCss.replace(idCssRegex, '/');
+          if (nextCss !== rawCss) {
+            zip.file(fileKey, nextCss, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
+          }
+        } catch (_) {}
+      }
     }
 
     // 5. Preserve native compression on untouched archive entries (avoids re-deflating STOREd media)
