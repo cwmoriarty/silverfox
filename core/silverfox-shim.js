@@ -25,6 +25,94 @@
   const noop = () => {};
   const noopEvent = { addListener: noop, removeListener: noop, hasListener: () => false };
 
+  // ServiceWorkerGlobalScope lifecycle & globals bridge for Firefox MV3 background event pages
+  try {
+    if (typeof g.ServiceWorkerGlobalScope === 'undefined') {
+      if (typeof g.skipWaiting !== 'function') {
+        g.skipWaiting = () => Promise.resolve();
+      }
+      if (!g.clients) {
+        g.clients = {
+          claim: () => Promise.resolve(),
+          get: () => Promise.resolve(undefined),
+          matchAll: (opts) => {
+            if (typeof g.browser !== 'undefined' && g.browser.tabs && typeof g.browser.tabs.query === 'function') {
+              return g.browser.tabs.query({}).then((tabs) => (tabs || []).map((t) => ({
+                id: String(t.id),
+                url: t.url || '',
+                type: (opts && opts.type) || 'window',
+                frameType: 'top-level',
+                focused: !!t.active,
+                visibilityState: t.hidden ? 'hidden' : 'visible',
+                postMessage: noop
+              }))).catch(() => []);
+            }
+            return Promise.resolve([]);
+          },
+          openWindow: (url) => {
+            if (typeof g.browser !== 'undefined' && g.browser.tabs && typeof g.browser.tabs.create === 'function') {
+              return g.browser.tabs.create({ url: String(url || '') });
+            }
+            return Promise.resolve(null);
+          }
+        };
+      }
+      if (!g.registration) {
+        g.registration = {
+          scope: (typeof g.browser !== 'undefined' && g.browser.runtime && g.browser.runtime.getURL)
+            ? g.browser.runtime.getURL('')
+            : '/',
+          active: { state: 'activated', postMessage: noop },
+          installing: null,
+          waiting: null,
+          update: () => Promise.resolve(),
+          unregister: () => Promise.resolve(false),
+          showNotification: (title, opts) => {
+            const o = (opts && typeof opts === 'object') ? opts : {};
+            if (c.notifications && typeof c.notifications.create === 'function') {
+              return Promise.resolve(c.notifications.create({
+                type: 'basic',
+                title: String(title || ''),
+                message: String(o.body || o.message || ''),
+                iconUrl: o.icon || o.iconUrl || ''
+              }));
+            }
+            return Promise.resolve();
+          },
+          getNotifications: () => Promise.resolve([])
+        };
+      }
+
+      const isExtPage = typeof location === 'undefined' || location.protocol === 'moz-extension:';
+      if (isExtPage && typeof g.addEventListener === 'function' && !g.addEventListener.__sfSwWrapped) {
+        const origAddEv = g.addEventListener.bind(g);
+        const swInstallListeners = [];
+        const swActivateListeners = [];
+        const wrappedAddEv = function (type, listener, options) {
+          if ((type === 'install' || type === 'activate') && typeof listener === 'function') {
+            const bucket = type === 'install' ? swInstallListeners : swActivateListeners;
+            bucket.push(listener);
+            if (!g.__sfSwLifecycleScheduled) {
+              g.__sfSwLifecycleScheduled = true;
+              setTimeout(() => {
+                const mkEv = (evType) => ({
+                  type: evType,
+                  waitUntil: (p) => { Promise.resolve(p).catch(() => {}); }
+                });
+                for (const fn of swInstallListeners) { try { fn(mkEv('install')); } catch (_) {} }
+                for (const fn of swActivateListeners) { try { fn(mkEv('activate')); } catch (_) {} }
+              }, 0);
+            }
+            return undefined;
+          }
+          return origAddEv(type, listener, options);
+        };
+        wrappedAddEv.__sfSwWrapped = true;
+        g.addEventListener = wrappedAddEv;
+      }
+    }
+  } catch (_) {}
+
   def('gcm', {
     register: (s, cb) => cb && setTimeout(() => cb(''), 0),
     unregister: (cb) => cb && setTimeout(cb, 0),
@@ -141,21 +229,31 @@
   }
 
   if (typeof g.importScripts !== 'function' && typeof document !== 'undefined') {
+    const preloaded = new Set(Array.isArray(g.__SILVERFOX_PRELOADED_SCRIPTS__) ? g.__SILVERFOX_PRELOADED_SCRIPTS__ : []);
+    const baseDir = typeof g.__SILVERFOX_SW_BASE__ === 'string' ? g.__SILVERFOX_SW_BASE__ : '';
+    const normalizePath = (u) => {
+      if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(u)) return u;
+      const raw = u.startsWith('/') ? u.slice(1) : (baseDir + u);
+      const parts = [];
+      for (const seg of raw.split('/')) {
+        if (!seg || seg === '.') continue;
+        if (seg === '..') parts.pop();
+        else parts.push(seg);
+      }
+      return parts.join('/');
+    };
     g.importScripts = function (...urls) {
       for (const u of urls) {
-        const x = new XMLHttpRequest();
-        x.open('GET', u, false);
-        try {
-          x.send(null);
-          if (x.status === 200 || x.status === 0) {
-            const s = document.createElement('script');
-            s.text = x.responseText + '\\n//# sourceURL=' + u;
-            (document.head || document.documentElement).appendChild(s);
-            s.remove();
-          }
-        } catch (e) {
-          console.error('[Silverfox] importScripts error:', e);
-        }
+        if (!u) continue;
+        const norm = normalizePath(String(u));
+        if (preloaded.has(norm)) continue;
+        preloaded.add(norm);
+        const s = document.createElement('script');
+        s.async = false;
+        s.src = (typeof g.browser !== 'undefined' && g.browser.runtime && g.browser.runtime.getURL && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(norm))
+          ? g.browser.runtime.getURL(norm)
+          : norm;
+        (document.head || document.documentElement).appendChild(s);
       }
     };
   }
