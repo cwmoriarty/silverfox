@@ -246,45 +246,76 @@ button.silverfox-loading-btn {
   color: #171717 !important;
 }
 
-/* Modal Dialog System */
-#silverfox-modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(23, 23, 23, 0.4);
-  z-index: 999999;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.15s ease, visibility 0.15s ease;
+/* Readiness Indicator & Official Mozilla Add-on Link */
+.silverfox-readiness-row {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 8px !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif !important;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+}
+
+.silverfox-readiness-tag {
+  display: inline-flex !important;
+  align-items: center !important;
+  padding: 2px 8px !important;
+  border-radius: 4px !important;
+  background: #F4F4F5 !important;
+  border: 1px solid #E5E7EB !important;
+  color: #525252 !important;
+  font-weight: 500 !important;
+}
+
+.silverfox-readiness-tag-warn {
+  background: #FEF2F2 !important;
+  border-color: #FEE2E2 !important;
+  color: #DC2626 !important;
+}
+
+.silverfox-amo-link {
+  color: #171717 !important;
+  font-weight: 500 !important;
+  text-decoration: underline !important;
+  text-underline-offset: 2px !important;
+  cursor: default !important;
+}
+
+.silverfox-amo-link:hover {
+  color: #DC2626 !important;
+}
+
+/* Native Top-Layer Modal Dialog System */
+dialog.silverfox-modal {
+  background: #FFFFFF;
+  border-radius: 12px;
+  width: calc(100% - 48px);
+  max-width: 560px;
+  max-height: 90vh;
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   color: #171717;
 }
 
-#silverfox-modal-overlay.silverfox-modal-visible {
-  opacity: 1;
-  visibility: visible;
-}
-
-.silverfox-modal {
-  background: #FFFFFF;
-  border-radius: 12px;
-  width: 100%;
-  max-width: 560px;
-  max-height: 90vh;
+dialog.silverfox-modal[open] {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border: 1px solid #E5E7EB;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.12);
-  transform: translateY(4px);
-  transition: transform 0.15s ease;
 }
 
-#silverfox-modal-overlay.silverfox-modal-visible .silverfox-modal {
-  transform: translateY(0);
+dialog.silverfox-modal:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.silverfox-modal::backdrop {
+  background: rgba(23, 23, 23, 0.4);
+  overflow: hidden;
+  overscroll-behavior: contain;
 }
 
 .silverfox-modal-header {

@@ -138,6 +138,60 @@
         </div>
       </section>
 
+      <!-- Optional Method: One-Click Signed Install via Mozilla AMO -->
+      <section class="card amo-card" aria-labelledby="amo-card-heading">
+        <div class="card-header amo-card-header">
+          <div>
+            <h2 class="card-title" id="amo-card-heading">One-click signed install (standard Firefox)</h2>
+            <p class="card-desc">Sign converted packages through your Mozilla developer account so standard release Firefox installs them permanently</p>
+          </div>
+        </div>
+        <details class="amo-details" id="amo-details">
+          <summary class="amo-summary">Configure Mozilla AMO API credentials</summary>
+          <div class="amo-details-body">
+            <form id="amo-settings-form" class="amo-form" action="#" method="POST" novalidate>
+              <div class="form-field">
+                <label for="amo-api-key" class="form-label">API issuer (JWT key)</label>
+                <input
+                  type="text"
+                  id="amo-api-key"
+                  name="amo_api_key"
+                  class="text-input"
+                  placeholder="user:12345678:999"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="none"
+                  spellcheck="false"
+                >
+              </div>
+              <div class="form-field">
+                <div class="form-label-row">
+                  <label for="amo-api-secret" class="form-label">API secret</label>
+                  <button type="button" id="btn-toggle-amo-secret" class="btn-inline-toggle" aria-pressed="false" aria-label="Show API secret">Show</button>
+                </div>
+                <input
+                  type="password"
+                  id="amo-api-secret"
+                  name="amo_api_secret"
+                  class="text-input"
+                  autocomplete="off"
+                >
+              </div>
+              <div class="amo-checkbox-row">
+                <input type="checkbox" id="amo-auto-sign" name="amo_auto_sign" class="visually-hidden">
+                <label for="amo-auto-sign" class="amo-checkbox-label"><span>Automatically sign converted packages (unlisted channel)</span></label>
+              </div>
+              <p class="amo-hint">Generate free API keys at <a href="https://addons.mozilla.org/developers/addon/api/key/" target="_blank" rel="noopener noreferrer">addons.mozilla.org/developers/addon/api/key</a>. Keys are stored locally in Firefox storage.</p>
+              <div class="amo-actions-row">
+                <button type="submit" class="btn btn-primary" id="btn-save-amo">Save settings</button>
+                <button type="button" class="btn btn-secondary" id="btn-clear-amo">Clear</button>
+                <span id="amo-save-status" class="amo-save-status" role="status" aria-live="polite"></span>
+              </div>
+            </form>
+          </div>
+        </details>
+      </section>
+
       <!-- Conversion History Table -->
       <section class="card history-card">
         <div class="card-header">
@@ -151,12 +205,13 @@
                 <th>Extension</th>
                 <th>Version</th>
                 <th>Package file</th>
+                <th>Notes</th>
                 <th>Converted at</th>
               </tr>
             </thead>
             <tbody id="history-tbody">
               <tr>
-                <td colspan="4" class="empty-cell">No conversion history found.</td>
+                <td colspan="5" class="empty-cell">No conversion history found.</td>
               </tr>
             </tbody>
           </table>
@@ -172,6 +227,7 @@
   <script src="../lib/jszip.min.js"></script>
   <script src="../core/silverfox-shim.js"></script>
   <script src="../core/crx-parser.js"></script>
+  <script src="../core/extension-recipes.js"></script>
   <script src="../core/compatibility-engine.js"></script>
   <script src="../core/translator.js"></script>
   <script src="loader.js"></script>

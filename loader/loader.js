@@ -27,6 +27,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   const historyTbody = document.getElementById('history-tbody');
   const historyCountEl = document.getElementById('history-count');
 
+  // AMO Unlisted Signing Form Elements
+  const amoForm = document.getElementById('amo-settings-form');
+  const amoApiKeyInput = document.getElementById('amo-api-key');
+  const amoApiSecretInput = document.getElementById('amo-api-secret');
+  const amoAutoSignInput = document.getElementById('amo-auto-sign');
+  const btnToggleAmoSecret = document.getElementById('btn-toggle-amo-secret');
+  const btnClearAmo = document.getElementById('btn-clear-amo');
+  const amoSaveStatus = document.getElementById('amo-save-status');
+
   // Local Converter Elements
   const dropZone = document.getElementById('drop-zone');
   const localFileInput = document.getElementById('local-file-input');
@@ -36,17 +45,64 @@ document.addEventListener('DOMContentLoaded', async () => {
   const localStatusPercent = document.getElementById('local-status-percent');
   const localStatusLogs = document.getElementById('local-status-logs');
 
-  // Load history from storage
+  // Load history and AMO signing preferences from storage
   let historyList = [];
   if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
     try {
-      const data = await browser.storage.local.get(['conversionHistory']);
+      const data = await browser.storage.local.get(['conversionHistory', 'amoApiKey', 'amoApiSecret', 'amoAutoSign']);
       if (Array.isArray(data.conversionHistory)) {
         historyList = data.conversionHistory;
       }
+      if (amoApiKeyInput && data.amoApiKey) amoApiKeyInput.value = data.amoApiKey;
+      if (amoApiSecretInput && data.amoApiSecret) amoApiSecretInput.value = data.amoApiSecret;
+      if (amoAutoSignInput) amoAutoSignInput.checked = Boolean(data.amoAutoSign);
     } catch (storageErr) {
       console.warn('[Silverfox Loader] Could not read storage history:', storageErr);
     }
+  }
+
+  if (btnToggleAmoSecret && amoApiSecretInput) {
+    btnToggleAmoSecret.addEventListener('click', () => {
+      const unmask = amoApiSecretInput.type === 'password';
+      amoApiSecretInput.type = unmask ? 'text' : 'password';
+      btnToggleAmoSecret.setAttribute('aria-pressed', String(unmask));
+      btnToggleAmoSecret.setAttribute('aria-label', unmask ? 'Hide API secret' : 'Show API secret');
+      btnToggleAmoSecret.textContent = unmask ? 'Hide' : 'Show';
+    });
+  }
+
+  if (amoForm) {
+    amoForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (typeof browser === 'undefined' || !browser.storage || !browser.storage.local) return;
+      const apiKey = amoApiKeyInput ? amoApiKeyInput.value.trim() : '';
+      const apiSecret = amoApiSecretInput ? amoApiSecretInput.value.trim() : '';
+      const autoSign = amoAutoSignInput ? amoAutoSignInput.checked : false;
+      await browser.storage.local.set({
+        amoApiKey: apiKey,
+        amoApiSecret: apiSecret,
+        amoAutoSign: autoSign
+      });
+      if (amoSaveStatus) {
+        amoSaveStatus.textContent = 'Settings saved';
+        setTimeout(() => { amoSaveStatus.textContent = ''; }, 2500);
+      }
+    });
+  }
+
+  if (btnClearAmo) {
+    btnClearAmo.addEventListener('click', async () => {
+      if (amoApiKeyInput) amoApiKeyInput.value = '';
+      if (amoApiSecretInput) amoApiSecretInput.value = '';
+      if (amoAutoSignInput) amoAutoSignInput.checked = false;
+      if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
+        await browser.storage.local.remove(['amoApiKey', 'amoApiSecret', 'amoAutoSign']);
+      }
+      if (amoSaveStatus) {
+        amoSaveStatus.textContent = 'Credentials cleared';
+        setTimeout(() => { amoSaveStatus.textContent = ''; }, 2500);
+      }
+    });
   }
 
   function setActivePackage(name, filename, id) {
@@ -64,6 +120,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (id) {
       packageIdEl.textContent = id;
       packageIdRow.style.display = 'flex';
+    } else if (packageIdRow) {
+      packageIdEl.textContent = '';
+      packageIdRow.style.display = 'none';
     }
 
     if (profileInstallCmdEl) {
@@ -133,6 +192,10 @@ document.addEventListener('DOMContentLoaded', async () => {
         codeFile.textContent = item.filename || 'unknown.xpi';
         tdFile.appendChild(codeFile);
 
+        const tdNotes = document.createElement('td');
+        tdNotes.textContent = item.fixesSummary || 'Standard WebExtension';
+        tdNotes.style.color = '#525252';
+
         const tdDate = document.createElement('td');
         if (item.date) {
           const d = new Date(item.date);
@@ -144,6 +207,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         tr.appendChild(tdName);
         tr.appendChild(tdVer);
         tr.appendChild(tdFile);
+        tr.appendChild(tdNotes);
         tr.appendChild(tdDate);
 
         historyTbody.appendChild(tr);
@@ -154,6 +218,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   renderHistoryTable();
+
+  if (typeof browser !== 'undefined' && browser.storage && browser.storage.onChanged) {
+    browser.storage.onChanged.addListener((changes, area) => {
+      if (area === 'local' && changes.conversionHistory) {
+        historyList = Array.isArray(changes.conversionHistory.newValue)
+          ? changes.conversionHistory.newValue
+          : [];
+        renderHistoryTable();
+      }
+    });
+  }
 
   // ==========================================================================
   // Local File Drop & Conversion Handling
@@ -253,30 +328,48 @@ document.addEventListener('DOMContentLoaded', async () => {
       setTimeout(() => { try { URL.revokeObjectURL(dlUrl); } catch (_) {} }, 60000);
 
       const resolvedGeckoId = translation.id || translation.geckoId;
-      updateLocalProgress(100, 'Conversion complete', `Saved ${translation.filename} (${resolvedGeckoId}) to Downloads folder`);
-      setActivePackage(translation.name, translation.filename, resolvedGeckoId);
-
-      // Record in conversion history (deduplicated by extensionId / filename)
       const recordId = idMatch ? extId : resolvedGeckoId;
+      updateLocalProgress(100, 'Conversion complete', `Saved ${translation.filename} (${resolvedGeckoId}) to Downloads folder`);
+      setActivePackage(translation.name, translation.filename, recordId);
+
+      // Record in conversion history atomically via background service (fallback to fresh storage read)
+      const warnCount = Array.isArray(translation.report?.warnings) ? translation.report.warnings.length : 0;
+      const fixesSummary = warnCount > 0
+        ? `${warnCount} shim${warnCount === 1 ? '' : 's'}`
+        : 'Standard WebExtension';
       const newHistoryItem = {
         extensionId: recordId,
         name: translation.name,
         version: translation.version,
         filename: translation.filename,
         date: new Date().toISOString(),
-        status: 'converted'
+        status: 'converted',
+        fixesSummary
       };
 
-      historyList = historyList.filter(existing => {
-        if (recordId && existing.extensionId === recordId) return false;
-        if (translation.filename && existing.filename === translation.filename) return false;
-        return true;
-      });
-      historyList.unshift(newHistoryItem);
-      if (historyList.length > 50) historyList.length = 50;
+      let recordedViaBg = false;
+      if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.sendMessage) {
+        try {
+          const res = await browser.runtime.sendMessage({ action: 'recordHistory', item: newHistoryItem });
+          recordedViaBg = !!(res && res.success);
+        } catch (_) {}
+      }
 
       if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
-        await browser.storage.local.set({ conversionHistory: historyList });
+        const fresh = await browser.storage.local.get(['conversionHistory']);
+        const baseList = Array.isArray(fresh.conversionHistory) ? fresh.conversionHistory : historyList;
+        if (!recordedViaBg) {
+          historyList = baseList.filter(existing => {
+            if (recordId && existing.extensionId === recordId) return false;
+            if (translation.filename && existing.filename === translation.filename) return false;
+            return true;
+          });
+          historyList.unshift(newHistoryItem);
+          if (historyList.length > 50) historyList.length = 50;
+          await browser.storage.local.set({ conversionHistory: historyList });
+        } else {
+          historyList = baseList;
+        }
       }
       renderHistoryTable();
     } catch (err) {

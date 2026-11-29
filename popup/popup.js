@@ -3,10 +3,13 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+  const manualForm = document.getElementById('manual-convert-form');
   const inputUrl = document.getElementById('input-url');
   const btnManualConvert = document.getElementById('btn-manual-convert');
   const manualStatus = document.getElementById('manual-status');
   const historyContainer = document.getElementById('history-container');
+  const chkDirectInstall = document.getElementById('chk-direct-install');
+  const btnUpdateAll = document.getElementById('btn-update-all');
 
   function showStatus(msg, type) {
     manualStatus.textContent = msg;
@@ -57,6 +60,15 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  if (chkDirectInstall && typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
+    browser.storage.local.get(['directInstallMode']).then((res) => {
+      chkDirectInstall.checked = Boolean(res && res.directInstallMode);
+    }).catch(() => {});
+    chkDirectInstall.addEventListener('change', () => {
+      browser.storage.local.set({ directInstallMode: chkDirectInstall.checked }).catch(() => {});
+    });
+  }
+
   // Check for updates
   const btnCheckUpdates = document.getElementById('btn-check-updates');
   if (btnCheckUpdates) {
@@ -75,8 +87,27 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  if (btnUpdateAll) {
+    btnUpdateAll.onclick = async () => {
+      btnUpdateAll.disabled = true;
+      btnUpdateAll.textContent = 'Updating...';
+      showStatus('Updating outdated extensions', 'loading');
+      try {
+        const res = await browser.runtime.sendMessage({ action: 'updateAll' });
+        if (res && res.success) {
+          showStatus(`Updated ${res.updatedCount} extension${res.updatedCount === 1 ? '' : 's'}`, 'success');
+        }
+        await loadHistory();
+      } catch (e) {
+        showStatus(`Update error: ${e.message}`, 'error');
+      } finally {
+        btnUpdateAll.disabled = false;
+      }
+    };
+  }
+
   // Manual URL / ID conversion
-  btnManualConvert.onclick = async () => {
+  async function runManualConversion() {
     const rawVal = inputUrl.value.trim();
     if (!rawVal) return;
 
@@ -108,6 +139,7 @@ document.addEventListener('DOMContentLoaded', () => {
               showStatus(msg.message, 'loading');
             } else if (msg.type === 'result') {
               completed = true;
+              try { port.disconnect(); } catch (_) {}
               resolve(msg);
             }
           });
@@ -141,7 +173,16 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally {
       btnManualConvert.disabled = false;
     }
-  };
+  }
+
+  if (manualForm) {
+    manualForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      runManualConversion();
+    });
+  } else if (btnManualConvert) {
+    btnManualConvert.onclick = runManualConversion;
+  }
 
   // Load and render conversion history
   async function loadHistory() {
@@ -150,6 +191,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const history = (resp && resp.history) || [];
       const updates = (resp && resp.updates) || [];
       const updateMap = new Map(updates.map(u => [u.extensionId, u]));
+
+      if (btnUpdateAll) {
+        if (updates.length > 0) {
+          btnUpdateAll.style.display = 'inline-flex';
+          btnUpdateAll.textContent = `Update all (${updates.length})`;
+        } else {
+          btnUpdateAll.style.display = 'none';
+        }
+      }
 
       historyContainer.textContent = '';
       if (history.length === 0) {
@@ -188,7 +238,7 @@ document.addEventListener('DOMContentLoaded', () => {
           updateBtn.textContent = `Update v${availUpdate.latestVersion}`;
           updateBtn.onclick = () => {
             inputUrl.value = item.extensionId;
-            btnManualConvert.click();
+            runManualConversion();
           };
           rightCol.appendChild(updateBtn);
         }

@@ -25,19 +25,22 @@
     "downloads",
     "storage",
     "tabs",
-    "menus"
+    "menus",
+    "alarms"
   ],
   "host_permissions": [
     "*://chromewebstore.google.com/*",
     "*://chrome.google.com/webstore/*",
     "*://clients2.google.com/*",
-    "*://clients2.googleusercontent.com/*"
+    "*://clients2.googleusercontent.com/*",
+    "*://addons.mozilla.org/*"
   ],
   "background": {
     "scripts": [
       "lib/jszip.min.js",
       "core/silverfox-shim.js",
       "core/crx-parser.js",
+      "core/extension-recipes.js",
       "core/compatibility-engine.js",
       "core/translator.js",
       "background.js"
