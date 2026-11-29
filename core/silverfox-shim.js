@@ -276,6 +276,64 @@
   }
 
   try {
+    if (c.webRequest) {
+      const wrEvents = [
+        'onBeforeRequest', 'onBeforeSendHeaders', 'onSendHeaders', 'onHeadersReceived',
+        'onAuthRequired', 'onResponseStarted', 'onBeforeRedirect', 'onCompleted', 'onErrorOccurred'
+      ];
+      for (const evName of wrEvents) {
+        const evObj = c.webRequest[evName];
+        if (!evObj || typeof evObj.addListener !== 'function' || evObj.addListener.__sfWrapped) continue;
+        const origAdd = evObj.addListener.bind(evObj);
+        const origRemove = typeof evObj.removeListener === 'function' ? evObj.removeListener.bind(evObj) : null;
+        const origHas = typeof evObj.hasListener === 'function' ? evObj.hasListener.bind(evObj) : null;
+        const fnMap = new WeakMap();
+
+        const wrappedAdd = function (callback, filter, extraInfoSpec) {
+          let spec = Array.isArray(extraInfoSpec) ? extraInfoSpec.filter(s => s !== 'extraHeaders') : extraInfoSpec;
+          let targetFn = callback;
+
+          if (evName === 'onAuthRequired' && Array.isArray(spec) && spec.includes('asyncBlocking')) {
+            spec = spec.map(s => (s === 'asyncBlocking' ? 'blocking' : s));
+            spec = [...new Set(spec)];
+            if (typeof callback === 'function') {
+              targetFn = function (details) {
+                return new Promise((resolve) => {
+                  try {
+                    const ret = callback(details, (resp) => resolve(resp || {}));
+                    if (ret && typeof ret.then === 'function') {
+                      ret.then((r) => resolve(r || {}), () => resolve({}));
+                    }
+                  } catch (_) {
+                    resolve({});
+                  }
+                });
+              };
+              fnMap.set(callback, targetFn);
+            }
+          }
+
+          if (Array.isArray(spec) && spec.length === 0) {
+            return origAdd(targetFn, filter);
+          }
+          return spec !== undefined ? origAdd(targetFn, filter, spec) : origAdd(targetFn, filter);
+        };
+        wrappedAdd.__sfWrapped = true;
+        evObj.addListener = wrappedAdd;
+
+        if (origRemove) {
+          evObj.removeListener = function (callback) {
+            return origRemove(fnMap.get(callback) || callback);
+          };
+        }
+        if (origHas) {
+          evObj.hasListener = function (callback) {
+            return origHas(fnMap.get(callback) || callback);
+          };
+        }
+      }
+    }
+
     if (c.permissions) {
       const validOptPerms = new Set([
         'bookmarks', 'browserSettings', 'browsingData', 'clipboardRead', 'clipboardWrite',
