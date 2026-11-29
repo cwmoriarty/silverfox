@@ -675,6 +675,133 @@
       c.action.openPopup = wrappedOpenPopup;
     }
 
+    // Bridge externally_connectable messages relayed from silverfox-external-relay.js
+    if (c.runtime) {
+      const makeExtEvent = (existing) => {
+        const listeners = new Set();
+        return {
+          __sfListeners: listeners,
+          addListener: (fn) => {
+            if (typeof fn === 'function') listeners.add(fn);
+            try { if (existing && typeof existing.addListener === 'function') existing.addListener(fn); } catch (_) {}
+          },
+          removeListener: (fn) => {
+            listeners.delete(fn);
+            try { if (existing && typeof existing.removeListener === 'function') existing.removeListener(fn); } catch (_) {}
+          },
+          hasListener: (fn) => listeners.has(fn)
+        };
+      };
+      if (!c.runtime.onMessageExternal || !c.runtime.onMessageExternal.__sfListeners) {
+        c.runtime.onMessageExternal = makeExtEvent(c.runtime.onMessageExternal);
+      }
+      if (!c.runtime.onConnectExternal || !c.runtime.onConnectExternal.__sfListeners) {
+        c.runtime.onConnectExternal = makeExtEvent(c.runtime.onConnectExternal);
+      }
+
+      const rtMsg = (typeof g.browser !== 'undefined' && g.browser.runtime && g.browser.runtime.onMessage)
+        ? g.browser.runtime.onMessage
+        : c.runtime.onMessage;
+      if (rtMsg && typeof rtMsg.addListener === 'function' && !g.__silverfoxExtBridgeBound__) {
+        g.__silverfoxExtBridgeBound__ = true;
+        rtMsg.addListener((msg, rawSender, sendResponse) => {
+          if (!msg || typeof msg !== 'object' || msg.__silverfoxExternalBridge !== true) {
+            return undefined;
+          }
+          const listeners = c.runtime.onMessageExternal && c.runtime.onMessageExternal.__sfListeners;
+          if (!listeners || listeners.size === 0) return undefined;
+          const extSender = {
+            url: msg.url || (rawSender && rawSender.url) || '',
+            origin: msg.origin || (rawSender && rawSender.origin) || '',
+            tab: rawSender && rawSender.tab,
+            frameId: rawSender && rawSender.frameId
+          };
+          for (const listener of listeners) {
+            try {
+              let responded = false;
+              const reply = (val) => {
+                if (responded) return;
+                responded = true;
+                if (typeof sendResponse === 'function') sendResponse(val);
+              };
+              const res = listener(msg.payload, extSender, reply);
+              if (res && typeof res.then === 'function') {
+                if (typeof sendResponse === 'function') {
+                  res.then(reply, () => reply(undefined));
+                  return true;
+                }
+                return res;
+              }
+              if (res === true || responded) {
+                return true;
+              }
+            } catch (_) {}
+          }
+          return undefined;
+        });
+      }
+    }
+
+    // Rewrite hardcoded chrome-extension://<originalId>/ and /_favicon/ URLs in fetch & XHR
+    const origExtId = typeof g.__SILVERFOX_CHROME_EXT_ID__ === 'string' ? g.__SILVERFOX_CHROME_EXT_ID__ : '';
+    const faviconSvg = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="%23d4d4d8"/></svg>';
+    const rewriteChromeUrl = (u) => {
+      if (typeof u !== 'string') return u;
+      if (u.startsWith('/_favicon/') || u.startsWith('chrome://favicon/') || (u.startsWith('chrome-extension://') && u.includes('/_favicon/'))) {
+        return faviconSvg;
+      }
+      if (origExtId) {
+        const prefix = 'chrome-extension://' + origExtId + '/';
+        if (u.toLowerCase().startsWith(prefix.toLowerCase())) {
+          const rel = u.slice(prefix.length);
+          if (typeof g.browser !== 'undefined' && g.browser.runtime && typeof g.browser.runtime.getURL === 'function') {
+            return g.browser.runtime.getURL(rel);
+          }
+          if (c.runtime && typeof c.runtime.getURL === 'function') {
+            return c.runtime.getURL(rel);
+          }
+        }
+      }
+      return u;
+    };
+
+    if (typeof g.fetch === 'function' && !g.fetch.__sfWrapped) {
+      const origFetch = g.fetch.bind(g);
+      const wrappedFetch = function (input, init) {
+        if (typeof input === 'string') {
+          return origFetch(rewriteChromeUrl(input), init);
+        }
+        if (input && typeof URL !== 'undefined' && input instanceof URL) {
+          return origFetch(rewriteChromeUrl(input.href), init);
+        }
+        return origFetch(input, init);
+      };
+      wrappedFetch.__sfWrapped = true;
+      g.fetch = wrappedFetch;
+    }
+
+    if (typeof g.XMLHttpRequest === 'function' && g.XMLHttpRequest.prototype && !g.XMLHttpRequest.prototype.open.__sfWrapped) {
+      const origXhrOpen = g.XMLHttpRequest.prototype.open;
+      const wrappedXhrOpen = function (method, url, ...rest) {
+        return origXhrOpen.call(this, method, typeof url === 'string' ? rewriteChromeUrl(url) : url, ...rest);
+      };
+      wrappedXhrOpen.__sfWrapped = true;
+      g.XMLHttpRequest.prototype.open = wrappedXhrOpen;
+    }
+
+    // Rewrite Element.setAttribute('src', 'chrome-extension://...') for DOM images and iframes
+    if (typeof g.Element === 'function' && g.Element.prototype && typeof g.Element.prototype.setAttribute === 'function' && !g.Element.prototype.setAttribute.__sfWrapped) {
+      const origSetAttr = g.Element.prototype.setAttribute;
+      const wrappedSetAttr = function (name, value) {
+        if (typeof name === 'string' && name.toLowerCase() === 'src' && typeof value === 'string') {
+          return origSetAttr.call(this, name, rewriteChromeUrl(value));
+        }
+        return origSetAttr.call(this, name, value);
+      };
+      wrappedSetAttr.__sfWrapped = true;
+      g.Element.prototype.setAttribute = wrappedSetAttr;
+    }
+
     // Schema-driven API argument normalizers: webRequest, tabs.query, windows.create, contextMenus, storage.sync
     if (c.webRequest) {
       const wrEvents = [
