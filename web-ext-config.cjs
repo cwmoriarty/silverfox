@@ -14,6 +14,8 @@ module.exports = {
     '.github/**',
     '.github',
     'README.md',
+    'docs/**',
+    'docs',
     '.gitignore',
     '.web-ext-config.js',
     'web-ext-config.cjs'

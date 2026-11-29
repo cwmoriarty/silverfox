@@ -23,32 +23,79 @@ fi
 
 echo "[INFO] Target package: $XPI_PATH"
 
-# Discover Firefox profile directory
-PROFILE_DIR=""
+# Discover Firefox / LibreWolf profile directory (honoring profiles.ini active install defaults)
+PROFILE_DIR=$(python3 -c '
+import os, glob, platform, configparser
 
-if [[ "$OSTYPE" == "darwin"* ]]; then
-  BASE_DIR="$HOME/Library/Application Support/Firefox/Profiles"
-elif [[ "$OSTYPE" == "linux"* ]]; then
-  BASE_DIR="$HOME/.mozilla/firefox"
-else
+home = os.path.expanduser("~")
+system = platform.system()
+if system == "Darwin":
+    roots = [
+        (os.path.join(home, "Library", "Application Support", "Firefox"), os.path.join(home, "Library", "Application Support", "Firefox", "Profiles")),
+        (os.path.join(home, "Library", "Application Support", "LibreWolf"), os.path.join(home, "Library", "Application Support", "LibreWolf", "Profiles")),
+    ]
+else:
+    roots = [
+        (os.path.join(home, ".mozilla", "firefox"), os.path.join(home, ".mozilla", "firefox")),
+        (os.path.join(home, ".librewolf"), os.path.join(home, ".librewolf")),
+        (os.path.join(home, "snap", "firefox", "common", ".mozilla", "firefox"), os.path.join(home, "snap", "firefox", "common", ".mozilla", "firefox")),
+        (os.path.join(home, ".var", "app", "org.mozilla.firefox", ".mozilla", "firefox"), os.path.join(home, ".var", "app", "org.mozilla.firefox", ".mozilla", "firefox")),
+        (os.path.join(home, ".var", "app", "io.gitlab.librewolf-community", ".librewolf"), os.path.join(home, ".var", "app", "io.gitlab.librewolf-community", ".librewolf")),
+    ]
+
+def from_ini(app_root):
+    ini = os.path.join(app_root, "profiles.ini")
+    if not os.path.isfile(ini):
+        return None
+    cp = configparser.RawConfigParser()
+    try:
+        cp.read(ini, encoding="utf-8")
+    except Exception:
+        return None
+    for sec in cp.sections():
+        if sec.startswith("Install") and cp.has_option(sec, "Default"):
+            cand = os.path.normpath(os.path.join(app_root, cp.get(sec, "Default").strip()))
+            if os.path.isdir(cand):
+                return cand
+    for sec in cp.sections():
+        if sec.startswith("Profile") and cp.get(sec, "Default", fallback="0") == "1":
+            raw = cp.get(sec, "Path", fallback="").strip()
+            is_rel = cp.get(sec, "IsRelative", fallback="1") == "1"
+            cand = os.path.normpath(os.path.join(app_root, raw)) if is_rel else raw
+            if os.path.isdir(cand):
+                return cand
+    return None
+
+found = None
+for app_root, base in roots:
+    found = from_ini(app_root)
+    if found:
+        break
+    if not os.path.isdir(base):
+        continue
+    dirs = [p for p in glob.glob(os.path.join(base, "*")) if os.path.isdir(p)]
+    for pat in ("dev-edition-default", "default-release", "default-nightly", "default-esr", "default"):
+        m = [p for p in dirs if pat in os.path.basename(p)]
+        if m:
+            found = m[0]
+            break
+    if found:
+        break
+    if dirs:
+        found = dirs[0]
+        break
+
+if found:
+    print(found)
+' 2>/dev/null || true)
+
+if [[ "$OSTYPE" != "darwin"* && "$OSTYPE" != "linux"* ]]; then
   echo "[ERROR] Unsupported OS type for bash installer. Use install-to-profile.py on Windows."
   exit 1
 fi
 
-if [ ! -d "$BASE_DIR" ]; then
-  echo "[ERROR] Firefox profile base directory not found at $BASE_DIR"
-  exit 1
-fi
-
-# Find default or dev-edition profile
-PROFILE_DIR=$(find "$BASE_DIR" -maxdepth 1 -type d \( -name "*default*" -o -name "*dev-edition*" \) | head -n 1)
-
 if [ -z "$PROFILE_DIR" ]; then
-  PROFILE_DIR=$(find "$BASE_DIR" -maxdepth 1 -type d -mindepth 1 | head -n 1)
-fi
-
-if [ -z "$PROFILE_DIR" ]; then
-  echo "[ERROR] No active Firefox profile found in $BASE_DIR"
+  echo "[ERROR] No active Firefox or LibreWolf profile found."
   exit 1
 fi
 

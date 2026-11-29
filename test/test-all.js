@@ -83,8 +83,8 @@ async function runTests() {
   console.log('  [PASS] Clean extension evaluated as compatible');
   passed++;
 
-  // 5. Test Compatibility Engine: Incompatible Extensions (Blockers)
-  console.log('Test 5: Compatibility Engine - Blocked APIs Detection');
+  // 5. Test Compatibility Engine: Incompatible Extensions (Blockers) & Native tabGroups Support
+  console.log('Test 5: Compatibility Engine - Blocked APIs Detection & Native tabGroups');
   const blockerManifest = {
     manifest_version: 3,
     name: 'Blocked Low-Level Ext',
@@ -97,7 +97,7 @@ async function runTests() {
   assert(!eval2.blockers.some(b => b.id.includes('TABGROUPS')), 'Firefox 139+ natively supports tabGroups without blocking');
   assert(eval2.blockers.some(b => b.id.includes('DEBUGGER')), 'Must detect debugger blocker on pure non-UI debugger extension');
   assert(eval2.blockers.some(b => b.id.includes('TABCAPTURE')), 'Must detect tabCapture blocker');
-  console.log(`  [PASS] Detected ${eval2.blockers.length} fatal blockers correctly`);
+  console.log(`  [PASS] Detected ${eval2.blockers.length} fatal blockers and allowed native tabGroups`);
   passed++;
 
   // 6. Test Compatibility Engine: Auto-stripped non-fatal permissions
@@ -209,7 +209,7 @@ async function runTests() {
     name: 'DNR Blocker',
     version: '1.0',
     declarative_net_request: {
-      rule_resources: [{ id: 'ruleset_1', enabled: true, path: 'rules.json' }]
+      rule_resources: [{ id: 'ruleset_1', enabled: true, path: '/rules.json' }]
     }
   }));
   const mockRules = [
@@ -222,11 +222,13 @@ async function runTests() {
 
   const dnrTranslation = await Translator.translateExtension(dnrZip, testId);
   assert.strictEqual(dnrTranslation.success, true, 'DNR translation should succeed');
+  assert.strictEqual(dnrTranslation.translatedManifest.declarative_net_request.rule_resources[0].path, 'rules.json', 'Leading slash in ruleset path must be normalized');
   const sanitizedRules = JSON.parse(await dnrZip.file('rules.json').async('text'));
   assert.strictEqual(sanitizedRules.length, 2, 'Invalid action and unparseable regex rules must be dropped');
   assert(sanitizedRules[0].id >= 1, 'Negative rule ID must be corrected to positive integer');
   assert.strictEqual(sanitizedRules[1].condition.regexFilter, '^https://ads\\.example\\.com/', 'RE2 (?i) flag must be stripped cleanly');
   assert.strictEqual(sanitizedRules[1].condition.isUrlFilterCaseSensitive, false, 'RE2 (?i) must set isUrlFilterCaseSensitive: false');
+  assert(!sanitizedRules.some(r => r.condition && r.condition.urlFilter === '*'), 'Broken regex must never fall back to universal urlFilter "*"');
   console.log('  [PASS] Sanitized DNR rules: normalized path, translated RE2 (?i), dropped broken regex without "*" wildcard');
   passed++;
 
@@ -441,7 +443,42 @@ async function runTests() {
     mv3SandboxCspRes.translatedManifest.content_security_policy.extension_pages.includes("object-src 'self'; script-src 'self' 'wasm-unsafe-eval';"),
     'Must append semicolon before injecting script-src when missing'
   );
-  console.log('  [PASS] Manifest V2 string CSP and MV3 sandbox CSP directives handled cleanly');
+
+  // Verify script-src-elem does not prevent script-src 'wasm-unsafe-eval' injection
+  const elemCspZip = new JSZip();
+  elemCspZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'ScriptSrcElem Wasm',
+    version: '1.0',
+    content_security_policy: {
+      extension_pages: "script-src-elem 'self'; object-src 'self';"
+    }
+  }));
+  elemCspZip.file('mod.wasm', 'wasm');
+  const elemCspRes = await Translator.translateExtension(elemCspZip, testId);
+  assert.ok(
+    elemCspRes.translatedManifest.content_security_policy.extension_pages.includes("'wasm-unsafe-eval'"),
+    'script-src-elem must not block wasm-unsafe-eval injection'
+  );
+
+  // Verify non-WASM extension strips sandbox CSP without injecting unnecessary wasm-unsafe-eval
+  const noWasmCspZip = new JSZip();
+  noWasmCspZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Pure JS CSP',
+    version: '1.0',
+    content_security_policy: {
+      extension_pages: "script-src 'self';",
+      sandbox: "sandbox allow-scripts"
+    }
+  }));
+  const noWasmCspRes = await Translator.translateExtension(noWasmCspZip, testId);
+  assert.strictEqual(noWasmCspRes.translatedManifest.content_security_policy.sandbox, undefined, 'sandbox directive stripped');
+  assert.ok(
+    !noWasmCspRes.translatedManifest.content_security_policy.extension_pages.includes("'wasm-unsafe-eval'"),
+    'Non-WASM extension should not receive wasm-unsafe-eval'
+  );
+  console.log('  [PASS] Manifest V2 string CSP, script-src-elem, and MV3 sandbox CSP directives handled cleanly');
   passed++;
 
   console.log('Test 21: DeclarativeNetRequest Rule ID Collision Prevention');
@@ -476,6 +513,660 @@ async function runTests() {
   assert.ok(!contentJsText.includes('div[jscontroller], div[jsaction]'), 'suppressSwitchToChromeBanners must not target root jscontroller wrapper divs');
   assert.ok(!jsContent.includes('translation.zip.generateAsync'), 'loader.js must use translation.output rather than undefined translation.zip');
   console.log('  [PASS] Verified content.js and loader.js runtime regression guards');
+  passed++;
+
+  console.log('Test 23: Classic vs Module MV3 Service Worker & Static importScripts Lifting');
+  const classicSwZip = new JSZip();
+  classicSwZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Classic Worker Ext',
+    version: '1.0',
+    background: { service_worker: 'bg/sw.js' }
+  }));
+  classicSwZip.file('bg/sw.js', '// header\nimportScripts("./vendor.js", "/shared/util.js");\nconsole.log("boot");');
+  classicSwZip.file('bg/vendor.js', 'self.VENDOR = 1;');
+  classicSwZip.file('shared/util.js', 'self.UTIL = 1;');
+
+  const classicSwRes = await Translator.translateExtension(classicSwZip, testId);
+  assert.strictEqual(classicSwRes.success, true, 'Classic SW translation must succeed');
+  assert.strictEqual(classicSwRes.translatedManifest.background.type, undefined, 'Classic SW must not force ES module mode');
+  assert.deepStrictEqual(
+    classicSwRes.translatedManifest.background.scripts,
+    ['silverfox-shim.js', 'bg/vendor.js', 'shared/util.js', 'bg/sw.js'],
+    'Must lift leading importScripts into background.scripts in order'
+  );
+
+  const moduleSwZip = new JSZip();
+  moduleSwZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Module Worker Ext',
+    version: '1.0',
+    background: { service_worker: 'sw.mjs', type: 'module' }
+  }));
+  moduleSwZip.file('sw.mjs', 'export const ok = true;');
+  const moduleSwRes = await Translator.translateExtension(moduleSwZip, testId);
+  assert.strictEqual(moduleSwRes.translatedManifest.background.type, 'module', 'Explicit module SW must retain type: module');
+  console.log('  [PASS] Classic vs module MV3 service worker semantics and importScripts lifting verified');
+  passed++;
+
+  console.log('Test 24: Incognito Split, MV3 Host Permissions, Stripped Permissions, & MAIN World Scripts');
+  const edgeManifestZip = new JSZip();
+  edgeManifestZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Edge Manifest Ext',
+    version: '1.0',
+    incognito: 'split',
+    permissions: ['storage', 'gcm', 'background', 'favicon', 'power', 'system.display', 'windows', 'runtime', 'https://api.example.com/*'],
+    optional_permissions: ['alarms', 'identity', 'bookmarks', 'cookies', 'https://*.example.org/*'],
+    content_scripts: [
+      { matches: ['https://*/*'], world: 'MAIN', js: ['page-hook.js'] },
+      { matches: ['https://*/*'], js: ['isolated.js'] }
+    ]
+  }));
+  edgeManifestZip.file('page-hook.js', 'window.__hook = true;');
+  edgeManifestZip.file('isolated.js', 'console.log("isolated");');
+  const edgeRes = await Translator.translateExtension(edgeManifestZip, testId);
+  const em = edgeRes.translatedManifest;
+  assert.strictEqual(em.incognito, 'spanning', 'incognito "split" must convert to "spanning"');
+  assert.ok(!em.permissions.includes('gcm') && !em.permissions.includes('favicon') && !em.permissions.includes('windows') && !em.permissions.includes('runtime'), 'Chrome-only and redundant permissions must be stripped');
+  assert.ok(em.permissions.includes('alarms') && em.permissions.includes('identity'), 'Firefox PermissionNoPrompt keys in optional_permissions must promote to required permissions');
+  assert.ok(em.host_permissions.includes('https://api.example.com/*'), 'Host pattern in MV3 permissions must move to host_permissions');
+  assert.ok(em.optional_host_permissions.includes('https://*.example.org/*'), 'Host pattern in MV3 optional_permissions must move to optional_host_permissions');
+  assert.deepStrictEqual(em.optional_permissions, ['bookmarks', 'cookies'], 'Valid Firefox OptionalPermission keys must be preserved in optional_permissions');
+  assert.deepStrictEqual(em.content_scripts[0].js, ['page-hook.js'], 'MAIN world content script must not receive silverfox-shim.js');
+  assert.deepStrictEqual(em.content_scripts[1].js, ['silverfox-shim.js', 'isolated.js'], 'Isolated content script must receive silverfox-shim.js');
+  console.log('  [PASS] Incognito split, MV3 host permissions, optional-permission promotion, and MAIN world isolation verified');
+  passed++;
+
+  console.log('Test 25: Code-Scanner Permission-Aware Severity & Expanded Blockers');
+  const featureDetectZip = new JSZip();
+  featureDetectZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Cross Browser Ext',
+    version: '1.0',
+    permissions: ['storage']
+  }));
+  featureDetectZip.file('bg.js', 'if (chrome.tabCapture) { chrome.tabCapture.getCapturedTabs(() => {}); }');
+  const fdScan = await CompatibilityEngine.scanZipForApis(featureDetectZip);
+  const fdReport = CompatibilityEngine.evaluateCompatibility({ manifest_version: 3, name: 'Cross Browser Ext', permissions: ['storage'] }, fdScan);
+  assert.strictEqual(fdReport.compatible, true, 'Unpermitted chrome.tabCapture feature check must not block conversion');
+  assert.strictEqual(fdReport.status, 'warning', 'Unpermitted fatal API mention must surface as warning');
+
+  const appReport = CompatibilityEngine.evaluateCompatibility({ manifest_version: 2, name: 'ChromeOS App', app: { background: { scripts: ['main.js'] } } });
+  assert.strictEqual(appReport.compatible, false, 'Legacy Chrome Packaged App must be blocked');
+
+  const capReport = CompatibilityEngine.evaluateCompatibility({ manifest_version: 3, name: 'Tab Recorder', permissions: ['tabCapture', 'desktopCapture'] });
+  assert.strictEqual(capReport.compatible, false, 'tabCapture and desktopCapture must be flagged as fatal blockers');
+  assert.strictEqual(CompatibilityEngine.hasFatalManifestBlockers({ manifest_version: 3, permissions: ['debugger'] }), true, 'Fast precheck must detect fatal manifest');
+  console.log('  [PASS] Permission-aware code-scan warnings and expanded fatal checks verified');
+  passed++;
+
+  console.log('Test 26: Chrome Identity Shim Overloads, Embedded OAuth2, & Zero Unhandled Rejections');
+  const vm = require('vm');
+  const oauthShim = Translator.buildShimSource({
+    oauth2: { client_id: 'test-client.apps.googleusercontent.com', scopes: ['email', 'profile'] }
+  });
+
+  let launchedUrl = null;
+  const mockSandbox = {
+    URL,
+    URLSearchParams,
+    setTimeout,
+    browser: {
+      runtime: {
+        // Simulate Firefox stripping oauth2 from manifest
+        getManifest: () => ({ manifest_version: 3, name: 'Auth Ext' })
+      },
+      identity: {
+        getRedirectURL: () => 'https://example.extensions.allizom.org/',
+        launchWebAuthFlow: async ({ url }) => {
+          launchedUrl = url;
+          return 'https://example.extensions.allizom.org/#access_token=mock_tok_123&token_type=Bearer';
+        }
+      }
+    }
+  };
+  mockSandbox.globalThis = mockSandbox;
+  vm.runInNewContext(oauthShim, mockSandbox);
+
+  // 1-arg callback overload
+  const oneArgToken = await new Promise(resolve => mockSandbox.chrome.identity.getAuthToken(resolve));
+  assert.strictEqual(oneArgToken, 'mock_tok_123', '1-arg getAuthToken(cb) must invoke callback with token');
+  assert.ok(launchedUrl.includes('test-client.apps.googleusercontent.com'), 'Must read embedded __SILVERFOX_OAUTH2__');
+
+  // Promise MV3 return shape ({ token })
+  const promiseAuth = await mockSandbox.chrome.identity.getAuthToken({ interactive: true });
+  assert.strictEqual(promiseAuth && promiseAuth.token, 'mock_tok_123', 'Promise getAuthToken must resolve { token }');
+
+  // 2-arg getProfileUserInfo(details, cb)
+  const userInfo = await new Promise(resolve => mockSandbox.chrome.identity.getProfileUserInfo({ accountStatus: 'ANY' }, resolve));
+  assert.strictEqual(userInfo && userInfo.email, '', '2-arg getProfileUserInfo(details, cb) must invoke callback with email');
+  assert.strictEqual(userInfo && userInfo.id, '', '2-arg getProfileUserInfo(details, cb) must invoke callback with id');
+
+  // Error callback path must NOT emit unhandledRejection
+  mockSandbox.browser.identity.launchWebAuthFlow = async () => { throw new Error('User cancelled'); };
+  let unhandled = false;
+  const onUnhandled = () => { unhandled = true; };
+  process.once('unhandledRejection', onUnhandled);
+  const failedCbVal = await new Promise(resolve => {
+    const ret = mockSandbox.chrome.identity.getAuthToken({ interactive: false }, resolve);
+    assert.strictEqual(ret, undefined, 'Callback invocation should return undefined');
+  });
+  await new Promise(r => setTimeout(r, 20));
+  process.removeListener('unhandledRejection', onUnhandled);
+  assert.strictEqual(failedCbVal, undefined, 'Error callback must receive undefined');
+  assert.strictEqual(unhandled, false, 'Failed callback auth must not trigger unhandledRejection');
+  console.log('  [PASS] chrome.identity overloads, embedded OAuth2, and rejection handling verified');
+  passed++;
+
+  console.log('Test 27: i18n Dollar-Sign Replacement Integrity & Placeholders');
+  const dollarZip = new JSZip();
+  dollarZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: '__MSG_brand__',
+    default_locale: 'en',
+    version: '1.0'
+  }));
+  dollarZip.file('_locales/en/messages.json', JSON.stringify({
+    brand: {
+      message: '$DEAL$ $$ Saver $& Pro',
+      placeholders: {
+        deal: { content: '$50' }
+      }
+    }
+  }));
+  const resolvedDollar = await Translator.resolveManifestString('__MSG_brand__', dollarZip, { default_locale: 'en' });
+  assert.strictEqual(resolvedDollar, '$50 $ Saver $& Pro', 'Must resolve placeholders and preserve literal $& / $ tokens');
+  console.log('  [PASS] i18n placeholder substitution and literal dollar replacement verified');
+  passed++;
+
+  console.log('Test 28: Native ZIP Entry Compression Preservation (STOREd Media)');
+  const mediaSrcZip = new JSZip();
+  mediaSrcZip.file('manifest.json', JSON.stringify({ manifest_version: 3, name: 'Media Ext', version: '1.0' }), { compression: 'DEFLATE' });
+  mediaSrcZip.file('icons/banner.png', Buffer.alloc(4096, 0xAB), { compression: 'STORE' });
+  const rawMediaZipBytes = await mediaSrcZip.generateAsync({ type: 'uint8array' });
+
+  const loadedMediaZip = await JSZip.loadAsync(rawMediaZipBytes);
+  const mediaTrans = await Translator.translateExtension(loadedMediaZip, testId);
+  assert.strictEqual(mediaTrans.success, true, 'Media extension translation must succeed');
+  const reparsedMediaZip = await JSZip.loadAsync(mediaTrans.output);
+  assert.strictEqual(
+    reparsedMediaZip.files['icons/banner.png']._data.compression.magic,
+    '\x00\x00',
+    'Untouched STOREd PNG asset must remain STORE without re-deflation'
+  );
+  assert.strictEqual(
+    reparsedMediaZip.files['manifest.json']._data.compression.magic,
+    '\x08\x00',
+    'Modified manifest.json must be compressed with DEFLATE'
+  );
+  console.log('  [PASS] Preserved native STORE compression on untouched binary assets');
+  passed++;
+
+  console.log('Test 29: Port Lifecycle, DOM Selector Performance, & Process Signing Guards');
+  const bgJsText = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  const popupJsText = fs.readFileSync(path.join(__dirname, '..', 'popup', 'popup.js'), 'utf8');
+  const signJsText = fs.readFileSync(signScriptPath, 'utf8');
+
+  assert.ok(bgJsText.includes('port.disconnect()'), 'background.js must disconnect conversion port on completion');
+  assert.ok(contentJsText.includes('port.disconnect()'), 'content.js must disconnect conversion port on result');
+  assert.ok(popupJsText.includes('port.disconnect()'), 'popup.js must disconnect conversion port on result');
+  assert.ok(!contentJsText.includes('c-wiz div'), 'content.js must not query full-DOM c-wiz div');
+  assert.ok(signJsText.includes('execFileSync'), 'sign-addon.js must use execFileSync without shell interpolation');
+  assert.ok(!signJsText.includes('--api-secret'), 'sign-addon.js must pass API secret via env rather than CLI args');
+  console.log('  [PASS] Port disconnects, selector bounds, and signing script security verified');
+  passed++;
+
+  console.log('Test 30: Firefox profiles.ini Active Profile Resolution');
+  const os = require('os');
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-prof-test-'));
+  try {
+    const stubDir = path.join(tmpRoot, 'Profiles', '0000aaaa.default');
+    const activeDir = path.join(tmpRoot, 'Profiles', '9999zzzz.default-release');
+    fs.mkdirSync(stubDir, { recursive: true });
+    fs.mkdirSync(activeDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(tmpRoot, 'profiles.ini'),
+      [
+        '[Install4F96D1932A9F858E]',
+        'Default=Profiles/9999zzzz.default-release',
+        'Locked=1',
+        '',
+        '[Profile0]',
+        'Name=default',
+        'IsRelative=1',
+        'Path=Profiles/0000aaaa.default',
+        'Default=1',
+        '',
+        '[Profile1]',
+        'Name=default-release',
+        'IsRelative=1',
+        'Path=Profiles/9999zzzz.default-release'
+      ].join('\n')
+    );
+
+    const pyCheck = spawnSync('python3', [
+      '-B',
+      '-c',
+      `import sys; sys.path.insert(0, ${JSON.stringify(path.join(__dirname, '..', 'scripts'))}); import importlib.util; spec = importlib.util.spec_from_file_location("inst", ${JSON.stringify(path.join(__dirname, '..', 'scripts', 'install-to-profile.py'))}); mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod); print(mod.resolve_profile_from_ini(${JSON.stringify(tmpRoot)}))`
+    ], { encoding: 'utf8' });
+    assert.strictEqual(pyCheck.status, 0, 'Python profile resolver should exit 0');
+    assert.strictEqual(pyCheck.stdout.trim(), path.normalize(activeDir), 'Must prefer [Install*] Default profile over legacy stub');
+    console.log('  [PASS] profiles.ini [Install*] active profile resolution verified');
+    passed++;
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+
+  console.log('Test 31: Top-50 Corpus Mitigations (Offscreen, SidePanel, Author Object, Gecko ID Clamp, userScripts, WAR)');
+  const corpusZip = new JSZip();
+  const veryLongTitle = 'Grammarly: AI Writing Assistant and Grammar Checker Super Extension With Extra Characters';
+  corpusZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: veryLongTitle,
+    version: '14.0.0',
+    author: { email: 'owners@example.com' },
+    options_page: '/options/index.html',
+    side_panel: { default_path: './panel/sidebar.html' },
+    version_name: '14.0.0-beta',
+    externally_connectable: { matches: ['https://*.example.com/*'] },
+    permissions: ['storage', 'offscreen', 'sidePanel', 'tts', 'userScripts', 'contentSettings', 'pageCapture', 'identity.email', 'chrome://favicon/'],
+    content_scripts: [
+      { matches: ['https://*/*'], js: ['/js/content.js'], css: ['./css/style.css'] }
+    ],
+    web_accessible_resources: [
+      {
+        resources: ['/assets/font.woff2'],
+        matches: ['chrome-extension://ocpdpnakdghopjcifldjidbdmfobmmoi/*'],
+        extension_ids: ['eimadpbcbfnmbkopoojfekhnkhdbieeh'],
+        use_dynamic_url: true
+      }
+    ]
+  }));
+  corpusZip.file('js/content.js', 'console.log("ok");');
+  corpusZip.file('css/style.css', 'body {}');
+  corpusZip.file('panel/sidebar.html', '<html></html>');
+  corpusZip.file('options/index.html', '<html></html>');
+
+  const corpusRes = await Translator.translateExtension(corpusZip, testId);
+  assert.strictEqual(corpusRes.success, true, 'Extension using offscreen + sidePanel must translate cleanly');
+  const cm = corpusRes.translatedManifest;
+  assert.ok(cm.browser_specific_settings.gecko.id.length <= 80, 'Gecko ID must never exceed 80 chars');
+  assert.ok(cm.name.length <= 45, 'Clamped manifest name must not exceed 45 chars');
+  assert.strictEqual(cm.author, 'owners@example.com', 'Object author must be coerced to email string');
+  assert.strictEqual(cm.side_panel, undefined, 'Chrome side_panel key must be removed');
+  assert.strictEqual(cm.sidebar_action.default_panel, 'panel/sidebar.html', 'side_panel must map to sidebar_action.default_panel');
+  assert.strictEqual(cm.options_page, undefined, 'Legacy options_page must be removed');
+  assert.strictEqual(cm.options_ui.page, 'options/index.html', 'options_page must map to normalized options_ui.page');
+  assert.ok(!cm.permissions.includes('offscreen') && !cm.permissions.includes('sidePanel') && !cm.permissions.includes('userScripts'), 'offscreen, sidePanel, and userScripts must be stripped from required permissions');
+  assert.ok(cm.optional_permissions.includes('userScripts'), 'userScripts must be demoted to optional_permissions for Firefox MV3');
+  assert.deepStrictEqual(cm.content_scripts[0].js, ['silverfox-shim.js', 'js/content.js'], 'Leading slash in content_scripts.js must be normalized');
+  assert.deepStrictEqual(cm.content_scripts[0].css, ['css/style.css'], 'Leading ./ in content_scripts.css must be normalized');
+  assert.strictEqual(cm.web_accessible_resources[0].use_dynamic_url, undefined, 'use_dynamic_url must be stripped');
+  assert.strictEqual(cm.web_accessible_resources[0].extension_ids, undefined, '32-char Chrome extension_ids must be stripped');
+  assert.deepStrictEqual(cm.web_accessible_resources[0].matches, ['<all_urls>'], 'chrome-extension:// WAR match must normalize to <all_urls>');
+
+  // Verify offscreen, sidePanel, tts, and runtime.getContexts exist in runtime shim
+  assert.ok(Translator.SHIM_SOURCE.includes("def('offscreen'"), 'Shim must define chrome.offscreen');
+  assert.ok(Translator.SHIM_SOURCE.includes("def('sidePanel'"), 'Shim must define chrome.sidePanel');
+  assert.ok(Translator.SHIM_SOURCE.includes("def('tts'"), 'Shim must define chrome.tts');
+  assert.ok(Translator.SHIM_SOURCE.includes('c.runtime.getContexts'), 'Shim must define chrome.runtime.getContexts');
+  assert.ok(cm.permissions.includes('clipboardWrite'), 'offscreen translation must auto-grant clipboardWrite');
+  console.log('  [PASS] All Top-50 corpus mitigations and shims verified');
+  passed++;
+
+  console.log('Test 32: Cohort A & B Sanitizers (Version Leading Zeros, Duplicate Locale Keys, Remote CSP, Min Version, Search Favicon, Junk Files)');
+  assert.strictEqual(Translator.sanitizeFirefoxVersion('1.07'), '1.7', 'Leading zero in minor version must simplify');
+  assert.strictEqual(Translator.sanitizeFirefoxVersion('6.00'), '6.0', 'Double zero segment must simplify to 0');
+  assert.strictEqual(Translator.sanitizeFirefoxVersion('01.02.03-beta.4.5'), '1.2.3.4', 'Prerelease suffix and >4 segments must normalize');
+  assert.strictEqual(Translator.sanitizeFirefoxVersion('0.0.0'), '0.0.1', 'All-zero version must become non-zero');
+
+  const cohortSanitizeZip = new JSZip();
+  cohortSanitizeZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Cohort Sanitizer Test',
+    version: '1.07',
+    default_locale: 'en',
+    applications: { gecko: { id: 'legacy@example.org', strict_min_version: '91.0' } },
+    browser_specific_settings: { gecko: { strict_min_version: '109.0' } },
+    icons: { '32': '/img/icon32.png' },
+    chrome_settings_overrides: {
+      startup_pages: ['https://example.com/start'],
+      search_provider: {
+        name: 'Duck',
+        search_url: 'https://example.com/?q={searchTerms}',
+        favicon_url: 'https://example.com/favicon.ico'
+      }
+    },
+    content_security_policy: {
+      extension_pages: "default-src 'self' https://api.example.com; script-src 'self' https://cdn.example.com 'unsafe-eval';"
+    },
+    permissions: ['storage', 'fileSystem', 'fileSystem.write', 'metricsPrivate', 'customInternalPrivate']
+  }));
+  cohortSanitizeZip.file('img/icon32.png', 'png');
+  cohortSanitizeZip.file('.DS_Store', 'junk');
+  cohortSanitizeZip.file('__MACOSX/._manifest.json', 'junk');
+  cohortSanitizeZip.file('wasm/ink.wasm.orig', 'junk');
+  // Raw JSON with duplicate key "appDesc"
+  cohortSanitizeZip.file(
+    '_locales/en/messages.json',
+    '\uFEFF{"appDesc":{"message":"First"},"appDesc":{"message":"Second"}}'
+  );
+
+  const cohortSanRes = await Translator.translateExtension(cohortSanitizeZip, testId);
+  assert.strictEqual(cohortSanRes.success, true, 'Cohort sanitizer translation must succeed');
+  const csm = cohortSanRes.translatedManifest;
+  assert.strictEqual(csm.version, '1.7', 'Manifest version must be simplified');
+  assert.strictEqual(csm.applications, undefined, 'Deprecated applications block must be removed');
+  assert.strictEqual(csm.browser_specific_settings.gecko.id, 'legacy@example.org', 'Legacy applications.gecko.id must migrate');
+  assert.strictEqual(csm.browser_specific_settings.gecko.strict_min_version, '140.0', 'Low strict_min_version (<140) must upgrade to 140.0');
+  assert.strictEqual(csm.chrome_settings_overrides.startup_pages, undefined, 'Chrome-only startup_pages must be removed');
+  assert.strictEqual(csm.chrome_settings_overrides.search_provider.favicon_url, 'img/icon32.png', 'Remote search_provider.favicon_url must fall back to local icon');
+  assert.ok(!csm.content_security_policy.extension_pages.includes('cdn.example.com'), 'Remote script-src origin must be stripped');
+  assert.ok(!csm.content_security_policy.extension_pages.includes('unsafe-eval'), 'unsafe-eval must be stripped');
+  assert.ok(csm.content_security_policy.extension_pages.includes("object-src 'self'"), 'Explicit object-src must be added when default-src is present');
+  assert.deepStrictEqual(csm.permissions, ['storage'], 'fileSystem.* and *Private permissions must be stripped');
+
+  const outSanZip = await JSZip.loadAsync(cohortSanRes.output);
+  assert.strictEqual(outSanZip.file('.DS_Store'), null, '.DS_Store must be stripped');
+  assert.strictEqual(outSanZip.file('wasm/ink.wasm.orig'), null, '.orig backup file must be stripped');
+  const dedupedLocaleText = await outSanZip.file('_locales/en/messages.json').async('text');
+  assert.strictEqual(dedupedLocaleText.indexOf('appDesc'), dedupedLocaleText.lastIndexOf('appDesc'), 'Duplicate JSON keys in _locales must be deduplicated');
+  console.log('  [PASS] Cohort A & B version, locale, CSP, min-version, search_provider, and junk-file sanitizers verified');
+  passed++;
+
+  console.log('Test 33: Auxiliary debugger Stripping & Force-Convert Fatal Permission Stripping');
+  const aiAssistantZip = new JSZip();
+  aiAssistantZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'AI Sidebar Assistant',
+    version: '1.2.0',
+    action: { default_popup: 'popup.html' },
+    side_panel: { default_path: 'panel.html' },
+    permissions: ['storage', 'tabGroups', 'debugger']
+  }));
+  aiAssistantZip.file('popup.html', '<html></html>');
+  aiAssistantZip.file('panel.html', '<html></html>');
+  const aiRes = await Translator.translateExtension(aiAssistantZip, testId);
+  assert.strictEqual(aiRes.success, true, 'Multi-surface extension with auxiliary debugger must convert cleanly');
+  assert.ok(!aiRes.translatedManifest.permissions.includes('debugger'), 'Auxiliary debugger permission must be stripped');
+  assert.ok(aiRes.translatedManifest.permissions.includes('tabGroups'), 'Native tabGroups permission must be preserved');
+  assert.ok(aiRes.report.warnings.some(w => w.id === 'STRIPPED_PERMISSION_DEBUGGER'), 'Must emit STRIPPED_PERMISSION_DEBUGGER warning');
+
+  const forceCaptureZip = new JSZip();
+  forceCaptureZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Screen Recorder',
+    version: '2.0.0',
+    permissions: ['storage', 'tabCapture', 'desktopCapture', 'debugger']
+  }));
+  const defaultCapRes = await Translator.translateExtension(forceCaptureZip, testId);
+  assert.strictEqual(defaultCapRes.success, false, 'tabCapture/desktopCapture must still block by default');
+  const forcedCapRes = await Translator.translateExtension(forceCaptureZip, testId, { force: true });
+  assert.strictEqual(forcedCapRes.success, true, 'options.force must build .xpi');
+  assert.strictEqual(forcedCapRes.forced, true, 'forced flag must be true');
+  assert.deepStrictEqual(forcedCapRes.translatedManifest.permissions, ['storage'], 'options.force must strip fatal permissions so Firefox accepts the manifest');
+  console.log('  [PASS] Auxiliary debugger stripping and force-convert fatal permission stripping verified');
+  passed++;
+
+  console.log('Test 34: externally_connectable RPC Relay & Runtime Tolerance Shims');
+  const extConnZip = new JSZip();
+  extConnZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'SaaS Bridge Ext',
+    version: '1.0.0',
+    externally_connectable: { matches: ['https://app.example.com/*'] },
+    background: { service_worker: 'sw.js' }
+  }));
+  extConnZip.file('sw.js', 'console.log("sw");');
+  const extConnRes = await Translator.translateExtension(extConnZip, testId);
+  const extOutZip = await JSZip.loadAsync(extConnRes.output);
+  assert.ok(extOutZip.file('silverfox-external-main.js'), 'Must emit silverfox-external-main.js');
+  assert.ok(extOutZip.file('silverfox-external-relay.js'), 'Must emit silverfox-external-relay.js');
+  assert.strictEqual(extConnRes.translatedManifest.content_scripts.length, 2, 'Must inject MAIN + ISOLATED external relay content scripts');
+
+  // Execute runtime shim in VM to verify onMessageExternal bridge, notifications, cookies, permissions, and fetch URL rewrite
+  let capturedNotifOpts = null;
+  let capturedFetchUrl = null;
+  let bgMsgHandler = null;
+  const tolSandbox = {
+    URL,
+    setTimeout,
+    clearTimeout,
+    fetch: async (u) => { capturedFetchUrl = u; return { ok: true }; },
+    browser: {
+      runtime: {
+        getURL: (p) => `moz-extension://uuid-1234/${p}`,
+        onMessage: { addListener: (fn) => { bgMsgHandler = fn; } }
+      },
+      notifications: {
+        create: (id, opts) => { capturedNotifOpts = opts; return Promise.resolve(id); }
+      },
+      cookies: {
+        getAll: (details) => {
+          if ('partitionKey' in details) throw new TypeError('Unexpected property partitionKey');
+          return Promise.resolve([{ name: 'sid', value: '1' }]);
+        }
+      },
+      permissions: {
+        request: (p) => {
+          if (p.permissions && p.permissions.includes('identity')) throw new TypeError('Invalid optional permission identity');
+          return Promise.resolve(true);
+        }
+      }
+    }
+  };
+  tolSandbox.chrome = {
+    runtime: tolSandbox.browser.runtime,
+    notifications: { ...tolSandbox.browser.notifications },
+    cookies: { ...tolSandbox.browser.cookies },
+    permissions: { ...tolSandbox.browser.permissions }
+  };
+  tolSandbox.globalThis = tolSandbox;
+  vm.runInNewContext(Translator.buildShimSource({ chromeExtId: testId }), tolSandbox);
+
+  await tolSandbox.chrome.notifications.create('n1', {
+    type: 'basic',
+    title: 'Alert',
+    message: 'Hello',
+    buttons: [{ title: 'Click' }],
+    requireInteraction: true,
+    silent: true
+  });
+  assert.strictEqual(capturedNotifOpts.buttons, undefined, 'notifications.create must strip Chrome-only buttons');
+  assert.strictEqual(capturedNotifOpts.requireInteraction, undefined, 'notifications.create must strip requireInteraction');
+
+  const cookiesList = await tolSandbox.chrome.cookies.getAll({ domain: 'example.com', partitionKey: {} });
+  assert.strictEqual(cookiesList.length, 1, 'cookies.getAll must retry cleanly without unsupported partitionKey');
+
+  const permGranted = await tolSandbox.chrome.permissions.request({ permissions: ['identity', 'alarms'] });
+  assert.strictEqual(permGranted, true, 'permissions.request on promoted no-prompt permissions must resolve true without throwing');
+
+  await tolSandbox.fetch(`chrome-extension://${testId}/assets/config.json`);
+  assert.strictEqual(capturedFetchUrl, 'moz-extension://uuid-1234/assets/config.json', 'fetch must rewrite chrome-extension://<origId>/ to moz-extension://');
+
+  await tolSandbox.fetch(`chrome-extension://${testId}/_favicon/?pageUrl=https://example.com`);
+  assert.ok(capturedFetchUrl.startsWith('data:image/svg+xml'), 'fetch to /_favicon/ must resolve to inline SVG data URI');
+
+  // Test externally_connectable message dispatch into chrome.runtime.onMessageExternal
+  tolSandbox.chrome.runtime.onMessageExternal.addListener((payload, sender, sendResponse) => {
+    sendResponse({ pong: payload.ping, from: sender.origin });
+    return true;
+  });
+  let relayedReply = null;
+  bgMsgHandler(
+    { __silverfoxExternalBridge: true, payload: { ping: 42 }, origin: 'https://app.example.com', url: 'https://app.example.com/ home' },
+    {},
+    (val) => { relayedReply = val; }
+  );
+  assert.strictEqual(relayedReply && relayedReply.pong, 42, 'onMessageExternal bridge must deliver payload and return response');
+  assert.strictEqual(relayedReply && relayedReply.from, 'https://app.example.com', 'onMessageExternal bridge must populate sender.origin');
+  console.log('  [PASS] externally_connectable relay and runtime tolerance wrappers verified');
+  passed++;
+
+  console.log('Test 35: Web Crypto AMO JWT Signing & UI Craft Invariants');
+  const bgFullSrc = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  const jwtMatch = bgFullSrc.match(/function toBase64Url[\s\S]*?async function createAmoJwt[\s\S]*?\n\}/);
+  assert.ok(jwtMatch, 'background.js must define createAmoJwt');
+  const jwtSandbox = { crypto: require('crypto').webcrypto, TextEncoder, Buffer, Math, Date };
+  jwtSandbox.globalThis = jwtSandbox;
+  vm.runInNewContext(`${jwtMatch[0]}; globalThis.createAmoJwt = createAmoJwt;`, jwtSandbox);
+  const sampleJwt = await jwtSandbox.createAmoJwt('user:12345:99', 'test-secret-key', 1700000000);
+  const jwtParts = sampleJwt.split('.');
+  assert.strictEqual(jwtParts.length, 3, 'AMO JWT must have 3 base64url segments');
+  const decodedPayload = JSON.parse(Buffer.from(jwtParts[1], 'base64url').toString('utf8'));
+  assert.strictEqual(decodedPayload.iss, 'user:12345:99', 'JWT iss claim must match issuer');
+  assert.strictEqual(decodedPayload.exp - decodedPayload.iat, 180, 'JWT expiration window must be 180s');
+
+  const updatedContentJs = fs.readFileSync(contentJsPath, 'utf8');
+  const updatedPopupHtml = fs.readFileSync(path.join(__dirname, '..', 'popup', 'popup.html'), 'utf8');
+  const updatedLoaderHtml = fs.readFileSync(loaderHtmlPath, 'utf8');
+  assert.ok(updatedContentJs.includes('dialog.showModal()'), 'content.js must use native <dialog> showModal()');
+  assert.ok(updatedContentJs.includes('Convert anyway'), 'content.js modal must offer Convert anyway override');
+  assert.ok(updatedPopupHtml.includes('id="btn-update-all"'), 'popup.html must include batch Update all button');
+  assert.ok(updatedLoaderHtml.includes('id="amo-settings-form"'), 'loader.html must include AMO unlisted signing form');
+  const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u;
+  assert.strictEqual(emojiRegex.test(updatedContentJs + updatedPopupHtml + updatedLoaderHtml), false, 'UI files must contain zero emojis');
+  console.log('  [PASS] AMO Web Crypto JWT signing and UI craft invariants verified');
+  passed++;
+
+  console.log('Test 36: ServiceWorkerGlobalScope Shims, webRequest Normalizers, getDisplayMedia Bridge, HTML Shim Injection, & Recipes');
+  const ExtensionRecipes = require('../core/extension-recipes.js');
+  assert.ok(ExtensionRecipes.getRecipe('nngceckbapebfimnlniiiahkandclblb'), 'Bitwarden recipe must be registered');
+
+  const swRuntimeZip = new JSZip();
+  swRuntimeZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'Full Runtime Accuracy Ext',
+    version: '2.1.0',
+    action: { default_popup: 'ui/popup.html?tab=main' },
+    side_panel: { default_path: 'ui/side.html' },
+    background: { service_worker: 'sw.js' },
+    permissions: ['storage', 'tabs', 'webRequest', 'webRequestAuthProvider', 'contextMenus']
+  }));
+  swRuntimeZip.file('ui/popup.html', '<!DOCTYPE html><html><head><title>Popup</title></head><body></body></html>');
+  swRuntimeZip.file('ui/side.html', '<html><head></head><body></body></html>');
+  swRuntimeZip.file('styles/app.css', `.logo { background: url("chrome-extension://${testId}/img/logo.png"); }`);
+  swRuntimeZip.file('sw.js', 'const base = "chrome-extension://" + chrome.runtime.id + "/ui/popup.html";');
+
+  const swRuntimeRes = await Translator.translateExtension(swRuntimeZip, testId);
+  assert.strictEqual(swRuntimeRes.success, true, 'Full runtime accuracy test extension must translate');
+  assert.ok(swRuntimeRes.translatedManifest.permissions.includes('webRequestBlocking'), 'webRequestAuthProvider must auto-pair with webRequestBlocking');
+
+  const swRuntimeOut = await JSZip.loadAsync(swRuntimeRes.output);
+  const patchedPopup = await swRuntimeOut.file('ui/popup.html').async('text');
+  const patchedSide = await swRuntimeOut.file('ui/side.html').async('text');
+  const patchedCss = await swRuntimeOut.file('styles/app.css').async('text');
+  const patchedSw = await swRuntimeOut.file('sw.js').async('text');
+  assert.ok(patchedPopup.includes('<script src="/silverfox-shim.js"></script>'), 'popup.html (even with ?query in manifest) must receive silverfox-shim.js');
+  assert.ok(patchedSide.includes('<script src="/silverfox-shim.js"></script>'), 'sidebar HTML must receive silverfox-shim.js');
+  assert.ok(patchedCss.includes('url("/img/logo.png")'), 'Hardcoded chrome-extension://<id>/ in CSS must rewrite to root-relative path');
+  assert.ok(patchedSw.includes("chrome.runtime.getURL('').slice(0, -1)"), 'JS chrome-extension:// + chrome.runtime.id must rewrite to runtime.getURL');
+
+  // Verify ServiceWorkerGlobalScope globals, webRequest asyncBlocking + extraHeaders, tabs.query, storage.sync fallback, & getDisplayMedia in VM
+  let capturedWrSpec = null;
+  let capturedWrListener = null;
+  let capturedTabsQuery = null;
+  let displayMediaCalled = false;
+  let swInstallFired = false;
+  let swActivateFired = false;
+
+  const swVm = {
+    URL,
+    setTimeout,
+    clearTimeout,
+    location: { protocol: 'moz-extension:' },
+    addEventListener: () => {},
+    navigator: {
+      mediaDevices: {
+        getUserMedia: async () => ({ id: 'cam' }),
+        getDisplayMedia: async () => { displayMediaCalled = true; return { id: 'screen-stream' }; }
+      }
+    },
+    browser: {
+      runtime: {
+        getURL: (p) => `moz-extension://uuid-5678/${p}`,
+        onMessage: { addListener: () => {} }
+      },
+      tabs: {
+        query: (q) => {
+          if (q && 'autoDiscardable' in q) throw new TypeError('Unexpected property autoDiscardable');
+          capturedTabsQuery = q;
+          return Promise.resolve([{ id: 7, url: 'https://example.org', active: true }]);
+        }
+      },
+      webRequest: {
+        onBeforeSendHeaders: {
+          addListener: (fn, filter, spec) => {
+            if (spec && spec.includes('extraHeaders')) throw new TypeError('Invalid enumeration value extraHeaders');
+            capturedWrSpec = spec;
+          }
+        },
+        onAuthRequired: {
+          addListener: (fn, filter, spec) => {
+            if (spec && spec.includes('asyncBlocking')) throw new TypeError('Invalid enumeration value asyncBlocking');
+            capturedWrSpec = spec;
+            capturedWrListener = fn;
+          }
+        }
+      },
+      storage: {
+        sync: {
+          get: () => Promise.reject(new Error('Sync disabled'))
+        },
+        local: {
+          get: () => Promise.resolve({ fallbackKey: 'ok' })
+        }
+      }
+    }
+  };
+  swVm.chrome = {
+    runtime: swVm.browser.runtime,
+    tabs: { ...swVm.browser.tabs },
+    webRequest: {
+      onBeforeSendHeaders: { ...swVm.browser.webRequest.onBeforeSendHeaders },
+      onAuthRequired: { ...swVm.browser.webRequest.onAuthRequired }
+    },
+    storage: {
+      sync: { ...swVm.browser.storage.sync },
+      local: { ...swVm.browser.storage.local }
+    }
+  };
+  swVm.globalThis = swVm;
+  vm.runInNewContext(Translator.buildShimSource({ chromeExtId: testId }), swVm);
+
+  assert.strictEqual(typeof swVm.skipWaiting, 'function', 'Must define global skipWaiting()');
+  await swVm.skipWaiting();
+  const matchedClients = await swVm.clients.matchAll({ type: 'window' });
+  assert.strictEqual(matchedClients.length, 1, 'clients.matchAll() must map open browser tabs');
+  assert.strictEqual(matchedClients[0].url, 'https://example.org', 'clients.matchAll() must expose tab URL');
+
+  swVm.addEventListener('install', (ev) => { swInstallFired = true; ev.waitUntil(Promise.resolve()); });
+  swVm.addEventListener('activate', (ev) => { swActivateFired = true; ev.waitUntil(Promise.resolve()); });
+  await new Promise(r => setTimeout(r, 15));
+  assert.strictEqual(swInstallFired && swActivateFired, true, 'ServiceWorker install and activate events must fire on background load');
+
+  swVm.chrome.webRequest.onBeforeSendHeaders.addListener(() => {}, { urls: ['<all_urls>'] }, ['requestHeaders', 'extraHeaders']);
+  assert.deepStrictEqual([...capturedWrSpec], ['requestHeaders'], 'extraHeaders must be stripped from webRequest extraInfoSpec');
+
+  swVm.chrome.webRequest.onAuthRequired.addListener((details, asyncCb) => {
+    setTimeout(() => asyncCb({ authCredentials: { username: 'u', password: 'p' } }), 5);
+  }, { urls: ['<all_urls>'] }, ['asyncBlocking', 'extraHeaders']);
+  assert.deepStrictEqual([...capturedWrSpec], ['blocking'], 'asyncBlocking must convert to blocking on onAuthRequired');
+  const authRes = await capturedWrListener({ url: 'https://proxy.example.com' });
+  assert.strictEqual(authRes.authCredentials.username, 'u', 'Wrapped onAuthRequired listener must return Promise resolving asyncCallback credentials');
+
+  await swVm.chrome.tabs.query({ active: true, autoDiscardable: false });
+  assert.strictEqual('autoDiscardable' in capturedTabsQuery, false, 'tabs.query must strip Chrome-only autoDiscardable');
+
+  const syncFallbackVal = await swVm.chrome.storage.sync.get('fallbackKey');
+  assert.strictEqual(syncFallbackVal.fallbackKey, 'ok', 'storage.sync must fall back to storage.local when Sync rejects');
+
+  const stream = await swVm.navigator.mediaDevices.getUserMedia({
+    video: { mandatory: { chromeMediaSource: 'desktop', chromeMediaSourceId: 'silverfox-display-media' } }
+  });
+  assert.strictEqual(displayMediaCalled && stream.id === 'screen-stream', true, 'getUserMedia with mandatory.chromeMediaSource must route to getDisplayMedia');
+  console.log('  [PASS] ServiceWorkerGlobalScope shims, webRequest normalizers, getDisplayMedia bridge, HTML shim injection, and recipes verified');
   passed++;
 
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);

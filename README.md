@@ -2,9 +2,10 @@
 
 > Install Google Chrome extensions directly from the Chrome Web Store into Mozilla Firefox with real-time compatibility checks, automated Manifest V3 translation, and local browser installation.
 
-[![Test Suite](https://img.shields.io/badge/tests-13%20passed-brightgreen.svg)](test/test-all.js)
+[![Test Suite](https://img.shields.io/badge/tests-36%20passed-brightgreen.svg)](test/test-all.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Firefox WebExtension](https://img.shields.io/badge/Firefox-MV3%20Compatible-orange.svg)](manifest.json)
+[![Workarounds Catalog](https://img.shields.io/badge/workarounds-38%20documented-red.svg)](docs/WORKAROUNDS.md)
 
 ---
 
@@ -73,7 +74,7 @@ silverfox/
 │   └── sign-addon.js          # Mozilla AMO unlisted self-signing automation script
 ├── icons/                     # Extension icons (16-128px)
 ├── test/
-│   ├── test-all.js            # Automated unit and integration test suite (22 tests)
+│   ├── test-all.js            # Automated unit and integration test suite (31 tests)
 │   ├── test-live-conversion.js# Live download and translation test against Google servers
 │   └── test-headless.js       # Live headless Firefox browser installation test
 └── README.md
