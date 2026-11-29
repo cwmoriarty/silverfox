@@ -9,6 +9,151 @@
   const SHIM_SOURCE = (typeof global !== 'undefined' && global.SILVERFOX_SHIM_SOURCE)
     || (typeof require !== 'undefined' ? require('./silverfox-shim') : '');
 
+  // Per-ZIP cache of parsed _locales/*/messages.json files
+  const zipLocaleCache = new WeakMap();
+
+  /**
+   * Builds the runtime shim script tailored with optional manifest metadata (OAuth2, classic SW preloads).
+   */
+  function buildShimSource(meta = {}) {
+    const preamble = [];
+    if (meta.oauth2 && typeof meta.oauth2 === 'object') {
+      preamble.push(`globalThis.__SILVERFOX_OAUTH2__ = ${JSON.stringify(meta.oauth2)};`);
+    }
+    if (meta.swBaseDir) {
+      preamble.push(`globalThis.__SILVERFOX_SW_BASE__ = ${JSON.stringify(meta.swBaseDir)};`);
+    }
+    if (Array.isArray(meta.preloadedScripts) && meta.preloadedScripts.length > 0) {
+      preamble.push(`globalThis.__SILVERFOX_PRELOADED_SCRIPTS__ = ${JSON.stringify(meta.preloadedScripts)};`);
+    }
+    if (typeof meta.chromeExtId === 'string' && meta.chromeExtId) {
+      preamble.push(`globalThis.__SILVERFOX_CHROME_EXT_ID__ = ${JSON.stringify(meta.chromeExtId)};`);
+    }
+    return preamble.length > 0 ? `${preamble.join('\n')}\n${SHIM_SOURCE}` : SHIM_SOURCE;
+  }
+
+  /**
+   * Simplifies Chrome version strings into Firefox's strict 1..4 non-leading-zero integer format.
+   */
+  function sanitizeFirefoxVersion(ver) {
+    const raw = String(ver || '1.0').trim();
+    const parts = raw
+      .split('.')
+      .slice(0, 4)
+      .map(seg => {
+        const m = seg.match(/\d+/);
+        return m ? String(parseInt(m[0], 10)) : '0';
+      });
+    while (parts.length < 2) parts.push('0');
+    if (parts.every(p => p === '0')) parts[parts.length - 1] = '1';
+    return parts.join('.');
+  }
+
+  /**
+   * Linear scan checking whether a JSON string has a UTF-8 BOM or duplicate object keys at any depth.
+   */
+  function hasDuplicateJsonKeysOrBom(text) {
+    if (!text || typeof text !== 'string') return false;
+    if (text.charCodeAt(0) === 0xFEFF) return true;
+    const keyStack = [];
+    let i = 0;
+    const len = text.length;
+    while (i < len) {
+      const ch = text.charCodeAt(i);
+      if (ch === 123) { // '{'
+        keyStack.push(new Set());
+        i++;
+      } else if (ch === 125) { // '}'
+        keyStack.pop();
+        i++;
+      } else if (ch === 34) { // '"'
+        const start = i + 1;
+        i++;
+        let hasEscape = false;
+        while (i < len) {
+          const c = text.charCodeAt(i);
+          if (c === 92) { hasEscape = true; i += 2; continue; }
+          if (c === 34) break;
+          i++;
+        }
+        const rawKey = text.slice(start, i);
+        i++; // skip closing '"'
+        while (i < len) {
+          const ws = text.charCodeAt(i);
+          if (ws === 32 || ws === 9 || ws === 10 || ws === 13) i++;
+          else break;
+        }
+        if (i < len && text.charCodeAt(i) === 58 && keyStack.length > 0) { // ':'
+          const normKey = hasEscape ? JSON.parse(`"${rawKey}"`) : rawKey;
+          const currentSet = keyStack[keyStack.length - 1];
+          if (currentSet.has(normKey)) return true;
+          currentSet.add(normKey);
+          i++;
+        }
+      } else {
+        i++;
+      }
+    }
+    return false;
+  }
+
+  /**
+   * Sanitizes a Content Security Policy string for Firefox extension pages, stripping remote code
+   * origins while preserving local/hash directives and injecting 'wasm-unsafe-eval' when needed.
+   */
+  function sanitizeFirefoxCsp(cspStr, hasWasm) {
+    const raw = (typeof cspStr === 'string' && cspStr.trim()) ? cspStr.trim() : '';
+    if (!raw && !hasWasm) return '';
+    const base = raw || "script-src 'self'; object-src 'self';";
+    const directives = base.split(';').map(d => d.trim()).filter(Boolean);
+    const RESTRICTED_DIRS = new Set(['script-src', 'script-src-elem', 'worker-src', 'object-src']);
+    const isAllowedLocalSource = (tok) => {
+      if (tok === "'self'" || tok === "'none'" || tok === "'wasm-unsafe-eval'") return true;
+      if (tok === 'blob:' || tok === 'filesystem:' || tok.startsWith('moz-extension:')) return true;
+      if (/^'sha(?:256|384|512)-[A-Za-z0-9+/=_-]+'$/.test(tok)) return true;
+      return false;
+    };
+
+    const out = [];
+    let sawScriptSrc = false;
+    let sawObjectSrc = false;
+    let sawDefaultSrc = false;
+
+    for (const dir of directives) {
+      const tokens = dir.split(/\s+/).filter(Boolean);
+      if (tokens.length === 0) continue;
+      const name = tokens[0].toLowerCase();
+      if (name === 'sandbox') continue;
+      if (name === 'default-src') sawDefaultSrc = true;
+
+      if (RESTRICTED_DIRS.has(name)) {
+        if (name === 'script-src') sawScriptSrc = true;
+        if (name === 'object-src') sawObjectSrc = true;
+        const kept = tokens.slice(1).filter(isAllowedLocalSource);
+        if (kept.length === 0 || (!kept.includes("'self'") && !kept.includes("'none'"))) {
+          kept.unshift("'self'");
+        }
+        if (hasWasm && name === 'script-src' && !kept.includes("'wasm-unsafe-eval'")) {
+          const noneIdx = kept.indexOf("'none'");
+          if (noneIdx !== -1) kept.splice(noneIdx, 1, "'self'");
+          kept.push("'wasm-unsafe-eval'");
+        }
+        out.push(`${name} ${kept.join(' ')}`);
+      } else {
+        out.push(tokens.join(' '));
+      }
+    }
+
+    if (!sawScriptSrc && (hasWasm || sawDefaultSrc)) {
+      out.push(hasWasm ? "script-src 'self' 'wasm-unsafe-eval'" : "script-src 'self'");
+    }
+    if (!sawObjectSrc && sawDefaultSrc) {
+      out.push("object-src 'self'");
+    }
+
+    return out.length > 0 ? `${out.join('; ')};` : '';
+  }
+
   /**
    * Sanitizes a string for safe use in file names and Gecko IDs.
    */
@@ -18,6 +163,28 @@
       .replace(/[^a-z0-9_-]/g, '-')
       .replace(/-+/g, '-')
       .replace(/^-|-$/g, '') || 'addon';
+  }
+
+  function getZipLocaleState(zip) {
+    let state = zipLocaleCache.get(zip);
+    if (!state) {
+      const fileMap = new Map();
+      const localeDirs = [];
+      for (const p of Object.keys(zip.files)) {
+        const m = p.match(/^_locales\/([^/]+)\/messages\.json$/i);
+        if (m) {
+          const loc = m[1];
+          const lower = loc.toLowerCase();
+          if (!fileMap.has(lower)) {
+            fileMap.set(lower, zip.files[p]);
+            localeDirs.push(loc);
+          }
+        }
+      }
+      state = { fileMap, localeDirs, parsedMap: new Map() };
+      zipLocaleCache.set(zip, state);
+    }
+    return state;
   }
 
   /**
@@ -32,22 +199,21 @@
     if (manifest.default_locale) candidateLocales.push(manifest.default_locale);
     candidateLocales.push('en', 'en_US', 'en_GB');
 
-    const localeDirs = new Set();
-    for (const path of Object.keys(zip.files)) {
-      const m = path.match(/^_locales\/([^\/]+)\/messages\.json$/i);
-      if (m) localeDirs.add(m[1]);
-    }
+    const { localeDirs } = getZipLocaleState(zip);
 
     async function lookupKey(key) {
+      const tried = new Set();
       for (const loc of candidateLocales) {
-        for (const actualLoc of localeDirs) {
-          if (actualLoc.toLowerCase() === loc.toLowerCase()) {
-            const val = await readMessageKey(zip, actualLoc, key);
-            if (val) return val;
-          }
-        }
+        const lower = loc.toLowerCase();
+        if (tried.has(lower)) continue;
+        tried.add(lower);
+        const val = await readMessageKey(zip, loc, key);
+        if (val) return val;
       }
       for (const actualLoc of localeDirs) {
+        const lower = actualLoc.toLowerCase();
+        if (tried.has(lower)) continue;
+        tried.add(lower);
         const val = await readMessageKey(zip, actualLoc, key);
         if (val) return val;
       }
@@ -60,31 +226,55 @@
     for (const m of matches) {
       const replacement = await lookupKey(m[1]);
       if (replacement) {
-        resolved = resolved.replace(m[0], replacement);
+        resolved = resolved.replace(m[0], () => replacement);
       }
     }
     return resolved;
   }
 
-  async function readMessageKey(zip, locale, key) {
-    const file = zip.file(`_locales/${locale}/messages.json`) ||
-      Object.keys(zip.files).find(p => p.toLowerCase() === `_locales/${locale.toLowerCase()}/messages.json`) &&
-      zip.file(Object.keys(zip.files).find(p => p.toLowerCase() === `_locales/${locale.toLowerCase()}/messages.json`));
-
-    if (!file) return null;
-
-    try {
-      const json = JSON.parse(await file.async('text'));
-      if (json[key]?.message) return json[key].message;
-
-      const lowerKey = key.toLowerCase();
-      for (const k of Object.keys(json)) {
-        if (k.toLowerCase() === lowerKey && json[k]?.message) {
-          return json[k].message;
+  function applyI18nPlaceholders(entry) {
+    if (!entry || typeof entry.message !== 'string') return null;
+    let msg = entry.message;
+    if (entry.placeholders && typeof entry.placeholders === 'object' && msg.includes('$')) {
+      const phMap = new Map();
+      for (const [phKey, phVal] of Object.entries(entry.placeholders)) {
+        if (phVal && typeof phVal.content === 'string') {
+          phMap.set(phKey.toLowerCase(), phVal.content);
         }
       }
-    } catch (_) {}
-    return null;
+      msg = msg.replace(/\$([A-Za-z0-9_@]*)\$/g, (full, name) => {
+        if (name === '') return '$';
+        const lower = name.toLowerCase();
+        return phMap.has(lower) ? phMap.get(lower) : full;
+      });
+    }
+    return msg;
+  }
+
+  async function readMessageKey(zip, locale, key) {
+    const state = getZipLocaleState(zip);
+    const lowerLocale = locale.toLowerCase();
+    const file = state.fileMap.get(lowerLocale);
+    if (!file) return null;
+
+    let parsed = state.parsedMap.get(lowerLocale);
+    if (parsed === undefined) {
+      try {
+        const rawJson = JSON.parse(await file.async('text'));
+        const lowerIndex = new Map();
+        for (const [k, v] of Object.entries(rawJson)) {
+          lowerIndex.set(k.toLowerCase(), v);
+        }
+        parsed = { rawJson, lowerIndex };
+      } catch (_) {
+        parsed = null;
+      }
+      state.parsedMap.set(lowerLocale, parsed);
+    }
+    if (!parsed) return null;
+
+    const direct = parsed.rawJson[key] || parsed.lowerIndex.get(key.toLowerCase());
+    return applyI18nPlaceholders(direct);
   }
 
   const VALID_RESOURCE_TYPES = new Set([
@@ -96,8 +286,21 @@
     'block', 'allow', 'redirect', 'upgradeScheme', 'modifyHeaders', 'allowAllRequests'
   ]);
 
+  function isHostMatchPattern(p) {
+    return p === '<all_urls>' ||
+      /^(https?|wss?|file|ftp|\*):\/\/(\*|\*\.[^*/]+|[^*/]+)\/.*$/.test(p) ||
+      /^file:\/\/\/.*$/.test(p);
+  }
+
+  function cleanManifestRelPath(p) {
+    if (typeof p !== 'string') return p;
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(p)) return p;
+    return p.replace(/^(?:\.\/|\/)+/, '');
+  }
+
   /**
    * Validates and sanitizes DeclarativeNetRequest rule JSON files for Firefox Gecko compatibility.
+   * Only re-serializes and re-compresses rulesets that actually required modification.
    */
   async function sanitizeDnrRulesets(zip, translated) {
     if (!translated.declarative_net_request?.rule_resources) return;
@@ -202,8 +405,10 @@
       throw new Error(`Failed to parse manifest.json: ${e.message}`);
     }
 
-    // 2. Resolve human-readable extension name from i18n locales or options
-    let humanName = await resolveManifestString(manifest.name, zip, manifest);
+    // 2. Resolve human-readable extension name from pre-evaluated cache, i18n locales, or options
+    let humanName = options.resolvedName && !options.resolvedName.startsWith('__MSG_')
+      ? options.resolvedName
+      : await resolveManifestString(manifest.name, zip, manifest);
     if ((!humanName || humanName.startsWith('__MSG_')) && options.name) {
       humanName = options.name;
     }
@@ -211,9 +416,17 @@
       humanName = 'Extension';
     }
 
-    // 3. Scan code files and evaluate compatibility
-    const scanResults = await CompatibilityEngine.scanZipForApis(zip);
-    const report = CompatibilityEngine.evaluateCompatibility(manifest, scanResults, humanName);
+    // 3. Evaluate compatibility (reuse cached evaluation when available, or short-circuit fatal manifests)
+    let report = options.cachedReport || null;
+    if (!report) {
+      const fastFatal = CompatibilityEngine.hasFatalManifestBlockers
+        ? CompatibilityEngine.hasFatalManifestBlockers(manifest)
+        : false;
+      const scanResults = (fastFatal && !options.force)
+        ? await CompatibilityEngine.scanZipForApis(zip, { skipJsScan: true })
+        : await CompatibilityEngine.scanZipForApis(zip);
+      report = CompatibilityEngine.evaluateCompatibility(manifest, scanResults, humanName);
+    }
 
     if (!report.compatible && !options.force) {
       return {
@@ -227,105 +440,228 @@
     }
 
     // 4. Transform manifest for Firefox WebExtensions
+    const rawOauth2 = (manifest.oauth2 && typeof manifest.oauth2 === 'object') ? manifest.oauth2 : null;
+    const rawExternallyConnectable = (manifest.externally_connectable && typeof manifest.externally_connectable === 'object')
+      ? manifest.externally_connectable
+      : null;
+    const hadOffscreenPerm = Array.isArray(manifest.permissions) && manifest.permissions.includes('offscreen');
     const translated = JSON.parse(JSON.stringify(manifest));
+    translated.version = sanitizeFirefoxVersion(translated.version);
     const safeName = sanitizeIdentifier(humanName);
+    const idSlug = safeName.slice(0, 32).replace(/-+$/g, '') || 'addon';
     const shortId = extensionId ? extensionId.substring(0, 12) : 'addon';
 
-    // A. Inject Gecko ID in browser_specific_settings
+    // A. Inject Gecko ID (clamped <= 80 chars), Firefox 140+ MV3 baseline, and data_collection_permissions
+    const legacyGeckoId = translated.applications?.gecko?.id || null;
+    delete translated.applications;
     translated.browser_specific_settings = translated.browser_specific_settings || {};
     translated.browser_specific_settings.gecko = translated.browser_specific_settings.gecko || {};
     if (!translated.browser_specific_settings.gecko.id) {
-      translated.browser_specific_settings.gecko.id = options.geckoId || `${safeName}-${shortId}@silverfox.local`;
+      translated.browser_specific_settings.gecko.id = options.geckoId || legacyGeckoId || `${idSlug}-${shortId}@silverfox.local`;
     }
-    if (!translated.browser_specific_settings.gecko.strict_min_version) {
-      translated.browser_specific_settings.gecko.strict_min_version = '109.0';
+    const existingMinVer = translated.browser_specific_settings.gecko.strict_min_version;
+    const existingMinMajor = existingMinVer ? parseInt(String(existingMinVer).split('.')[0], 10) : 0;
+    if (!existingMinMajor || existingMinMajor < 140) {
+      translated.browser_specific_settings.gecko.strict_min_version = '140.0';
+    }
+    if (translated.browser_specific_settings.gecko_android?.strict_min_version) {
+      const androidMajor = parseInt(String(translated.browser_specific_settings.gecko_android.strict_min_version).split('.')[0], 10) || 0;
+      if (androidMajor < 140) {
+        translated.browser_specific_settings.gecko_android.strict_min_version = '140.0';
+      }
+    }
+    if (!translated.browser_specific_settings.gecko.data_collection_permissions) {
+      translated.browser_specific_settings.gecko.data_collection_permissions = { required: ['none'] };
+    }
+
+    // A2. Coerce Chrome MV3 object-valued "author" ({"email": "..."}) to string & clamp >45-char names
+    if (translated.author !== undefined && typeof translated.author !== 'string') {
+      if (translated.author && typeof translated.author === 'object') {
+        translated.author = String(translated.author.email || translated.author.name || '').trim();
+      } else {
+        translated.author = '';
+      }
+      if (!translated.author) delete translated.author;
+    }
+    if (humanName && humanName.length > 45) {
+      translated.name = humanName.slice(0, 45).trim();
+    } else if (typeof translated.name === 'string' && !translated.name.startsWith('__MSG_') && translated.name.length > 45) {
+      translated.name = translated.name.slice(0, 45).trim();
+    }
+
+    // A4. Convert legacy Chrome options_page -> Firefox options_ui & normalize asset paths
+    if (translated.options_page && !translated.options_ui) {
+      translated.options_ui = { page: cleanManifestRelPath(translated.options_page) };
+    }
+    delete translated.options_page;
+    if (translated.options_ui && typeof translated.options_ui.page === 'string') {
+      translated.options_ui.page = cleanManifestRelPath(translated.options_ui.page);
+    }
+    if (typeof translated.devtools_page === 'string') {
+      translated.devtools_page = cleanManifestRelPath(translated.devtools_page);
+    }
+    if (translated.icons && typeof translated.icons === 'object') {
+      for (const k of Object.keys(translated.icons)) {
+        if (typeof translated.icons[k] === 'string') {
+          translated.icons[k] = cleanManifestRelPath(translated.icons[k]);
+        }
+      }
+    }
+    if (translated.chrome_url_overrides && typeof translated.chrome_url_overrides === 'object') {
+      for (const k of Object.keys(translated.chrome_url_overrides)) {
+        if (typeof translated.chrome_url_overrides[k] === 'string') {
+          translated.chrome_url_overrides[k] = cleanManifestRelPath(translated.chrome_url_overrides[k]);
+        }
+      }
+    }
+    if (translated.chrome_settings_overrides && typeof translated.chrome_settings_overrides === 'object') {
+      delete translated.chrome_settings_overrides.startup_pages;
+      const sp = translated.chrome_settings_overrides.search_provider;
+      if (sp && typeof sp === 'object' && typeof sp.favicon_url === 'string') {
+        if (/^(?:https?|data):/i.test(sp.favicon_url)) {
+          const iconVals = translated.icons && typeof translated.icons === 'object'
+            ? [translated.icons['32'], translated.icons['48'], translated.icons['16'], ...Object.values(translated.icons)].filter(Boolean)
+            : [];
+          const localIcon = iconVals.find(ic => typeof ic === 'string' && zip.file(cleanManifestRelPath(ic)));
+          if (localIcon) {
+            sp.favicon_url = cleanManifestRelPath(localIcon);
+          } else {
+            delete sp.favicon_url;
+          }
+        } else {
+          sp.favicon_url = cleanManifestRelPath(sp.favicon_url);
+        }
+      }
     }
 
     // B. Transform background scripts
     if (translated.background) {
       if (translated.manifest_version === 3 && translated.background.service_worker) {
+        const swPath = cleanManifestRelPath(translated.background.service_worker);
         translated.background = {
-          scripts: ['silverfox-shim.js', translated.background.service_worker],
-          type: translated.background.type || 'module'
+          scripts: ['silverfox-shim.js', swPath],
+          type: 'module'
         };
       } else if (Array.isArray(translated.background.scripts)) {
+        translated.background.scripts = translated.background.scripts.map(cleanManifestRelPath);
         if (!translated.background.scripts.includes('silverfox-shim.js')) {
           translated.background.scripts.unshift('silverfox-shim.js');
         }
       }
     }
 
-    // C. Strip Chrome-exclusive manifest keys (prevents Firefox schema validation warnings)
-    delete translated.sandbox;
-    delete translated.minimum_chrome_version;
-    delete translated.key;
-    delete translated.update_url;
-    delete translated.offline_enabled;
+    // C. Normalize incognito mode & strip Chrome-exclusive manifest keys
+    const chromeExclusiveRootKeys = [
+      'sandbox', 'minimum_chrome_version', 'key', 'update_url', 'offline_enabled',
+      'oauth2', 'version_name', 'externally_connectable', 'tts_engine', 'trial_tokens',
+      'requirements', 'cross_origin_opener_policy', 'cross_origin_embedder_policy',
+      'file_browser_handlers', 'file_system_provider_capabilities', 'input_components',
+      'import', 'export', 'platforms', 'nacl_modules', 'converted_from_user_script',
+      'differential_fingerprint'
+    ];
+    for (const k of chromeExclusiveRootKeys) {
+      delete translated[k];
+    }
+    if (translated.manifest_version === 3) {
+      if (translated.action && typeof translated.action === 'object') {
+        delete translated.action.browser_style;
+        if (typeof translated.action.default_popup === 'string') {
+          translated.action.default_popup = cleanManifestRelPath(translated.action.default_popup);
+        }
+      }
+      if (translated.options_ui && typeof translated.options_ui === 'object') {
+        delete translated.options_ui.browser_style;
+      }
+    }
 
     // D. Filter incompatible permissions
-    const stripList = Object.keys(CompatibilityEngine.AUTO_STRIP_PERMISSIONS);
+    const stripSet = new Set(Object.keys(CompatibilityEngine.AUTO_STRIP_PERMISSIONS));
     if (Array.isArray(translated.permissions)) {
-      translated.permissions = translated.permissions.filter(p => !stripList.includes(p));
-      // Normalize declarativeNetRequestWithHostAccess to declarativeNetRequest in permissions
+      translated.permissions = translated.permissions.filter(p => !stripSet.has(p));
       if (translated.permissions.includes('declarativeNetRequestWithHostAccess') && !translated.permissions.includes('declarativeNetRequest')) {
         translated.permissions.push('declarativeNetRequest');
       }
     }
     if (Array.isArray(translated.optional_permissions)) {
-      translated.optional_permissions = translated.optional_permissions.filter(p => !stripList.includes(p));
-
-      // Firefox schema strictly restricts optional_permissions.
-      // In particular, declarativeNetRequest and declarativeNetRequestWithHostAccess
-      // are rejected by Firefox in optional_permissions.
-      // If requested as optional, promote declarativeNetRequest to required permissions
-      // and strip unsupported entries from optional_permissions.
+      translated.optional_permissions = translated.optional_permissions.filter(p => !stripSet.has(p));
       const dnrOptionalKeys = ['declarativeNetRequest', 'declarativeNetRequestWithHostAccess'];
-      const hasDnrOptional = translated.optional_permissions.some(p => dnrOptionalKeys.includes(p));
-      if (hasDnrOptional) {
+      if (translated.optional_permissions.some(p => dnrOptionalKeys.includes(p))) {
         translated.permissions = translated.permissions || [];
-        if (!translated.permissions.includes('declarativeNetRequest')) {
-          translated.permissions.push('declarativeNetRequest');
-        }
+        if (!translated.permissions.includes('declarativeNetRequest')) translated.permissions.push('declarativeNetRequest');
         translated.optional_permissions = translated.optional_permissions.filter(p => !dnrOptionalKeys.includes(p));
       }
-
-      // Filter any other non-permitted optional permission strings (Firefox only allows specific APIs or match patterns)
-      const validFirefoxOptional = new Set([
-        'idle', 'menus.overrideContext', 'search', 'tabGroups', 'activeTab',
-        'cookies', 'publicSuffix', 'scripting', 'webRequest', 'webRequestAuthProvider',
-        'webRequestBlocking', 'webRequestFilterResponse', 'webRequestFilterResponse.serviceWorkerScript',
-        'clipboardRead', 'clipboardWrite', 'geolocation', 'notifications',
-        'bookmarks', 'browsingData', 'devtools', 'find', 'history', 'pkcs11',
-        'sessions', 'tabs', 'tabHide', 'topSites', 'browserSettings',
-        'declarativeNetRequestFeedback', 'downloads', 'downloads.open',
-        'management', 'privacy', 'proxy', 'nativeMessaging', 'webNavigation',
-        'trialML', 'userScripts'
-      ]);
-
-      translated.optional_permissions = translated.optional_permissions.filter(p => {
-        if (validFirefoxOptional.has(p)) return true;
-        if (p === '<all_urls>' || /^(https?|wss?|file|ftp|\*):\/\/(\*|\*\.[^*/]+|[^*/]+)\/.*$/.test(p) || /^file:\/\/\/.*$/.test(p)) {
-          return true;
-        }
-        return false;
-      });
-
-      if (translated.optional_permissions.length === 0) {
-        delete translated.optional_permissions;
-      }
+      if (translated.optional_permissions.length === 0) delete translated.optional_permissions;
     }
 
-    // E. Prepend shim to content_scripts
+    // E. Normalize content_scripts paths & prepend shim
+    const isChromeInternalUrl = (s) => typeof s === 'string' && /^(?:chrome|chrome-extension):\/\//i.test(s);
     if (Array.isArray(translated.content_scripts)) {
       for (const cs of translated.content_scripts) {
-        if (Array.isArray(cs.js) && !cs.js.includes('silverfox-shim.js')) {
-          cs.js.unshift('silverfox-shim.js');
+        if (Array.isArray(cs.js)) {
+          cs.js = cs.js.map(cleanManifestRelPath);
+          if (!cs.js.includes('silverfox-shim.js')) cs.js.unshift('silverfox-shim.js');
         }
+        if (Array.isArray(cs.css)) cs.css = cs.css.map(cleanManifestRelPath);
       }
     }
 
-    // F. WebAssembly CSP & Sandbox Support
-    // Firefox requires 'wasm-unsafe-eval' in script-src to permit WebAssembly.instantiate() / compile().
+    // E2. Sanitize MV3 web_accessible_resources (strip use_dynamic_url, Chrome extension_ids, and chrome-extension:// matches)
+    if (translated.manifest_version === 3 && Array.isArray(translated.web_accessible_resources)) {
+      const cleanedWar = [];
+      for (const entry of translated.web_accessible_resources) {
+        if (!entry || typeof entry !== 'object') continue;
+        const copy = { ...entry };
+        delete copy.use_dynamic_url;
+        if (Array.isArray(copy.resources)) {
+          copy.resources = copy.resources.map(cleanManifestRelPath);
+        }
+        if (Array.isArray(copy.matches)) {
+          const hadChromeExt = copy.matches.some(isChromeInternalUrl);
+          copy.matches = copy.matches.filter(m => !isChromeInternalUrl(m) && isHostMatchPattern(m));
+          if (copy.matches.length === 0 && hadChromeExt) {
+            copy.matches = ['<all_urls>'];
+          }
+          if (copy.matches.length === 0) delete copy.matches;
+        }
+        if (Array.isArray(copy.extension_ids)) {
+          copy.extension_ids = copy.extension_ids.filter(id => typeof id === 'string' && !/^[a-p]{32}$/i.test(id));
+          if (copy.extension_ids.length === 0) delete copy.extension_ids;
+        }
+        if ((Array.isArray(copy.matches) && copy.matches.length > 0) || (Array.isArray(copy.extension_ids) && copy.extension_ids.length > 0)) {
+          cleanedWar.push(copy);
+        }
+      }
+      if (cleanedWar.length > 0) {
+        translated.web_accessible_resources = cleanedWar;
+      } else {
+        delete translated.web_accessible_resources;
+      }
+    }
+
+    // F. WebAssembly CSP, Remote Origin Stripping, & Chrome Sandbox CSP Directive Cleanup
+    const junkFileRegex = /(?:^|\/)(?:\.DS_Store|Thumbs\.db|__MACOSX(?:\/.*)?|[^/]+\.(?:orig|rej))$/i;
+    for (const fileKey of Object.keys(zip.files)) {
+      if (junkFileRegex.test(fileKey)) {
+        zip.remove(fileKey);
+      }
+    }
+
+    // Deduplicate _locales/*/messages.json keys and strip UTF-8 BOMs where needed
+    for (const fileKey of Object.keys(zip.files)) {
+      if (!zip.files[fileKey].dir && /^_locales\/[^/]+\/messages\.json$/i.test(fileKey)) {
+        try {
+          const rawLocaleText = await zip.files[fileKey].async('text');
+          if (hasDuplicateJsonKeysOrBom(rawLocaleText)) {
+            const parsedLocale = JSON.parse(rawLocaleText.replace(/^\uFEFF/, ''));
+            zip.file(fileKey, JSON.stringify(parsedLocale), {
+              compression: 'DEFLATE',
+              compressionOptions: { level: 6 }
+            });
+          }
+        } catch (_) {}
+      }
+    }
+
     const hasWasm = Object.keys(zip.files).some(f => f.toLowerCase().endsWith('.wasm') || f.toLowerCase().includes('wasm'));
     if (hasWasm || translated.content_security_policy) {
       const injectWasmDirective = (cspStr) => {
@@ -340,7 +676,6 @@
         }
         return ep;
       };
-
       if (translated.manifest_version === 2) {
         const rawCsp = typeof translated.content_security_policy === 'string'
           ? translated.content_security_policy
@@ -350,7 +685,6 @@
         const cspObj = (translated.content_security_policy && typeof translated.content_security_policy === 'object')
           ? { ...translated.content_security_policy }
           : {};
-        // Strip Chrome-only sandbox CSP directive to avoid Firefox manifest validation warning
         delete cspObj.sandbox;
         cspObj.extension_pages = injectWasmDirective(cspObj.extension_pages);
         translated.content_security_policy = cspObj;
@@ -359,14 +693,6 @@
 
     // G. DeclarativeNetRequest ruleset validation & sanitization
     await sanitizeDnrRulesets(zip, translated);
-
-    // Strip OS metadata and merge backup files (.DS_Store, Thumbs.db, __MACOSX, .orig/.rej)
-    const junkFileRegex = /(?:^|\/)(?:\.DS_Store|Thumbs\.db|__MACOSX(?:\/.*)?|[^/]+\.(?:orig|rej))$/i;
-    for (const fileKey of Object.keys(zip.files)) {
-      if (junkFileRegex.test(fileKey)) {
-        zip.remove(fileKey);
-      }
-    }
 
     // 5. Preserve native compression on untouched archive entries (avoids re-deflating STOREd media)
     const precompressedExt = /\.(?:png|jpe?g|gif|webp|avif|woff2?|mp[34]|ogg|webm|zip|gz|br)$/i;
@@ -385,7 +711,7 @@
 
     // 7. Repackage into .xpi
     const exportFormat = options.format || 'xpi';
-    const filename = `${safeName}-${manifest.version || '1.0'}-firefox.${exportFormat}`;
+    const filename = `${safeName}-${translated.version || '1.0'}-firefox.${exportFormat}`;
     const output = await zip.generateAsync({
       type: typeof window !== 'undefined' ? 'blob' : 'uint8array'
     });
@@ -393,14 +719,15 @@
     const geckoId = translated.browser_specific_settings.gecko.id;
     return {
       success: true,
-      compatible: true,
+      compatible: report.compatible,
+      forced: !!(options.force && !report.compatible),
       report,
       filename,
       format: exportFormat,
       output,
       translatedManifest: translated,
       name: humanName,
-      version: manifest.version,
+      version: translated.version,
       id: geckoId,
       geckoId
     };
@@ -409,7 +736,9 @@
   const Translator = {
     EMBEDDED_SHIM_SOURCE: SHIM_SOURCE,
     SHIM_SOURCE,
+    buildShimSource,
     sanitizeIdentifier,
+    sanitizeFirefoxVersion,
     resolveManifestString,
     translateExtension
   };
