@@ -128,7 +128,8 @@ async function runTests() {
   // Verify transformed manifest properties
   const tm = translation.translatedManifest;
   assert(tm.browser_specific_settings && tm.browser_specific_settings.gecko && tm.browser_specific_settings.gecko.id, 'Must inject Gecko ID');
-  assert.strictEqual(tm.browser_specific_settings.gecko.strict_min_version, '109.0', 'Gecko min version must be set');
+  assert.strictEqual(tm.browser_specific_settings.gecko.strict_min_version, '140.0', 'Gecko min version must be set to Firefox 140.0 MV3 baseline');
+  assert.deepStrictEqual(tm.browser_specific_settings.gecko.data_collection_permissions, { required: ['none'] }, 'Must set data_collection_permissions');
   assert(tm.background.scripts.includes('silverfox-shim.js'), 'Must prepend silverfox-shim.js to background scripts');
   assert(tm.background.scripts.includes('sw.js'), 'Must preserve converted service worker script');
 
