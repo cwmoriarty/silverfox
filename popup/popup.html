@@ -20,35 +20,48 @@
   <main class="content">
     <!-- Manual Converter Input -->
     <div class="card">
-      <label for="input-url" class="input-label">Convert extension</label>
-      <div class="input-group">
-        <input
-          type="text"
-          id="input-url"
-          class="text-input"
-          placeholder="Chrome Web Store URL or 32-char ID"
-          autocomplete="off"
-        >
-        <button class="btn btn-primary" id="btn-manual-convert">Convert</button>
-      </div>
-      <div id="manual-status" class="status-msg" style="display: none;"></div>
+      <form id="manual-convert-form" action="#" method="POST" novalidate>
+        <label for="input-url" class="input-label">Convert extension</label>
+        <div class="input-group">
+          <input
+            type="text"
+            id="input-url"
+            name="extension_input"
+            class="text-input"
+            placeholder="Chrome Web Store URL or 32-char ID"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            enterkeyhint="go"
+          >
+          <button type="submit" class="btn btn-primary" id="btn-manual-convert">Convert</button>
+        </div>
+        <div id="manual-status" class="status-msg" role="status" aria-live="polite" style="display: none;"></div>
+      </form>
     </div>
 
     <!-- Quick Shortcuts -->
     <div class="shortcuts-row">
-      <button class="shortcut-btn" id="btn-open-debugging">
+      <button type="button" class="shortcut-btn" id="btn-open-debugging">
         <span>Add-on loader</span>
       </button>
-      <button class="shortcut-btn" id="btn-copy-loader-url">
+      <button type="button" class="shortcut-btn" id="btn-copy-loader-url">
         <span>Copy loader URL</span>
       </button>
+    </div>
+
+    <!-- Direct Download Preference -->
+    <div class="pref-row">
+      <input type="checkbox" id="chk-direct-install" name="direct_install" class="visually-hidden">
+      <label for="chk-direct-install" class="pref-label"><span>Skip loader tab after download</span></label>
     </div>
 
     <!-- Permanent Profile Install Helper -->
     <div class="card permanent-card">
       <div class="permanent-header">
         <span class="permanent-title">Permanent profile install</span>
-        <button class="btn-text" id="btn-toggle-permanent">View guide</button>
+        <button type="button" class="btn-text" id="btn-toggle-permanent">View guide</button>
       </div>
       <div id="permanent-guide" class="permanent-body" style="display: none;">
         <p class="permanent-desc">For Developer Edition, Nightly, or LibreWolf (survives restarts):</p>
@@ -58,7 +71,7 @@
         </ol>
         <div class="code-box">
           <code id="install-cmd">./scripts/install-to-profile.sh</code>
-          <button class="btn-copy" id="btn-copy-cmd">Copy</button>
+          <button type="button" class="btn-copy" id="btn-copy-cmd">Copy</button>
         </div>
       </div>
     </div>
@@ -66,7 +79,10 @@
     <!-- Recent Conversions Section -->
     <div class="section-title-row">
       <span class="section-title">Recent conversions</span>
-      <button class="btn-text" id="btn-check-updates">Check updates</button>
+      <div class="section-actions">
+        <button type="button" class="btn-text btn-text-accent" id="btn-update-all" style="display: none;">Update all</button>
+        <button type="button" class="btn-text" id="btn-check-updates">Check updates</button>
+      </div>
     </div>
     <div id="history-container" class="history-list">
       <div class="history-empty">No conversions yet</div>

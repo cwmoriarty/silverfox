@@ -16,6 +16,7 @@
   --color-accent-red: #DC2626;
   --color-accent-red-hover: #B91C1C;
   --color-accent-red-active: #991B1B;
+  --brand-color: #DC2626;
 
   --color-badge-bg: #F0FDF4;
   --color-badge-text: #166534;
@@ -35,14 +36,23 @@ body {
   font-family: var(--font-sans);
   background-color: var(--color-bg);
   color: var(--color-text-main);
+  accent-color: var(--brand-color);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   padding: 32px 16px;
 }
 
 /* Strict cursor invariance rule */
-button, a, input, select, textarea, [role="button"], kbd, .drop-zone {
+button, a, input, select, textarea, summary, label, [role="button"], kbd, .drop-zone {
   cursor: default !important;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-accent-red);
+  outline-offset: 2px;
 }
 
 .loader-container {
@@ -370,6 +380,177 @@ kbd {
 
 .btn-secondary:active {
   background-color: #D4D4D8;
+}
+
+.btn-primary {
+  background-color: var(--color-accent-red);
+  border-color: var(--color-accent-red);
+  color: #FFFFFF;
+}
+
+.btn-primary:hover {
+  background-color: var(--color-accent-red-hover);
+}
+
+/* AMO Unlisted Signing Accordion & Form */
+.amo-card-header {
+  margin-bottom: 8px;
+}
+
+.amo-details {
+  border-top: 1px solid var(--color-border-subtle);
+  padding-top: 12px;
+}
+
+.amo-summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--color-text-main);
+  user-select: none;
+}
+
+.amo-summary::-webkit-details-marker {
+  display: none;
+}
+
+.amo-summary::before {
+  content: "";
+  inline-size: 12px;
+  block-size: 12px;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M4 6l4 4 4-4' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>") no-repeat center / contain;
+  rotate: -90deg;
+}
+
+.amo-details[open] > .amo-summary::before {
+  rotate: 0deg;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .amo-summary::before {
+    transition: rotate 0.15s ease;
+  }
+}
+
+.amo-details-body {
+  margin-top: 16px;
+}
+
+.amo-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.form-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.form-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+}
+
+.btn-inline-toggle {
+  background: transparent;
+  border: none;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-text-muted);
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.btn-inline-toggle:hover {
+  color: var(--color-text-main);
+  background: var(--color-border-subtle);
+}
+
+.amo-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-main);
+}
+
+.amo-checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  user-select: none;
+}
+
+.amo-hint {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.amo-hint a {
+  color: var(--color-text-main);
+  text-decoration: underline;
+}
+
+.amo-actions-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.amo-save-status {
+  font-size: 12px;
+  color: #166534;
+  font-weight: 500;
+}
+
+@supports not (accent-color: var(--brand-color)) {
+  input[type="checkbox"].visually-hidden {
+    position: absolute !important;
+    clip-path: inset(50%) !important;
+    overflow: hidden !important;
+    width: 1px !important;
+    height: 1px !important;
+    margin: -1px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .amo-checkbox-label {
+    position: relative;
+    padding-left: 20px;
+  }
+
+  input[type="checkbox"].visually-hidden + .amo-checkbox-label > span::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 14px;
+    height: 14px;
+    border: 1px solid #737373;
+    background: #FFFFFF;
+    border-radius: 3px;
+  }
+
+  input[type="checkbox"].visually-hidden:checked + .amo-checkbox-label > span::before {
+    background-color: var(--brand-color);
+    border-color: var(--brand-color);
+  }
 }
 
 /* Method 2 & 3 bodies */

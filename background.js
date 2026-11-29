@@ -8,53 +8,145 @@
 // In-memory cache for extension evaluations to avoid duplicate downloads
 const evaluationCache = new Map();
 const MAX_CACHE_SIZE = 20;
+const EVALUATION_TTL_MS = 15 * 60 * 1000; // 15 minutes
 
-// Binary buffer cache: prevents duplicate network fetches and disk buffer recreation
+// Binary buffer cache: prevents duplicate network fetches while enforcing a strict byte ceiling
 const bufferCache = new Map();
 const MAX_BUFFER_CACHE_SIZE = 5;
+const MAX_BUFFER_CACHE_BYTES = 50 * 1024 * 1024; // 50 MB total byte budget
 const BUFFER_TTL_MS = 5 * 60 * 1000; // 5 minutes
+let bufferCacheBytes = 0;
+
+function pruneExpiredBuffers(now = Date.now()) {
+  for (const [key, entry] of bufferCache.entries()) {
+    if (now - entry.timestamp >= BUFFER_TTL_MS) {
+      bufferCacheBytes -= entry.byteLength;
+      bufferCache.delete(key);
+    }
+  }
+  if (bufferCacheBytes < 0) bufferCacheBytes = 0;
+}
+
+// Reference-counted keepalive pinger so concurrent jobs share one timer and release cleanly
+let activeKeepAliveCount = 0;
+let keepAliveInterval = null;
 
 /**
- * Creates a periodic keepalive pinger to prevent Firefox MV3 event pages from terminating
- * during long-running network downloads or CPU-heavy zip extractions.
+ * Acquires a reference to the periodic keepalive pinger preventing Firefox MV3 event pages
+ * from terminating during long-running network downloads or zip extractions.
  */
 function createKeepAlive() {
-  const timer = setInterval(() => {
-    if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.getPlatformInfo) {
-      browser.runtime.getPlatformInfo().catch(() => {});
+  activeKeepAliveCount++;
+  if (!keepAliveInterval) {
+    keepAliveInterval = setInterval(() => {
+      if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.getPlatformInfo) {
+        browser.runtime.getPlatformInfo().catch(() => {});
+      }
+    }, 4000);
+  }
+  let stopped = false;
+  return () => {
+    if (stopped) return;
+    stopped = true;
+    activeKeepAliveCount = Math.max(0, activeKeepAliveCount - 1);
+    if (activeKeepAliveCount === 0 && keepAliveInterval) {
+      clearInterval(keepAliveInterval);
+      keepAliveInterval = null;
     }
-  }, 4000);
-  return () => clearInterval(timer);
+  };
+}
+
+// Track active download blob URLs so they are revoked only once Firefox finishes writing
+const pendingDownloadUrls = new Map();
+
+if (typeof browser !== 'undefined' && browser.downloads && browser.downloads.onChanged) {
+  browser.downloads.onChanged.addListener((delta) => {
+    if (!delta || !pendingDownloadUrls.has(delta.id)) return;
+    const state = delta.state && delta.state.current;
+    if (state === 'complete' || state === 'interrupted') {
+      const entry = pendingDownloadUrls.get(delta.id);
+      pendingDownloadUrls.delete(delta.id);
+      clearTimeout(entry.fallbackTimer);
+      entry.stopKeepAlive();
+      try { URL.revokeObjectURL(entry.url); } catch (_) {}
+    }
+  });
+}
+
+function registerDownloadCleanup(downloadId, downloadUrl) {
+  if (downloadId === null || downloadId === undefined) {
+    try { URL.revokeObjectURL(downloadUrl); } catch (_) {}
+    return;
+  }
+  const stopDlKeepAlive = createKeepAlive();
+  const fallbackTimer = setTimeout(() => {
+    if (pendingDownloadUrls.has(downloadId)) {
+      pendingDownloadUrls.delete(downloadId);
+      stopDlKeepAlive();
+      try { URL.revokeObjectURL(downloadUrl); } catch (_) {}
+    }
+  }, 10 * 60 * 1000);
+
+  pendingDownloadUrls.set(downloadId, {
+    url: downloadUrl,
+    fallbackTimer,
+    stopKeepAlive: stopDlKeepAlive
+  });
 }
 
 /**
  * Retrieves a cached CRX buffer or fetches it from Google's update servers.
  */
 async function getOrFetchCrxBuffer(extensionId, progressCallback) {
+  pruneExpiredBuffers();
   const cached = bufferCache.get(extensionId);
-  if (cached && (Date.now() - cached.timestamp < BUFFER_TTL_MS)) {
+  if (cached) {
     if (progressCallback) {
       progressCallback({ status: 'cached', percent: 60, message: 'Using cached package binary' });
     }
     return cached.buffer;
   }
+
   const buffer = await CrxParser.fetchCrxBuffer(extensionId, progressCallback);
-  if (bufferCache.size >= MAX_BUFFER_CACHE_SIZE) {
-    const oldestKey = bufferCache.keys().next().value;
-    bufferCache.delete(oldestKey);
+  const byteLength = buffer ? buffer.byteLength : 0;
+
+  if (byteLength > 0 && byteLength <= MAX_BUFFER_CACHE_BYTES) {
+    while (
+      bufferCache.size >= MAX_BUFFER_CACHE_SIZE ||
+      (bufferCache.size > 0 && bufferCacheBytes + byteLength > MAX_BUFFER_CACHE_BYTES)
+    ) {
+      const oldestKey = bufferCache.keys().next().value;
+      const oldest = bufferCache.get(oldestKey);
+      if (oldest) bufferCacheBytes -= oldest.byteLength;
+      bufferCache.delete(oldestKey);
+    }
+    bufferCache.set(extensionId, {
+      timestamp: Date.now(),
+      byteLength,
+      buffer
+    });
+    bufferCacheBytes += byteLength;
   }
-  bufferCache.set(extensionId, {
-    timestamp: Date.now(),
-    buffer
-  });
   return buffer;
+}
+
+function getCachedEvaluation(extensionId) {
+  const cached = evaluationCache.get(extensionId);
+  if (!cached) return null;
+  if (Date.now() - cached.timestamp >= EVALUATION_TTL_MS) {
+    evaluationCache.delete(extensionId);
+    return null;
+  }
+  return cached.data;
 }
 
 /**
  * Caches an evaluation result
  */
 function cacheResult(extensionId, data) {
-  if (evaluationCache.size >= MAX_CACHE_SIZE) {
+  if (evaluationCache.has(extensionId)) {
+    evaluationCache.delete(extensionId);
+  } else if (evaluationCache.size >= MAX_CACHE_SIZE) {
     const oldestKey = evaluationCache.keys().next().value;
     evaluationCache.delete(oldestKey);
   }
@@ -65,15 +157,203 @@ function cacheResult(extensionId, data) {
 }
 
 /**
+ * Summarizes applied manifest fixes and shims for conversion history display.
+ */
+function summarizeReportFixes(report, forced = false, signed = false) {
+  const tags = [];
+  if (signed) tags.push('AMO signed');
+  if (forced) tags.push('Forced build');
+  if (report && Array.isArray(report.warnings) && report.warnings.length > 0) {
+    tags.push(`${report.warnings.length} shim${report.warnings.length === 1 ? '' : 's'}`);
+  }
+  if (report && Array.isArray(report.fixesApplied) && report.fixesApplied.some(f => f.id === 'CONVERT_SERVICE_WORKER')) {
+    tags.push('MV3 worker');
+  }
+  return tags.length > 0 ? tags.join(', ') : 'Standard WebExtension';
+}
+
+/**
+ * Normalizes an extension title to its core brand prefix for Mozilla Add-ons matching.
+ */
+function normalizeBrandTitle(title) {
+  return String(title || '')
+    .split(/[:\-–—|(\[]/)[0]
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * Queries Mozilla Add-ons API v5 to detect whether an official Firefox build already exists.
+ */
+async function lookupOfficialAmoAddon(humanName) {
+  const brand = normalizeBrandTitle(humanName);
+  if (!brand || brand.length < 3 || brand === 'extension') return null;
+  try {
+    const fetchOpts = { headers: { 'Accept': 'application/json' } };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      fetchOpts.signal = AbortSignal.timeout(3000);
+    }
+    const url = `https://addons.mozilla.org/api/v5/addons/search/?q=${encodeURIComponent(brand)}&app=firefox&type=extension&page_size=4`;
+    const res = await fetch(url, fetchOpts);
+    if (!res.ok) return null;
+    const data = await res.json();
+    const results = Array.isArray(data && data.results) ? data.results : [];
+    for (const item of results) {
+      if (!item || (item.average_daily_users || 0) < 500) continue;
+      let amoName = '';
+      if (typeof item.name === 'string') {
+        amoName = item.name;
+      } else if (item.name && typeof item.name === 'object') {
+        amoName = item.name['en-US'] || item.name.en || Object.values(item.name)[0] || '';
+      }
+      if (normalizeBrandTitle(amoName) === brand) {
+        return {
+          name: amoName,
+          url: item.url || `https://addons.mozilla.org/firefox/addon/${item.slug}/`,
+          users: item.average_daily_users || 0
+        };
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+function toBase64Url(bytes) {
+  let binary = '';
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  for (let i = 0; i < u8.length; i++) {
+    binary += String.fromCharCode(u8[i]);
+  }
+  const b64 = typeof btoa === 'function' ? btoa(binary) : Buffer.from(u8).toString('base64');
+  return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+}
+
+/**
+ * Generates an HS256 JWT for authenticating requests to Mozilla AMO API v5 using Web Crypto.
+ */
+async function createAmoJwt(issuer, secret, nowSec = Math.floor(Date.now() / 1000)) {
+  const cryptoObj = globalThis.crypto;
+  if (!cryptoObj || !cryptoObj.subtle) {
+    throw new Error('Web Crypto API unavailable for AMO signing.');
+  }
+  const enc = new TextEncoder();
+  const header = toBase64Url(enc.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));
+  const jti = `${nowSec}-${Math.random().toString(36).slice(2, 12)}`;
+  const payload = toBase64Url(enc.encode(JSON.stringify({
+    iss: String(issuer).trim(),
+    jti,
+    iat: nowSec,
+    exp: nowSec + 180
+  })));
+  const signingInput = `${header}.${payload}`;
+  const key = await cryptoObj.subtle.importKey(
+    'raw',
+    enc.encode(String(secret).trim()),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign']
+  );
+  const sig = await cryptoObj.subtle.sign('HMAC', key, enc.encode(signingInput));
+  return `${signingInput}.${toBase64Url(sig)}`;
+}
+
+/**
+ * Uploads and signs an unlisted .xpi via Mozilla AMO API v5, returning the signed download URL.
+ */
+async function signXpiWithAmo(xpiBlob, filename, geckoId, version, creds, progressCallback) {
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const authHeader = async () => ({ Authorization: `JWT ${await createAmoJwt(creds.apiKey, creds.apiSecret)}` });
+
+  if (progressCallback) {
+    progressCallback({ status: 'signing', percent: 92, message: 'Uploading package to Mozilla AMO for unlisted signing' });
+  }
+
+  const form = new FormData();
+  form.append('upload', xpiBlob, filename);
+  form.append('channel', 'unlisted');
+
+  const upRes = await fetch('https://addons.mozilla.org/api/v5/addons/upload/', {
+    method: 'POST',
+    headers: await authHeader(),
+    body: form
+  });
+  if (!upRes.ok) {
+    throw new Error(`AMO upload rejected (HTTP ${upRes.status})`);
+  }
+  const upData = await upRes.json();
+  const uploadUuid = upData.uuid;
+  if (!uploadUuid) throw new Error('AMO upload response missing UUID');
+
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await sleep(2500);
+    const pollRes = await fetch(`https://addons.mozilla.org/api/v5/addons/upload/${encodeURIComponent(uploadUuid)}/`, {
+      headers: await authHeader()
+    });
+    if (!pollRes.ok) continue;
+    const pollData = await pollRes.json();
+    if (pollData.processed) {
+      if (!pollData.valid) {
+        const msg = pollData.validation?.messages?.[0]?.message || 'AMO validation failed';
+        throw new Error(`AMO validation error: ${msg}`);
+      }
+      break;
+    }
+  }
+
+  if (progressCallback) {
+    progressCallback({ status: 'signing', percent: 96, message: 'Awaiting signed Firefox package from Mozilla AMO' });
+  }
+
+  const verUrl = `https://addons.mozilla.org/api/v5/addons/addon/${encodeURIComponent(geckoId)}/versions/${encodeURIComponent(version)}/`;
+  let verRes = await fetch(verUrl, {
+    method: 'PUT',
+    headers: { ...(await authHeader()), 'Content-Type': 'application/json' },
+    body: JSON.stringify({ upload: uploadUuid })
+  });
+  if (verRes.status === 404) {
+    verRes = await fetch('https://addons.mozilla.org/api/v5/addons/addon/', {
+      method: 'POST',
+      headers: { ...(await authHeader()), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ version: { upload: uploadUuid } })
+    });
+  }
+  if (!verRes.ok) {
+    throw new Error(`AMO version creation failed (HTTP ${verRes.status})`);
+  }
+
+  for (let attempt = 0; attempt < 20; attempt++) {
+    await sleep(2500);
+    const checkRes = await fetch(verUrl, { headers: await authHeader() });
+    if (!checkRes.ok) continue;
+    const checkData = await checkRes.json();
+    if (checkData && checkData.file && checkData.file.url) {
+      return checkData.file.url;
+    }
+  }
+  throw new Error('Timed out waiting for Mozilla AMO signature');
+}
+
+globalThis.SilverfoxAmo = { createAmoJwt, signXpiWithAmo, lookupOfficialAmoAddon };
+
+function syncUpdateBadge(updates) {
+  if (typeof browser === 'undefined' || !browser.action || !browser.action.setBadgeText) return;
+  const count = Array.isArray(updates) ? updates.length : 0;
+  try {
+    browser.action.setBadgeText({ text: count > 0 ? String(count) : '' }).catch(() => {});
+    if (count > 0 && browser.action.setBadgeBackgroundColor) {
+      browser.action.setBadgeBackgroundColor({ color: '#DC2626' }).catch(() => {});
+    }
+  } catch (_) {}
+}
+
+/**
  * Handles checking compatibility of a Chrome extension.
  */
 async function handleCheckCompatibility(extensionId) {
-  if (evaluationCache.has(extensionId)) {
-    const cached = evaluationCache.get(extensionId);
-    // 15-minute cache
-    if (Date.now() - cached.timestamp < 15 * 60 * 1000) {
-      return { success: true, ...cached.data };
-    }
+  const cachedData = getCachedEvaluation(extensionId);
+  if (cachedData) {
+    return { success: true, ...cachedData };
   }
 
   const stopKeepAlive = createKeepAlive();
@@ -92,7 +372,13 @@ async function handleCheckCompatibility(extensionId) {
 
     const manifest = JSON.parse(await manifestFile.async('text'));
     const humanName = await Translator.resolveManifestString(manifest.name, zip, manifest) || manifest.name || 'Extension';
-    const scanResults = await CompatibilityEngine.scanZipForApis(zip);
+    const fastFatal = CompatibilityEngine.hasFatalManifestBlockers
+      ? CompatibilityEngine.hasFatalManifestBlockers(manifest)
+      : false;
+    const [scanResults, amoAddon] = await Promise.all([
+      CompatibilityEngine.scanZipForApis(zip, { skipJsScan: fastFatal }),
+      lookupOfficialAmoAddon(humanName)
+    ]);
     const report = CompatibilityEngine.evaluateCompatibility(manifest, scanResults, humanName);
 
     const result = {
@@ -100,7 +386,8 @@ async function handleCheckCompatibility(extensionId) {
       name: humanName,
       version: manifest.version || '1.0',
       compatible: report.compatible,
-      report
+      report,
+      amoAddon
     };
 
     cacheResult(extensionId, result);
@@ -123,6 +410,17 @@ async function handleCheckCompatibility(extensionId) {
 async function handleConvertAndDownload(extensionId, options = {}, progressCallback) {
   const stopKeepAlive = createKeepAlive();
   try {
+    const cachedEval = getCachedEvaluation(extensionId);
+    if (cachedEval && !cachedEval.compatible && !options.force) {
+      return {
+        success: false,
+        compatible: false,
+        report: cachedEval.report,
+        name: cachedEval.name,
+        error: 'Extension contains fatal incompatibilities with Firefox.'
+      };
+    }
+
     if (progressCallback) {
       progressCallback({
         status: 'starting',
@@ -152,7 +450,21 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       });
     }
 
-    const translation = await Translator.translateExtension(zip, extensionId, options);
+    const translation = await Translator.translateExtension(zip, extensionId, {
+      ...options,
+      cachedReport: cachedEval ? cachedEval.report : undefined,
+      resolvedName: cachedEval ? cachedEval.name : undefined
+    });
+
+    if (translation.report && !cachedEval) {
+      cacheResult(extensionId, {
+        extensionId,
+        name: translation.name,
+        version: translation.version || '1.0',
+        compatible: !!translation.compatible,
+        report: translation.report
+      });
+    }
 
     if (!translation.success) {
       return {
@@ -164,6 +476,13 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       };
     }
 
+    // Evict large raw CRX buffer once successfully converted to reclaim memory promptly
+    const bufEntry = bufferCache.get(extensionId);
+    if (bufEntry) {
+      bufferCacheBytes = Math.max(0, bufferCacheBytes - bufEntry.byteLength);
+      bufferCache.delete(extensionId);
+    }
+
     if (progressCallback) {
       progressCallback({
         status: 'packaging',
@@ -172,34 +491,57 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       });
     }
 
-    // Initiate browser download
+    // Read optional AMO signing & direct-install preferences
+    let prefs = {};
+    if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
+      try {
+        prefs = await browser.storage.local.get(['directInstallMode', 'amoAutoSign', 'amoApiKey', 'amoApiSecret']);
+      } catch (_) {}
+    }
+
     const blob = translation.output instanceof Blob
       ? translation.output
       : new Blob([translation.output], { type: 'application/x-xpinstall' });
 
-    const downloadUrl = URL.createObjectURL(blob);
-    let downloadId = null;
-
-    if (typeof browser !== 'undefined' && browser.downloads && browser.downloads.download) {
+    let signedInstallUrl = null;
+    if (prefs.amoAutoSign && prefs.amoApiKey && prefs.amoApiSecret) {
       try {
-        downloadId = await browser.downloads.download({
-          url: downloadUrl,
-          filename: translation.filename,
-          saveAs: false
-        });
-      } catch (dlErr) {
-        console.warn('[Silverfox] browser.downloads.download failed, falling back:', dlErr);
+        signedInstallUrl = await signXpiWithAmo(
+          blob,
+          translation.filename,
+          translation.id,
+          translation.version,
+          { apiKey: prefs.amoApiKey, apiSecret: prefs.amoApiSecret },
+          progressCallback
+        );
+      } catch (signErr) {
+        console.warn('[Silverfox] Optional AMO signing fell back to local unsigned .xpi:', signErr.message);
       }
     }
 
-    // Revoke object URL after 60 seconds to prevent memory leaks
-    setTimeout(() => {
-      try { URL.revokeObjectURL(downloadUrl); } catch (_) {}
-    }, 60000);
+    let downloadId = null;
+    if (signedInstallUrl && typeof browser !== 'undefined' && browser.tabs && browser.tabs.create) {
+      await browser.tabs.create({ url: signedInstallUrl, active: true });
+    } else {
+      const downloadUrl = URL.createObjectURL(blob);
+      if (typeof browser !== 'undefined' && browser.downloads && browser.downloads.download) {
+        try {
+          downloadId = await browser.downloads.download({
+            url: downloadUrl,
+            filename: translation.filename,
+            saveAs: false
+          });
+        } catch (dlErr) {
+          console.warn('[Silverfox] browser.downloads.download failed:', dlErr);
+        }
+      }
+      registerDownloadCleanup(downloadId, downloadUrl);
+    }
 
-    // Automatically open Firefox add-on loader screen where the user points to the file
+    // Open Firefox add-on loader tab unless skipped by preference or signed install
     let loaderTabOpened = false;
-    if (typeof browser !== 'undefined' && browser.tabs && browser.tabs.create) {
+    const skipLoader = Boolean(signedInstallUrl || options.skipLoaderTab || prefs.directInstallMode);
+    if (!skipLoader && typeof browser !== 'undefined' && browser.tabs && browser.tabs.create) {
       try {
         const loaderUrl = browser.runtime.getURL(
           `loader/loader.html?xpi=${encodeURIComponent(translation.filename)}&name=${encodeURIComponent(translation.name)}&id=${encodeURIComponent(extensionId)}`
@@ -214,6 +556,8 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       }
     }
 
+    const fixesSummary = summarizeReportFixes(translation.report, !!translation.forced, !!signedInstallUrl);
+
     // Save to history in storage
     await recordConversionHistory({
       extensionId,
@@ -221,19 +565,22 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       version: translation.version,
       filename: translation.filename,
       date: new Date().toISOString(),
-      status: 'converted'
+      status: signedInstallUrl ? 'signed' : 'converted',
+      fixesSummary
     });
 
     return {
       success: true,
-      compatible: true,
+      compatible: translation.compatible,
+      forced: !!translation.forced,
+      signed: !!signedInstallUrl,
       downloadId,
-      downloadUrl, // can be used by content script for fallback link
       filename: translation.filename,
       name: translation.name,
       version: translation.version,
       geckoId: translation.id,
       report: translation.report,
+      fixesSummary,
       loaderTabOpened
     };
   } catch (err) {
@@ -254,7 +601,11 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
 async function checkLatestVersion(extensionId) {
   try {
     const url = CrxParser.buildCrxDownloadUrl(extensionId);
-    const response = await fetch(url, { method: 'HEAD', redirect: 'manual' });
+    const fetchOpts = { method: 'HEAD', redirect: 'manual' };
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      fetchOpts.signal = AbortSignal.timeout(5000);
+    }
+    const response = await fetch(url, fetchOpts);
     const location = response.headers.get('location');
     if (!location) return null;
     const match = location.match(/_([0-9]+)_([0-9]+)_([0-9]+)(?:_([0-9]+))?\.crx/);
@@ -285,38 +636,73 @@ function isNewerVersion(remote, local) {
 }
 
 /**
- * Scans recent conversion history to check if newer versions are available on the Chrome Web Store.
+ * Scans recent conversion history in parallel to check if newer versions are available on the Chrome Web Store.
  */
 async function checkForHistoryUpdates() {
   if (typeof browser === 'undefined' || !browser.storage) return [];
   try {
     const data = await browser.storage.local.get('conversionHistory');
     const history = Array.isArray(data.conversionHistory) ? data.conversionHistory : [];
-    const updates = [];
     const seenIds = new Set();
+    const candidates = [];
 
-    for (const item of history.slice(0, 10)) {
+    for (const item of history) {
       if (!item.extensionId || !item.version) continue;
       if (!/^[a-p]{32}$/i.test(item.extensionId)) continue;
-      if (seenIds.has(item.extensionId)) continue;
-      seenIds.add(item.extensionId);
-
-      const latest = await checkLatestVersion(item.extensionId);
-      if (latest && isNewerVersion(latest, item.version)) {
-        updates.push({
-          extensionId: item.extensionId,
-          name: item.name,
-          currentVersion: item.version,
-          latestVersion: latest
-        });
-      }
+      const lowerId = item.extensionId.toLowerCase();
+      if (seenIds.has(lowerId)) continue;
+      seenIds.add(lowerId);
+      candidates.push({ ...item, extensionId: lowerId });
+      if (candidates.length >= 10) break;
     }
+
+    const settled = await Promise.allSettled(
+      candidates.map(async (item) => {
+        const latest = await checkLatestVersion(item.extensionId);
+        if (latest && isNewerVersion(latest, item.version)) {
+          return {
+            extensionId: item.extensionId,
+            name: item.name,
+            currentVersion: item.version,
+            latestVersion: latest
+          };
+        }
+        return null;
+      })
+    );
+
+    const updates = settled
+      .filter(r => r.status === 'fulfilled' && r.value)
+      .map(r => r.value);
+
     await browser.storage.local.set({ availableUpdates: updates });
+    syncUpdateBadge(updates);
     return updates;
   } catch (err) {
     console.error('[Silverfox] Error checking for history updates:', err);
     return [];
   }
+}
+
+/**
+ * Converts and downloads all outdated extensions listed in availableUpdates sequentially.
+ */
+async function handleUpdateAll() {
+  if (typeof browser === 'undefined' || !browser.storage) {
+    return { success: true, updatedCount: 0, failedCount: 0 };
+  }
+  const data = await browser.storage.local.get('availableUpdates');
+  const updates = Array.isArray(data.availableUpdates) ? data.availableUpdates : [];
+  let updatedCount = 0;
+  let failedCount = 0;
+
+  for (const u of updates) {
+    if (!u || !u.extensionId) continue;
+    const res = await handleConvertAndDownload(u.extensionId, { name: u.name, skipLoaderTab: true });
+    if (res && res.success) updatedCount++;
+    else failedCount++;
+  }
+  return { success: true, updatedCount, failedCount };
 }
 
 /**
@@ -344,6 +730,7 @@ async function recordConversionHistory(item) {
       conversionHistory: history,
       availableUpdates: updates
     });
+    syncUpdateBadge(updates);
   } catch (e) {
     console.error('[Silverfox] Error saving conversion history:', e);
   }
@@ -357,8 +744,6 @@ if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.onConne
   browser.runtime.onConnect.addListener((port) => {
     if (port.name !== 'silverfox-convert') return;
 
-    const stopKeepAlive = createKeepAlive();
-
     port.onMessage.addListener(async (msg) => {
       if (msg && msg.action === 'convertAndDownload') {
         try {
@@ -368,15 +753,19 @@ if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.onConne
             } catch (_) {}
           };
           const result = await handleConvertAndDownload(msg.extensionId, msg.options, onProgress);
-          port.postMessage({ type: 'result', ...result });
+          try {
+            port.postMessage({ type: 'result', ...result });
+          } catch (_) {}
         } catch (err) {
-          port.postMessage({ type: 'result', success: false, error: err.message });
+          try {
+            port.postMessage({ type: 'result', success: false, error: err.message });
+          } catch (_) {}
+        } finally {
+          try {
+            port.disconnect();
+          } catch (_) {}
         }
       }
-    });
-
-    port.onDisconnect.addListener(() => {
-      stopKeepAlive();
     });
   });
 }
@@ -399,6 +788,16 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
         .then(sendResponse)
         .catch(err => sendResponse({ success: false, error: err.message }));
       return true;
+
+    case 'recordHistory':
+      if (message.item && typeof message.item === 'object') {
+        recordConversionHistory(message.item)
+          .then(() => sendResponse({ success: true }))
+          .catch(err => sendResponse({ success: false, error: err.message }));
+        return true;
+      }
+      sendResponse({ success: false, error: 'Invalid history item' });
+      return false;
 
     case 'openDebugger':
     case 'openLoader': {
@@ -437,11 +836,32 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
         .catch(err => sendResponse({ success: false, error: err.message }));
       return true;
 
+    case 'updateAll':
+      handleUpdateAll()
+        .then(res => sendResponse(res))
+        .catch(err => sendResponse({ success: false, error: err.message }));
+      return true;
+
     default:
       sendResponse({ success: false, error: `Unknown action "${message.action}"` });
       return false;
   }
 });
+
+// ============================================================================
+// Periodic Update Check Alarm (Every 12 Hours)
+// ============================================================================
+
+if (typeof browser !== 'undefined' && browser.alarms) {
+  try {
+    browser.alarms.create('silverfox-update-check', { periodInMinutes: 720 });
+    browser.alarms.onAlarm.addListener((alarm) => {
+      if (alarm && alarm.name === 'silverfox-update-check') {
+        checkForHistoryUpdates().catch(() => {});
+      }
+    });
+  } catch (_) {}
+}
 
 // ============================================================================
 // Section 7: Context Menu Integration
