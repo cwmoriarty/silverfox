@@ -390,13 +390,16 @@
 
     for (const res of resources) {
       if (!res.path) continue;
-      const file = zip.file(res.path);
+      const cleanPath = cleanManifestRelPath(res.path);
+      const file = zip.file(cleanPath) || zip.file(res.path);
       if (!file) continue;
+      res.path = file.name;
 
       try {
         const raw = JSON.parse(await file.async('text'));
         if (!Array.isArray(raw)) continue;
 
+        let modified = false;
         const sanitized = [];
         const usedIds = new Set();
         for (const rule of raw) {
@@ -408,56 +411,92 @@
         let idCounter = 1;
 
         for (const rule of raw) {
-          if (!rule || typeof rule !== 'object') continue;
+          if (!rule || typeof rule !== 'object') {
+            modified = true;
+            continue;
+          }
           const r = { ...rule };
 
           // 1. Validate action first before reserving an ID
           if (!r.action || !VALID_ACTION_TYPES.has(r.action.type)) {
+            modified = true;
             continue;
           }
 
-          // 2. Ensure unique positive integer ID across the ruleset
+          // 2. Validate condition before reserving an ID
+          if (r.condition && typeof r.condition === 'object') {
+            const cond = { ...r.condition };
+
+            // Sanitize RE2 regexFilter (e.g. inline (?i)) and drop unparseable regex rules
+            if (typeof cond.regexFilter === 'string') {
+              let rf = cond.regexFilter;
+              if (rf.includes('(?i)')) {
+                rf = rf.replace(/\(\?i\)/g, '');
+                cond.isUrlFilterCaseSensitive = false;
+                modified = true;
+              }
+              if (!rf) {
+                modified = true;
+                continue;
+              }
+              try {
+                new RegExp(rf);
+                cond.regexFilter = rf;
+              } catch (_) {
+                modified = true;
+                continue;
+              }
+            }
+
+            if (r.action.type === 'redirect' && r.action.redirect?.regexSubstitution && !cond.regexFilter) {
+              modified = true;
+              continue;
+            }
+
+            // Sanitize resourceTypes
+            if (Array.isArray(cond.resourceTypes)) {
+              const prevLen = cond.resourceTypes.length;
+              cond.resourceTypes = cond.resourceTypes.filter(rt => VALID_RESOURCE_TYPES.has(rt));
+              if (cond.resourceTypes.length !== prevLen) modified = true;
+              if (cond.resourceTypes.length === 0) delete cond.resourceTypes;
+            }
+            if (Array.isArray(cond.excludedResourceTypes)) {
+              const prevLen = cond.excludedResourceTypes.length;
+              cond.excludedResourceTypes = cond.excludedResourceTypes.filter(rt => VALID_RESOURCE_TYPES.has(rt));
+              if (cond.excludedResourceTypes.length !== prevLen) modified = true;
+              if (cond.excludedResourceTypes.length === 0) delete cond.excludedResourceTypes;
+            }
+
+            r.condition = cond;
+          } else if (r.action.type === 'redirect' && r.action.redirect?.regexSubstitution) {
+            modified = true;
+            continue;
+          }
+
+          // 3. Ensure unique positive integer ID across the ruleset
           if (typeof r.id !== 'number' || r.id < 1 || !Number.isInteger(r.id) || assignedIds.has(r.id)) {
             while (usedIds.has(idCounter) || assignedIds.has(idCounter)) {
               idCounter++;
             }
             r.id = idCounter++;
+            modified = true;
           }
           assignedIds.add(r.id);
 
-          // 3. Validate condition
-          if (r.condition && typeof r.condition === 'object') {
-            const cond = { ...r.condition };
-
-            // Sanitize regex filter if present
-            if (cond.regexFilter) {
-              try {
-                new RegExp(cond.regexFilter);
-              } catch (_) {
-                delete cond.regexFilter;
-                cond.urlFilter = '*';
-              }
-            }
-
-            // Sanitize resourceTypes
-            if (Array.isArray(cond.resourceTypes)) {
-              cond.resourceTypes = cond.resourceTypes.filter(rt => VALID_RESOURCE_TYPES.has(rt));
-              if (cond.resourceTypes.length === 0) delete cond.resourceTypes;
-            }
-            if (Array.isArray(cond.excludedResourceTypes)) {
-              cond.excludedResourceTypes = cond.excludedResourceTypes.filter(rt => VALID_RESOURCE_TYPES.has(rt));
-              if (cond.excludedResourceTypes.length === 0) delete cond.excludedResourceTypes;
-            }
-
-            r.condition = cond;
-          }
-
           sanitized.push(r);
           // Firefox Gecko limit: 30,000 rules per ruleset
-          if (sanitized.length >= 30000) break;
+          if (sanitized.length >= 30000) {
+            if (raw.length > 30000) modified = true;
+            break;
+          }
         }
 
-        zip.file(res.path, JSON.stringify(sanitized, null, 2));
+        if (modified) {
+          zip.file(file.name, JSON.stringify(sanitized), {
+            compression: 'DEFLATE',
+            compressionOptions: { level: 6 }
+          });
+        }
       } catch (err) {
         console.warn(`[Silverfox] Could not sanitize DNR ruleset "${res.path}":`, err.message);
       }
@@ -709,6 +748,15 @@
       if (translated.permissions.includes('declarativeNetRequestWithHostAccess') && !translated.permissions.includes('declarativeNetRequest')) {
         translated.permissions.push('declarativeNetRequest');
       }
+    }
+
+    // Pair webRequestAuthProvider with webRequestBlocking so Firefox onAuthRequired blocking responses succeed
+    if (
+      Array.isArray(translated.permissions) &&
+      translated.permissions.includes('webRequestAuthProvider') &&
+      !translated.permissions.includes('webRequestBlocking')
+    ) {
+      translated.permissions.push('webRequestBlocking');
     }
 
     if (Array.isArray(translated.host_permissions)) {

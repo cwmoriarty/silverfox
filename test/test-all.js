@@ -215,17 +215,19 @@ async function runTests() {
   const mockRules = [
     { id: -1, priority: 1, action: { type: 'block' }, condition: { urlFilter: '||tracker.com' } },
     { id: 2, priority: 1, action: { type: 'invalid_action' }, condition: { urlFilter: '||bad.com' } },
-    { id: 3, priority: 1, action: { type: 'allow' }, condition: { regexFilter: '[invalid-regex(' } }
+    { id: 3, priority: 1, action: { type: 'block' }, condition: { regexFilter: '(?i)^https://ads\\.example\\.com/' } },
+    { id: 4, priority: 1, action: { type: 'block' }, condition: { regexFilter: '[invalid-regex(' } }
   ];
   dnrZip.file('rules.json', JSON.stringify(mockRules));
 
   const dnrTranslation = await Translator.translateExtension(dnrZip, testId);
   assert.strictEqual(dnrTranslation.success, true, 'DNR translation should succeed');
   const sanitizedRules = JSON.parse(await dnrZip.file('rules.json').async('text'));
-  assert.strictEqual(sanitizedRules.length, 2, 'Invalid action rule should be stripped');
+  assert.strictEqual(sanitizedRules.length, 2, 'Invalid action and unparseable regex rules must be dropped');
   assert(sanitizedRules[0].id >= 1, 'Negative rule ID must be corrected to positive integer');
-  assert(!sanitizedRules[1].condition.regexFilter, 'Invalid regex must be stripped/fallback to urlFilter');
-  console.log('  [PASS] Sanitized DNR rules: positive IDs, stripped invalid actions, handled broken regex');
+  assert.strictEqual(sanitizedRules[1].condition.regexFilter, '^https://ads\\.example\\.com/', 'RE2 (?i) flag must be stripped cleanly');
+  assert.strictEqual(sanitizedRules[1].condition.isUrlFilterCaseSensitive, false, 'RE2 (?i) must set isUrlFilterCaseSensitive: false');
+  console.log('  [PASS] Sanitized DNR rules: normalized path, translated RE2 (?i), dropped broken regex without "*" wildcard');
   passed++;
 
   // 12. Test Chrome Identity API Shim
