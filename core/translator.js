@@ -609,6 +609,20 @@
       translated.name = translated.name.slice(0, 45).trim();
     }
 
+    // A3. Translate Chrome side_panel -> Firefox sidebar_action
+    if (translated.side_panel && typeof translated.side_panel === 'object') {
+      if (translated.side_panel.default_path && !translated.sidebar_action) {
+        translated.sidebar_action = {
+          default_panel: cleanManifestRelPath(translated.side_panel.default_path),
+          default_title: (humanName || 'Sidebar').slice(0, 45)
+        };
+        if (translated.icons && typeof translated.icons === 'object') {
+          translated.sidebar_action.default_icon = translated.icons;
+        }
+      }
+      delete translated.side_panel;
+    }
+
     // A4. Convert legacy Chrome options_page -> Firefox options_ui & normalize asset paths
     if (translated.options_page && !translated.options_ui) {
       translated.options_ui = { page: cleanManifestRelPath(translated.options_page) };
@@ -750,6 +764,13 @@
       }
     }
 
+    if (hadOffscreenPerm) {
+      translated.permissions = translated.permissions || [];
+      if (!translated.permissions.includes('clipboardWrite')) {
+        translated.permissions.push('clipboardWrite');
+      }
+    }
+
     // Pair webRequestAuthProvider with webRequestBlocking so Firefox onAuthRequired blocking responses succeed
     if (
       Array.isArray(translated.permissions) &&
@@ -757,6 +778,14 @@
       !translated.permissions.includes('webRequestBlocking')
     ) {
       translated.permissions.push('webRequestBlocking');
+    }
+
+    // Apply per-extension recipe overrides when registered
+    const ExtensionRecipes = global.ExtensionRecipes || (typeof require !== 'undefined' ? (() => {
+      try { return require('./extension-recipes'); } catch (_) { return null; }
+    })() : null);
+    if (ExtensionRecipes && typeof ExtensionRecipes.applyManifestRecipe === 'function') {
+      ExtensionRecipes.applyManifestRecipe(translated, extensionId);
     }
 
     if (Array.isArray(translated.host_permissions)) {
@@ -983,7 +1012,12 @@
     }
 
     // 6. Inject runtime shim and write transformed manifest into ZIP
-    const shimContent = buildShimSource({ swBaseDir, preloadedScripts });
+    const shimContent = buildShimSource({
+      oauth2: rawOauth2,
+      swBaseDir,
+      preloadedScripts,
+      chromeExtId: /^[a-p]{32}$/i.test(extensionId || '') ? extensionId.toLowerCase() : ''
+    });
     zip.file('silverfox-shim.js', shimContent, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
     zip.file('manifest.json', JSON.stringify(translated, null, 2), { compression: 'DEFLATE', compressionOptions: { level: 6 } });
 

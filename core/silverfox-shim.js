@@ -12,15 +12,19 @@
  */
 (function (g) {
   'use strict';
-  if (typeof g.browser !== 'undefined' && typeof g.chrome === 'undefined') {
-    g.chrome = g.browser;
+  if (typeof g.chrome === 'undefined') {
+    try {
+      g.chrome = typeof g.browser !== 'undefined' ? g.browser : {};
+    } catch (_) {}
   }
   const c = g.chrome || {};
   function def(ns, props) {
-    if (!c[ns]) c[ns] = {};
-    for (const [k, v] of Object.entries(props)) {
-      if (typeof c[ns][k] === 'undefined') c[ns][k] = v;
-    }
+    try {
+      if (!c[ns]) c[ns] = {};
+      for (const [k, v] of Object.entries(props)) {
+        if (typeof c[ns][k] === 'undefined') c[ns][k] = v;
+      }
+    } catch (_) {}
   }
   const noop = () => {};
   const noopEvent = { addListener: noop, removeListener: noop, hasListener: () => false };
@@ -70,6 +74,18 @@
     getCapturedTabs: (cb) => { if (typeof cb === 'function') { setTimeout(() => cb([]), 0); return undefined; } return Promise.resolve([]); },
     getMediaStreamId: makeUnsupported('chrome.tabCapture is not supported in Firefox'),
     onStatusChanged: noopEvent
+  });
+
+  def('desktopCapture', {
+    chooseDesktopMedia: (sources, tab, cb) => {
+      const fn = typeof tab === 'function' ? tab : cb;
+      const wantsAudio = Array.isArray(sources) && sources.includes('audio');
+      if (typeof fn === 'function') {
+        setTimeout(() => fn('silverfox-display-media', { canRequestAudioTrack: wantsAudio }), 0);
+      }
+      return 1;
+    },
+    cancelChooseDesktopMedia: noop
   });
 
   // ServiceWorkerGlobalScope lifecycle & globals bridge for Firefox MV3 background event pages
@@ -174,6 +190,231 @@
     deleteID: (cb) => cb && setTimeout(cb, 0)
   });
 
+  def('power', {
+    requestKeepAwake: noop,
+    releaseKeepAwake: noop,
+    reportActivity: (cb) => cb && setTimeout(cb, 0)
+  });
+
+  def('pageCapture', {
+    saveAsMHTML: (d, cb) => {
+      if (typeof cb === 'function') { setTimeout(() => cb(null), 0); return undefined; }
+      return Promise.resolve(null);
+    }
+  });
+
+  def('readingList', {
+    query: (info, cb) => { if (typeof cb === 'function') { setTimeout(() => cb([]), 0); return undefined; } return Promise.resolve([]); },
+    addEntry: (entry, cb) => { if (typeof cb === 'function') { setTimeout(cb, 0); return undefined; } return Promise.resolve(); },
+    removeEntry: (info, cb) => { if (typeof cb === 'function') { setTimeout(cb, 0); return undefined; } return Promise.resolve(); },
+    updateEntry: (info, cb) => { if (typeof cb === 'function') { setTimeout(cb, 0); return undefined; } return Promise.resolve(); },
+    onEntryAdded: noopEvent, onEntryRemoved: noopEvent, onEntryUpdated: noopEvent
+  });
+
+  // Chrome contentSettings stub
+  try {
+    if (!c.contentSettings) {
+      const makeSetting = (defVal = 'allow') => ({
+        get: (d, cb) => { const r = { setting: defVal }; if (typeof cb === 'function') { setTimeout(() => cb(r), 0); return undefined; } return Promise.resolve(r); },
+        set: (d, cb) => { if (typeof cb === 'function') { setTimeout(cb, 0); return undefined; } return Promise.resolve(); },
+        clear: (d, cb) => { if (typeof cb === 'function') { setTimeout(cb, 0); return undefined; } return Promise.resolve(); },
+        getResourceIdentifiers: (cb) => { if (typeof cb === 'function') { setTimeout(() => cb([]), 0); return undefined; } return Promise.resolve([]); },
+        onChange: noopEvent
+      });
+      c.contentSettings = {
+        cookies: makeSetting(), images: makeSetting(), javascript: makeSetting(),
+        location: makeSetting('ask'), plugins: makeSetting('block'), popups: makeSetting('block'),
+        notifications: makeSetting('ask'), fullscreen: makeSetting(), mouselock: makeSetting(),
+        microphone: makeSetting('ask'), camera: makeSetting('ask'),
+        unsandboxedPlugins: makeSetting('block'), automaticDownloads: makeSetting('ask')
+      };
+    }
+  } catch (_) {}
+
+  // Chrome Offscreen Documents Bridge -> Hidden <iframe> inside Firefox MV3 background DOM
+  def('offscreen', {
+    Reason: {
+      TESTING: 'TESTING', AUDIO_PLAYBACK: 'AUDIO_PLAYBACK', IFRAME_SCRIPTING: 'IFRAME_SCRIPTING',
+      DOM_SCRAPING: 'DOM_SCRAPING', BLOBS: 'BLOBS', DOM_PARSER: 'DOM_PARSER',
+      USER_MEDIA: 'USER_MEDIA', DISPLAY_MEDIA: 'DISPLAY_MEDIA', WEB_RTC: 'WEB_RTC',
+      CLIPBOARD: 'CLIPBOARD', LOCAL_STORAGE: 'LOCAL_STORAGE', WORKERS: 'WORKERS',
+      BATTERY_STATUS: 'BATTERY_STATUS', MATCH_MEDIA: 'MATCH_MEDIA', GEOLOCATION: 'GEOLOCATION'
+    },
+    createDocument: (params, cb) => {
+      const p = Promise.resolve().then(() => {
+        if (typeof document === 'undefined') return;
+        let frame = document.getElementById('__silverfox_offscreen__');
+        if (!frame) {
+          frame = document.createElement('iframe');
+          frame.id = '__silverfox_offscreen__';
+          frame.style.display = 'none';
+          (document.body || document.documentElement).appendChild(frame);
+        }
+        const rawUrl = String((params && params.url) || '').replace(/(?:^[.]?[/])+/, '');
+        frame.src = (typeof g.browser !== 'undefined' && g.browser.runtime && g.browser.runtime.getURL && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl))
+          ? g.browser.runtime.getURL(rawUrl)
+          : rawUrl;
+      });
+      if (typeof cb === 'function') { p.then(() => cb(), () => cb()); return undefined; }
+      return p;
+    },
+    closeDocument: (cb) => {
+      if (typeof document !== 'undefined') {
+        const frame = document.getElementById('__silverfox_offscreen__');
+        if (frame) frame.remove();
+      }
+      if (typeof cb === 'function') { setTimeout(cb, 0); return undefined; }
+      return Promise.resolve();
+    },
+    hasDocument: (cb) => {
+      const exists = typeof document !== 'undefined' && !!document.getElementById('__silverfox_offscreen__');
+      if (typeof cb === 'function') { setTimeout(() => cb(exists), 0); return undefined; }
+      return Promise.resolve(exists);
+    }
+  });
+
+  // Chrome Side Panel Bridge -> Firefox native browser.sidebarAction
+  def('sidePanel', {
+    setOptions: (opts, cb) => {
+      const p = Promise.resolve().then(() => {
+        if (typeof g.browser !== 'undefined' && g.browser.sidebarAction && g.browser.sidebarAction.setPanel && opts && opts.path) {
+          const clean = String(opts.path).replace(/(?:^[.]?[/])+/, '');
+          const panel = g.browser.runtime && g.browser.runtime.getURL ? g.browser.runtime.getURL(clean) : clean;
+          const details = { panel };
+          if (typeof opts.tabId === 'number') details.tabId = opts.tabId;
+          return g.browser.sidebarAction.setPanel(details);
+        }
+      }).catch(() => {});
+      if (typeof cb === 'function') { p.then(() => cb()); return undefined; }
+      return p;
+    },
+    getOptions: (opts, cb) => {
+      const res = { enabled: true, path: '' };
+      if (typeof cb === 'function') { setTimeout(() => cb(res), 0); return undefined; }
+      return Promise.resolve(res);
+    },
+    setPanelBehavior: (behavior, cb) => {
+      try {
+        if (behavior && behavior.openPanelOnActionClick && typeof g.browser !== 'undefined' && g.browser.action && g.browser.action.onClicked && g.browser.sidebarAction && g.browser.sidebarAction.open) {
+          if (!g.__silverfoxSidePanelActionBound__) {
+            g.__silverfoxSidePanelActionBound__ = true;
+            g.browser.action.onClicked.addListener(() => {
+              try { g.browser.sidebarAction.open(); } catch (_) {}
+            });
+          }
+        }
+      } catch (_) {}
+      if (typeof cb === 'function') { setTimeout(cb, 0); return undefined; }
+      return Promise.resolve();
+    },
+    getPanelBehavior: (cb) => {
+      const res = { openPanelOnActionClick: !!g.__silverfoxSidePanelActionBound__ };
+      if (typeof cb === 'function') { setTimeout(() => cb(res), 0); return undefined; }
+      return Promise.resolve(res);
+    },
+    open: (opts, cb) => {
+      const p = Promise.resolve().then(() => {
+        if (typeof g.browser !== 'undefined' && g.browser.sidebarAction && g.browser.sidebarAction.open) {
+          return g.browser.sidebarAction.open();
+        }
+      }).catch(() => {});
+      if (typeof cb === 'function') { p.then(() => cb()); return undefined; }
+      return p;
+    }
+  });
+
+  // Chrome TTS Bridge -> Standard Web Speech API (speechSynthesis)
+  def('tts', {
+    speak: (utterance, opts, cb) => {
+      const fn = typeof opts === 'function' ? opts : cb;
+      try {
+        if (typeof speechSynthesis !== 'undefined' && typeof SpeechSynthesisUtterance !== 'undefined') {
+          const u = new SpeechSynthesisUtterance(utterance || '');
+          if (opts && typeof opts === 'object') {
+            if (opts.lang) u.lang = opts.lang;
+            if (typeof opts.rate === 'number') u.rate = opts.rate;
+            if (typeof opts.pitch === 'number') u.pitch = opts.pitch;
+            if (typeof opts.volume === 'number') u.volume = opts.volume;
+          }
+          speechSynthesis.speak(u);
+        }
+      } catch (_) {}
+      if (typeof fn === 'function') { setTimeout(fn, 0); return undefined; }
+      return Promise.resolve();
+    },
+    stop: () => { try { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); } catch (_) {} },
+    pause: () => { try { if (typeof speechSynthesis !== 'undefined') speechSynthesis.pause(); } catch (_) {} },
+    resume: () => { try { if (typeof speechSynthesis !== 'undefined') speechSynthesis.resume(); } catch (_) {} },
+    isSpeaking: (cb) => {
+      const v = !!(typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking);
+      if (typeof cb === 'function') { setTimeout(() => cb(v), 0); return undefined; }
+      return Promise.resolve(v);
+    },
+    getVoices: (cb) => {
+      const voices = (typeof speechSynthesis !== 'undefined' && speechSynthesis.getVoices ? speechSynthesis.getVoices() : [])
+        .map(v => ({ voiceName: v.name, lang: v.lang, remote: !v.localService }));
+      if (typeof cb === 'function') { setTimeout(() => cb(voices), 0); return undefined; }
+      return Promise.resolve(voices);
+    },
+    onVoicesChanged: noopEvent
+  });
+
+  // chrome.runtime.getContexts & chrome.storage.session fallbacks
+  try {
+    if (c.runtime && typeof c.runtime.getContexts !== 'function') {
+      c.runtime.getContexts = function (filter, cb) {
+        const contexts = [];
+        const frame = typeof document !== 'undefined' ? document.getElementById('__silverfox_offscreen__') : null;
+        const types = (filter && Array.isArray(filter.contextTypes)) ? filter.contextTypes : null;
+        if (frame && (!types || types.includes('OFFSCREEN_DOCUMENT'))) {
+          contexts.push({
+            contextType: 'OFFSCREEN_DOCUMENT',
+            contextId: 'silverfox-offscreen-0',
+            documentUrl: frame.src || '',
+            documentOrigin: typeof location !== 'undefined' ? location.origin : '',
+            incognito: false,
+            tabId: -1,
+            windowId: -1,
+            frameId: -1
+          });
+        }
+        if (typeof cb === 'function') { setTimeout(() => cb(contexts), 0); return undefined; }
+        return Promise.resolve(contexts);
+      };
+    }
+    if (c.storage && !c.storage.session) {
+      const mem = new Map();
+      c.storage.session = {
+        get: (keys, cb) => {
+          const out = {};
+          if (!keys) { for (const [k, v] of mem.entries()) out[k] = v; }
+          else if (typeof keys === 'string') { if (mem.has(keys)) out[keys] = mem.get(keys); }
+          else if (Array.isArray(keys)) { for (const k of keys) if (mem.has(k)) out[k] = mem.get(k); }
+          else if (typeof keys === 'object') { for (const [k, defVal] of Object.entries(keys)) out[k] = mem.has(k) ? mem.get(k) : defVal; }
+          if (typeof cb === 'function') { setTimeout(() => cb(out), 0); return undefined; }
+          return Promise.resolve(out);
+        },
+        set: (items, cb) => {
+          if (items && typeof items === 'object') { for (const [k, v] of Object.entries(items)) mem.set(k, v); }
+          if (typeof cb === 'function') { setTimeout(cb, 0); return undefined; }
+          return Promise.resolve();
+        },
+        remove: (keys, cb) => {
+          const arr = Array.isArray(keys) ? keys : [keys];
+          for (const k of arr) mem.delete(k);
+          if (typeof cb === 'function') { setTimeout(cb, 0); return undefined; }
+          return Promise.resolve();
+        },
+        clear: (cb) => {
+          mem.clear();
+          if (typeof cb === 'function') { setTimeout(cb, 0); return undefined; }
+          return Promise.resolve();
+        },
+        onChanged: noopEvent
+      };
+    }
+  } catch (_) {}
+
   def('declarativeContent', {
     onPageChanged: {
       addRules: (r, cb) => cb && setTimeout(() => cb(r), 0),
@@ -185,97 +426,256 @@
     ShowAction: noop
   });
 
-  if (!c.system) c.system = {};
-  if (!c.system.cpu) {
-    c.system.cpu = {
-      getInfo: (cb) => {
-        const i = { numOfProcessors: navigator.hardwareConcurrency || 4, archName: 'x86_64', modelName: 'Virtual CPU' };
-        cb && setTimeout(() => cb(i), 0);
-        return Promise.resolve(i);
-      }
-    };
-  }
-  if (!c.system.memory) {
-    c.system.memory = {
-      getInfo: (cb) => {
-        const i = { capacity: 16 * 1073741824, availableCapacity: 8 * 1073741824 };
-        cb && setTimeout(() => cb(i), 0);
-        return Promise.resolve(i);
-      }
-    };
-  }
-  if (!c.system.storage) {
-    c.system.storage = {
-      getInfo: (cb) => { cb && setTimeout(() => cb([]), 0); return Promise.resolve([]); },
-      ejectDevice: (id, cb) => cb && setTimeout(() => cb('success'), 0),
-      onAttached: noopEvent,
-      onDetached: noopEvent
-    };
-  }
-
-  // Chrome Identity API Bridge (routes through browser.identity.launchWebAuthFlow)
-  if (!c.identity) c.identity = {};
-  if (!c.identity.getAuthToken) {
-    c.identity.getAuthToken = function (details, callback) {
-      const opts = typeof details === 'object' ? details : {};
-      const interactive = !!opts.interactive;
-      const getP = () => {
-        try {
-          const m = (typeof g.browser !== 'undefined' && g.browser.runtime && g.browser.runtime.getManifest)
-            ? g.browser.runtime.getManifest() : {};
-          const oauth = m.oauth2 || {};
-          const clientId = oauth.client_id;
-          const scopes = Array.isArray(oauth.scopes) ? oauth.scopes.join(' ') : (oauth.scopes || '');
-          if (!clientId) {
-            return Promise.reject(new Error('OAuth2 client_id not defined in extension manifest.'));
-          }
-          const redirectUri = (typeof g.browser !== 'undefined' && g.browser.identity && g.browser.identity.getRedirectURL)
-            ? g.browser.identity.getRedirectURL()
-            : 'https://' + (m.browser_specific_settings?.gecko?.id || 'silverfox') + '.extensions.allizom.org/';
-          const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' +
-            'client_id=' + encodeURIComponent(clientId) +
-            '&response_type=token' +
-            '&redirect_uri=' + encodeURIComponent(redirectUri) +
-            '&scope=' + encodeURIComponent(scopes);
-
-          if (typeof g.browser !== 'undefined' && g.browser.identity && g.browser.identity.launchWebAuthFlow) {
-            return g.browser.identity.launchWebAuthFlow({ url: authUrl, interactive }).then((redir) => {
-              const u = new URL(redir);
-              const params = new URLSearchParams(u.hash.startsWith('#') ? u.hash.slice(1) : u.search);
-              const tok = params.get('access_token');
-              if (tok) return tok;
-              throw new Error('No access_token found in auth response.');
-            });
-          }
-          return Promise.reject(new Error('browser.identity.launchWebAuthFlow unavailable.'));
-        } catch (e) {
-          return Promise.reject(e);
+  try {
+    if (!c.system) c.system = {};
+    if (!c.system.cpu) {
+      c.system.cpu = {
+        getInfo: (cb) => {
+          const i = { numOfProcessors: navigator.hardwareConcurrency || 4, archName: 'x86_64', modelName: 'Virtual CPU' };
+          cb && setTimeout(() => cb(i), 0);
+          return Promise.resolve(i);
         }
       };
+    }
+    if (!c.system.memory) {
+      c.system.memory = {
+        getInfo: (cb) => {
+          const i = { capacity: 16 * 1073741824, availableCapacity: 8 * 1073741824 };
+          cb && setTimeout(() => cb(i), 0);
+          return Promise.resolve(i);
+        }
+      };
+    }
+    if (!c.system.storage) {
+      c.system.storage = {
+        getInfo: (cb) => { cb && setTimeout(() => cb([]), 0); return Promise.resolve([]); },
+        ejectDevice: (id, cb) => cb && setTimeout(() => cb('success'), 0),
+        onAttached: noopEvent,
+        onDetached: noopEvent
+      };
+    }
+    if (!c.system.display) {
+      c.system.display = {
+        getInfo: (flags, cb) => {
+          const fn = typeof flags === 'function' ? flags : cb;
+          const w = (typeof screen !== 'undefined' && screen.width) || 1920;
+          const h = (typeof screen !== 'undefined' && screen.height) || 1080;
+          const d = [{
+            id: '0', name: 'Primary Display', isPrimary: true, isInternal: true, isEnabled: true,
+            dpiX: 96, dpiY: 96,
+            bounds: { left: 0, top: 0, width: w, height: h },
+            workArea: { left: 0, top: 0, width: w, height: h }
+          }];
+          if (typeof fn === 'function') setTimeout(() => fn(d), 0);
+          return Promise.resolve(d);
+        },
+        onDisplayChanged: noopEvent
+      };
+    }
+  } catch (_) {}
 
-      const p = getP();
-      if (typeof callback === 'function') {
-        p.then(t => callback(t)).catch(() => callback(undefined));
-      }
-      return p;
-    };
-  }
-
-  if (!c.identity.removeCachedAuthToken) {
-    c.identity.removeCachedAuthToken = function (details, callback) {
-      if (typeof callback === 'function') callback();
-      return Promise.resolve();
-    };
-  }
-  if (!c.identity.getProfileUserInfo) {
-    c.identity.getProfileUserInfo = function (callback) {
-      const u = { email: '', id: '' };
-      if (typeof callback === 'function') callback(u);
-      return Promise.resolve(u);
-    };
-  }
-
+  // Chrome Identity API Bridge (routes through browser.identity.launchWebAuthFlow)
   try {
+    if (!c.identity) c.identity = {};
+    if (!c.identity.getAuthToken) {
+      c.identity.getAuthToken = function (details, callback) {
+        const cb = typeof details === 'function' ? details : callback;
+        const opts = (details && typeof details === 'object') ? details : {};
+        const interactive = !!opts.interactive;
+        const getP = () => {
+          try {
+            const m = (typeof g.browser !== 'undefined' && g.browser.runtime && g.browser.runtime.getManifest)
+              ? g.browser.runtime.getManifest() : {};
+            const oauth = g.__SILVERFOX_OAUTH2__ || m.oauth2 || {};
+            const clientId = oauth.client_id;
+            const scopeList = opts.scopes || oauth.scopes;
+            const scopes = Array.isArray(scopeList) ? scopeList.join(' ') : (scopeList || '');
+            if (!clientId) {
+              return Promise.reject(new Error('OAuth2 client_id not defined in extension manifest.'));
+            }
+            const redirectUri = (typeof g.browser !== 'undefined' && g.browser.identity && g.browser.identity.getRedirectURL)
+              ? g.browser.identity.getRedirectURL()
+              : 'https://' + (m.browser_specific_settings?.gecko?.id || 'silverfox') + '.extensions.allizom.org/';
+            const authUrl = 'https://accounts.google.com/o/oauth2/v2/auth?' +
+              'client_id=' + encodeURIComponent(clientId) +
+              '&response_type=token' +
+              '&redirect_uri=' + encodeURIComponent(redirectUri) +
+              '&scope=' + encodeURIComponent(scopes);
+
+            if (typeof g.browser !== 'undefined' && g.browser.identity && g.browser.identity.launchWebAuthFlow) {
+              return g.browser.identity.launchWebAuthFlow({ url: authUrl, interactive }).then((redir) => {
+                const u = new URL(redir);
+                const params = new URLSearchParams(u.hash.startsWith('#') ? u.hash.slice(1) : u.search);
+                const tok = params.get('access_token');
+                if (tok) return tok;
+                throw new Error('No access_token found in auth response.');
+              });
+            }
+            return Promise.reject(new Error('browser.identity.launchWebAuthFlow unavailable.'));
+          } catch (e) {
+            return Promise.reject(e);
+          }
+        };
+
+        const p = getP();
+        if (typeof cb === 'function') {
+          p.then(t => cb(t), () => cb(undefined));
+          return undefined;
+        }
+        return p.then(token => ({ token }));
+      };
+    }
+
+    if (!c.identity.removeCachedAuthToken) {
+      c.identity.removeCachedAuthToken = function (details, callback) {
+        const cb = typeof details === 'function' ? details : callback;
+        if (typeof cb === 'function') {
+          setTimeout(() => cb(), 0);
+          return undefined;
+        }
+        return Promise.resolve();
+      };
+    }
+    if (!c.identity.getProfileUserInfo) {
+      c.identity.getProfileUserInfo = function (details, callback) {
+        const cb = typeof details === 'function' ? details : callback;
+        const u = { email: '', id: '' };
+        if (typeof cb === 'function') {
+          setTimeout(() => cb(u), 0);
+          return undefined;
+        }
+        return Promise.resolve(u);
+      };
+    }
+  } catch (_) {}
+
+  // Tolerance wrappers for notifications, cookies, permissions, action.openPopup, externally_connectable, and chrome-extension:// URLs
+  try {
+    if (c.notifications && typeof c.notifications.create === 'function' && !c.notifications.create.__sfWrapped) {
+      const origCreate = c.notifications.create.bind(c.notifications);
+      const sanitizeNotifOpts = (opts) => {
+        if (!opts || typeof opts !== 'object') return opts;
+        const copy = { ...opts };
+        delete copy.buttons;
+        delete copy.requireInteraction;
+        delete copy.silent;
+        delete copy.appIconMaskUrl;
+        if (copy.type && copy.type !== 'basic' && copy.type !== 'image' && copy.type !== 'list' && copy.type !== 'progress') {
+          copy.type = 'basic';
+        }
+        return copy;
+      };
+      const wrappedCreate = function (...args) {
+        if (typeof args[0] === 'string' && args[1] && typeof args[1] === 'object') {
+          args[1] = sanitizeNotifOpts(args[1]);
+        } else if (args[0] && typeof args[0] === 'object') {
+          args[0] = sanitizeNotifOpts(args[0]);
+        }
+        try {
+          return origCreate(...args);
+        } catch (err) {
+          const basic = { type: 'basic', title: '', message: '' };
+          if (typeof args[0] === 'string' && args[1]) {
+            basic.title = String(args[1].title || '');
+            basic.message = String(args[1].message || '');
+            if (args[1].iconUrl) basic.iconUrl = args[1].iconUrl;
+            return origCreate(args[0], basic, args[2]);
+          }
+          if (args[0] && typeof args[0] === 'object') {
+            basic.title = String(args[0].title || '');
+            basic.message = String(args[0].message || '');
+            if (args[0].iconUrl) basic.iconUrl = args[0].iconUrl;
+            return origCreate(basic, args[1]);
+          }
+          throw err;
+        }
+      };
+      wrappedCreate.__sfWrapped = true;
+      c.notifications.create = wrappedCreate;
+
+      if (typeof c.notifications.update === 'function') {
+        const origUpdate = c.notifications.update.bind(c.notifications);
+        c.notifications.update = function (id, opts, cb) {
+          return origUpdate(id, sanitizeNotifOpts(opts), cb);
+        };
+      }
+    }
+
+    if (c.cookies) {
+      for (const fnName of ['get', 'getAll', 'set', 'remove']) {
+        if (typeof c.cookies[fnName] === 'function' && !c.cookies[fnName].__sfWrapped) {
+          const origFn = c.cookies[fnName].bind(c.cookies);
+          const wrappedFn = function (details, ...rest) {
+            try {
+              return origFn(details, ...rest);
+            } catch (err) {
+              if (details && typeof details === 'object' && 'partitionKey' in details) {
+                const clean = { ...details };
+                delete clean.partitionKey;
+                return origFn(clean, ...rest);
+              }
+              throw err;
+            }
+          };
+          wrappedFn.__sfWrapped = true;
+          c.cookies[fnName] = wrappedFn;
+        }
+      }
+    }
+
+    if (c.permissions) {
+      const validOptPerms = new Set([
+        'bookmarks', 'browserSettings', 'browsingData', 'clipboardRead', 'clipboardWrite',
+        'contextMenus', 'cookies', 'declarativeNetRequest', 'declarativeNetRequestFeedback',
+        'devtools', 'downloads', 'downloads.open', 'find', 'geolocation', 'history', 'idle',
+        'management', 'menus', 'nativeMessaging', 'notifications', 'pkcs11', 'privacy',
+        'proxy', 'publicSuffix', 'scripting', 'search', 'sessions', 'tabGroups', 'tabHide',
+        'tabs', 'topSites', 'trialML', 'userScripts', 'webNavigation', 'webRequest',
+        'webRequestAuthProvider', 'webRequestBlocking', 'webRequestFilterResponse',
+        'webRequestFilterResponse.serviceWorkerScript'
+      ]);
+      for (const fnName of ['request', 'contains', 'remove']) {
+        if (typeof c.permissions[fnName] === 'function' && !c.permissions[fnName].__sfWrapped) {
+          const origPermFn = c.permissions[fnName].bind(c.permissions);
+          const wrappedPermFn = function (permsObj, cb) {
+            if (!permsObj || typeof permsObj !== 'object') return origPermFn(permsObj, cb);
+            const cleaned = { ...permsObj };
+            if (Array.isArray(cleaned.permissions)) {
+              cleaned.permissions = cleaned.permissions.filter(p => validOptPerms.has(p));
+            }
+            const hasPerms = Array.isArray(cleaned.permissions) && cleaned.permissions.length > 0;
+            const hasOrigins = Array.isArray(cleaned.origins) && cleaned.origins.length > 0;
+            if (!hasPerms && !hasOrigins) {
+              if (typeof cb === 'function') { setTimeout(() => cb(true), 0); return undefined; }
+              return Promise.resolve(true);
+            }
+            if (!hasPerms) delete cleaned.permissions;
+            return origPermFn(cleaned, cb);
+          };
+          wrappedPermFn.__sfWrapped = true;
+          c.permissions[fnName] = wrappedPermFn;
+        }
+      }
+    }
+
+    if (c.action && typeof c.action.openPopup === 'function' && !c.action.openPopup.__sfWrapped) {
+      const origOpenPopup = c.action.openPopup.bind(c.action);
+      const wrappedOpenPopup = function (opts, cb) {
+        const fn = typeof opts === 'function' ? opts : cb;
+        try {
+          const p = Promise.resolve(typeof opts === 'object' && opts ? origOpenPopup(opts) : origOpenPopup());
+          if (typeof fn === 'function') { p.then(() => fn(), () => fn()); return undefined; }
+          return p.catch(() => {});
+        } catch (_) {
+          if (typeof fn === 'function') { setTimeout(fn, 0); return undefined; }
+          return Promise.resolve();
+        }
+      };
+      wrappedOpenPopup.__sfWrapped = true;
+      c.action.openPopup = wrappedOpenPopup;
+    }
+
+    // Schema-driven API argument normalizers: webRequest, tabs.query, windows.create, contextMenus, storage.sync
     if (c.webRequest) {
       const wrEvents = [
         'onBeforeRequest', 'onBeforeSendHeaders', 'onSendHeaders', 'onHeadersReceived',
@@ -334,41 +734,106 @@
       }
     }
 
-    if (c.permissions) {
-      const validOptPerms = new Set([
-        'bookmarks', 'browserSettings', 'browsingData', 'clipboardRead', 'clipboardWrite',
-        'contextMenus', 'cookies', 'declarativeNetRequest', 'declarativeNetRequestFeedback',
-        'devtools', 'downloads', 'downloads.open', 'find', 'geolocation', 'history', 'idle',
-        'management', 'menus', 'nativeMessaging', 'notifications', 'pkcs11', 'privacy',
-        'proxy', 'publicSuffix', 'scripting', 'search', 'sessions', 'tabGroups', 'tabHide',
-        'tabs', 'topSites', 'trialML', 'userScripts', 'webNavigation', 'webRequest',
-        'webRequestAuthProvider', 'webRequestBlocking', 'webRequestFilterResponse',
-        'webRequestFilterResponse.serviceWorkerScript'
-      ]);
-      for (const fnName of ['request', 'contains', 'remove']) {
-        if (typeof c.permissions[fnName] === 'function' && !c.permissions[fnName].__sfWrapped) {
-          const origPermFn = c.permissions[fnName].bind(c.permissions);
-          const wrappedPermFn = function (permsObj, cb) {
-            if (!permsObj || typeof permsObj !== 'object') return origPermFn(permsObj, cb);
-            const cleaned = { ...permsObj };
-            if (Array.isArray(cleaned.permissions)) {
-              cleaned.permissions = cleaned.permissions.filter(p => validOptPerms.has(p));
-            }
-            const hasPerms = Array.isArray(cleaned.permissions) && cleaned.permissions.length > 0;
-            const hasOrigins = Array.isArray(cleaned.origins) && cleaned.origins.length > 0;
-            if (!hasPerms && !hasOrigins) {
-              if (typeof cb === 'function') { setTimeout(() => cb(true), 0); return undefined; }
-              return Promise.resolve(true);
-            }
-            if (!hasPerms) delete cleaned.permissions;
-            return origPermFn(cleaned, cb);
-          };
-          wrappedPermFn.__sfWrapped = true;
-          c.permissions[fnName] = wrappedPermFn;
+    if (c.tabs && typeof c.tabs.query === 'function' && !c.tabs.query.__sfWrapped) {
+      const origTabsQuery = c.tabs.query.bind(c.tabs);
+      const wrappedTabsQuery = function (queryInfo, cb) {
+        let cleanInfo = queryInfo;
+        if (queryInfo && typeof queryInfo === 'object' && 'autoDiscardable' in queryInfo) {
+          cleanInfo = { ...queryInfo };
+          delete cleanInfo.autoDiscardable;
         }
+        return typeof cb === 'function' ? origTabsQuery(cleanInfo, cb) : origTabsQuery(cleanInfo);
+      };
+      wrappedTabsQuery.__sfWrapped = true;
+      c.tabs.query = wrappedTabsQuery;
+    }
+
+    if (c.windows && typeof c.windows.create === 'function' && !c.windows.create.__sfWrapped) {
+      const origWinCreate = c.windows.create.bind(c.windows);
+      const wrappedWinCreate = function (createData, cb) {
+        let cleanData = createData;
+        if (createData && typeof createData === 'object') {
+          cleanData = { ...createData };
+          delete cleanData.setSelfAsOpener;
+          if (cleanData.type === 'app') cleanData.type = 'popup';
+        }
+        return typeof cb === 'function' ? origWinCreate(cleanData, cb) : origWinCreate(cleanData);
+      };
+      wrappedWinCreate.__sfWrapped = true;
+      c.windows.create = wrappedWinCreate;
+    }
+
+    for (const menuNs of ['contextMenus', 'menus']) {
+      if (c[menuNs] && typeof c[menuNs].create === 'function' && !c[menuNs].create.__sfWrapped) {
+        const origMenuCreate = c[menuNs].create.bind(c[menuNs]);
+        const wrappedMenuCreate = function (props, cb) {
+          let cleanProps = props;
+          if (props && typeof props === 'object' && Array.isArray(props.contexts)) {
+            const mapped = props.contexts
+              .filter(ctx => ctx !== 'launcher')
+              .map(ctx => (ctx === 'browser_action' ? 'action' : ctx));
+            cleanProps = { ...props, contexts: [...new Set(mapped)] };
+          }
+          try {
+            return origMenuCreate(cleanProps, () => {
+              if (c.runtime) void c.runtime.lastError;
+              if (typeof cb === 'function') cb();
+            });
+          } catch (_) {
+            if (typeof cb === 'function') setTimeout(cb, 0);
+            return cleanProps && cleanProps.id ? cleanProps.id : 'sf-menu';
+          }
+        };
+        wrappedMenuCreate.__sfWrapped = true;
+        c[menuNs].create = wrappedMenuCreate;
       }
     }
 
+    if (c.storage && c.storage.sync && c.storage.local && !c.storage.sync.__sfWrapped) {
+      const syncObj = c.storage.sync;
+      const localObj = c.storage.local;
+      for (const method of ['get', 'set', 'remove', 'clear']) {
+        if (typeof syncObj[method] !== 'function' || typeof localObj[method] !== 'function') continue;
+        const origSyncFn = syncObj[method].bind(syncObj);
+        const origLocalFn = localObj[method].bind(localObj);
+        syncObj[method] = function (...args) {
+          const cb = typeof args[args.length - 1] === 'function' ? args[args.length - 1] : null;
+          try {
+            if (cb) {
+              return origSyncFn(...args);
+            }
+            return Promise.resolve(origSyncFn(...args)).catch(() => origLocalFn(...args));
+          } catch (_) {
+            return origLocalFn(...args);
+          }
+        };
+      }
+      syncObj.__sfWrapped = true;
+    }
+
+    // Bridge Chromium mandatory.chromeMediaSource constraints in getUserMedia -> standard getDisplayMedia
+    if (typeof g.navigator !== 'undefined' && g.navigator.mediaDevices && typeof g.navigator.mediaDevices.getUserMedia === 'function' && typeof g.navigator.mediaDevices.getDisplayMedia === 'function' && !g.navigator.mediaDevices.getUserMedia.__sfWrapped) {
+      const md = g.navigator.mediaDevices;
+      const origGum = md.getUserMedia.bind(md);
+      const origGdm = md.getDisplayMedia.bind(md);
+      const wrappedGum = function (constraints) {
+        const hasChromeDesktopSource = Boolean(
+          constraints && typeof constraints === 'object' && (
+            (constraints.video && constraints.video.mandatory && constraints.video.mandatory.chromeMediaSource) ||
+            (constraints.audio && constraints.audio.mandatory && constraints.audio.mandatory.chromeMediaSource)
+          )
+        );
+        if (hasChromeDesktopSource) {
+          return origGdm({
+            video: Boolean(constraints.video),
+            audio: Boolean(constraints.audio)
+          });
+        }
+        return origGum(constraints);
+      };
+      wrappedGum.__sfWrapped = true;
+      md.getUserMedia = wrappedGum;
+    }
   } catch (_) {}
 
   if (typeof g.importScripts !== 'function' && typeof document !== 'undefined') {
