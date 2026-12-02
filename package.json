@@ -8,6 +8,8 @@
     "test": "node test/test-all.js",
     "test:live": "node test/test-live-conversion.js",
     "test:e2e": "node test/test-headless.js",
+    "rubric:discover": "node test/rubric/discover-corpus.js",
+    "rubric": "node test/rubric/run-rubric.js",
     "sign": "node scripts/sign-addon.js"
   },
   "repository": {

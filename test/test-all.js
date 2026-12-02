@@ -1169,6 +1169,105 @@ async function runTests() {
   console.log('  [PASS] ServiceWorkerGlobalScope shims, webRequest normalizers, getDisplayMedia bridge, HTML shim injection, and recipes verified');
   passed++;
 
+  console.log('Test 37: 1,000-Extension Corpus Sanitizers (Orphan Locales, Case-Insensitive i18n Keys, file://*, String Commands, Empty DNR/BG, Case-Mismatched Paths)');
+  const { validateTranslatedPackage } = require('./rubric/schema-validator.js');
+  const scaleZip = new JSZip();
+  scaleZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: '  Responsive Viewer For Chrome  ',
+    short_name: '   ',
+    version: '1.9.9',
+    default_locale: 'en',
+    background: {},
+    action: {
+      default_popup: 'nonexistent-popup.html'
+    },
+    side_panel: {
+      default_path: 'sidepanel/sidepanel.html'
+    },
+    commands: {
+      'toggle-side-panel': {
+        suggested_key: 'Ctrl+I',
+        description: 'Open side panel'
+      },
+      'empty-cmd': {
+        suggested_key: ''
+      }
+    },
+    declarative_net_request: {
+      rule_resources: []
+    },
+    permissions: ['declarativeNetRequest', 'storage'],
+    content_scripts: [
+      {
+        matches: ['file://*', 'https://example.com'],
+        js: ['jQuery/Jquery-ui.js', 'missing-dead-script.js']
+      }
+    ]
+  }));
+  // Actual files in ZIP have different casing + accidental nested _locales/_locales/ + case-insensitive duplicate keys
+  scaleZip.file('sidepanel/sidePanel.html', '<!DOCTYPE html><html><head></head><body><h1>Panel</h1></body></html>');
+  scaleZip.file('jQuery/jQuery-ui.js', 'window.__jq = true;');
+  scaleZip.file(
+    '_locales/en/messages.json',
+    '{"Activate_Up_To":{"message":"First"},"activate_up_to":{"message":"Second"}}'
+  );
+  scaleZip.file('_locales/_locales/de/messages.json', '{"hello":{"message":"Hallo"}}');
+  scaleZip.file('_locales/orphan_empty_dir/notes.txt', 'stray');
+
+  const scaleRes = await Translator.translateExtension(scaleZip, testId);
+  assert.strictEqual(scaleRes.success, true, '1,000-scale edge-case manifest must translate cleanly');
+  const sm = scaleRes.translatedManifest;
+  assert.strictEqual(sm.name, 'Responsive Viewer For Chrome', 'Leading/trailing whitespace on manifest.name must be trimmed');
+  assert.strictEqual(sm.short_name, undefined, 'Whitespace-only short_name must be deleted');
+  assert.strictEqual(sm.background, undefined, 'Empty background:{} must be deleted');
+  assert.strictEqual(sm.action.default_popup, undefined, 'Nonexistent default_popup must be pruned');
+  assert.strictEqual(sm.sidebar_action.default_panel, 'sidepanel/sidePanel.html', 'Case-mismatched side_panel path must resolve to exact ZIP entry');
+  assert.deepStrictEqual(sm.commands['toggle-side-panel'].suggested_key, { default: 'Ctrl+I' }, 'String suggested_key must coerce to { default } object');
+  assert.strictEqual(sm.commands['empty-cmd'].suggested_key, undefined, 'Empty string suggested_key must be deleted');
+  assert.strictEqual(sm.declarative_net_request, undefined, 'Empty declarative_net_request.rule_resources:[] must be deleted while preserving permission');
+  assert.ok(sm.permissions.includes('declarativeNetRequest'), 'declarativeNetRequest permission must remain for dynamic rules');
+  assert.deepStrictEqual(sm.content_scripts[0].matches, ['file:///*', 'https://example.com/*'], 'file://* and bare host patterns must normalize to valid Firefox match patterns');
+  assert.deepStrictEqual(sm.content_scripts[0].js, ['silverfox-shim.js', 'jQuery/jQuery-ui.js'], 'Case-mismatched content script must resolve and dead script must be pruned');
+
+  const scaleOutZip = await JSZip.loadAsync(scaleRes.output);
+  assert.strictEqual(scaleOutZip.file('_locales/_locales/de/messages.json'), null, 'Nested _locales/_locales/ must be removed');
+  assert.ok(scaleOutZip.file('_locales/de/messages.json'), 'Nested locale missing at root must be hoisted to _locales/<lang>/messages.json');
+  assert.strictEqual(scaleOutZip.file('_locales/orphan_empty_dir/notes.txt'), null, 'Orphan _locales subdir without messages.json must be pruned');
+
+  const scaleValidation = await validateTranslatedPackage(sm, scaleOutZip);
+  assert.strictEqual(scaleValidation.schemaClean, true, `Translated package must pass addons-linter cleanly, got: ${JSON.stringify(scaleValidation)}`);
+  console.log('  [PASS] All 1,000-corpus manifest, locale, match-pattern, DNR, command, and case-sensitivity sanitizers verified');
+  passed++;
+
+  console.log('Test 38: Repository Rubric Suite Integrity & 1,000+ Chrome Web Store Corpus');
+  const { discoverCorpus } = require('./rubric/discover-corpus.js');
+  const { findFirefoxBinary, FirefoxRuntimeWorker, startLocalContentServer } = require('./rubric/firefox-runtime-harness.js');
+  const { runRubric, aggregateSummary } = require('./rubric/run-rubric.js');
+  assert.strictEqual(typeof discoverCorpus, 'function', 'discover-corpus.js must export discoverCorpus');
+  assert.strictEqual(typeof findFirefoxBinary, 'function', 'firefox-runtime-harness.js must export findFirefoxBinary');
+  assert.strictEqual(typeof FirefoxRuntimeWorker, 'function', 'firefox-runtime-harness.js must export FirefoxRuntimeWorker');
+  assert.strictEqual(typeof startLocalContentServer, 'function', 'firefox-runtime-harness.js must export startLocalContentServer');
+  assert.strictEqual(typeof runRubric, 'function', 'run-rubric.js must export runRubric');
+
+  const corpusPath = path.join(__dirname, 'rubric', 'corpus-1000.json');
+  assert.ok(fs.existsSync(corpusPath), 'test/rubric/corpus-1000.json must exist in repository');
+  const corpusData = JSON.parse(fs.readFileSync(corpusPath, 'utf8'));
+  assert.ok(Array.isArray(corpusData.extensions) && corpusData.extensions.length >= 1000, 'Corpus must contain at least 1,000 verified Chrome extensions');
+  const uniqueCorpusIds = new Set(corpusData.extensions.map(e => e.id));
+  assert.strictEqual(uniqueCorpusIds.size, corpusData.extensions.length, 'All corpus extension IDs must be unique');
+  assert.ok(corpusData.extensions.every(e => /^[a-p]{32}$/.test(e.id)), 'Every corpus ID must be a valid 32-char Chrome extension ID');
+
+  const mockAgg = aggregateSummary([
+    { id: 'a'.repeat(32), name: 'Ext A', built: true, wasForced: false, schemaClean: true, schemaWarnCount: 0, fxTested: true, fxInstalled: true, fxActive: true, fxBgReady: true, fxBgErrorCount: 0, uiPath: 'popup.html', fxUiRendered: true, fxUiErrorCount: 0, fxCsErrorCount: 0 },
+    { id: 'b'.repeat(32), name: 'Ext B', built: true, wasForced: true, blockers: ['FATAL_PERMISSION_TABCAPTURE'], schemaClean: true, schemaWarnCount: 0, fxTested: true, fxInstalled: true, fxActive: true, fxBgReady: true, fxBgErrorCount: 0, uiPath: null, fxUiRendered: null, fxUiErrorCount: 0, fxCsErrorCount: 0 }
+  ], '161.0');
+  assert.strictEqual(mockAgg.evaluatedCount, 2, 'aggregateSummary must count all evaluated items');
+  assert.strictEqual(mockAgg.translation.defaultConverted, 1, 'aggregateSummary must separate default vs forced items');
+  assert.strictEqual(mockAgg.firefoxRuntime.installedOfTestedPct, 100, 'aggregateSummary must compute install rate accurately');
+  console.log('  [PASS] Rubric modules, summary aggregator, and 1,000+ verified extension corpus verified');
+  passed++;
+
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
 }
 

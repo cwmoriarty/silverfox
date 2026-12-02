@@ -1,0 +1,49 @@
+{
+  "generatedAt": "2026-12-02T19:43:25.964Z",
+  "summary": {
+    "evaluatedCount": 1000,
+    "firefoxVersion": "161.0",
+    "translation": {
+      "defaultConverted": 975,
+      "defaultConvertedPct": 97.5,
+      "blockedByFatalApi": 25,
+      "forceConvertedSuccess": 25,
+      "translatorCrashes": 0
+    },
+    "schemaValidation": {
+      "defaultSchemaClean": 975,
+      "defaultSchemaCleanOfConvertedPct": 100,
+      "defaultZeroWarnings": 952,
+      "forceConvertedSchemaClean": 25,
+      "schemaErrorCodes": {}
+    },
+    "firefoxRuntime": {
+      "testedCount": 975,
+      "installedAndActive": 975,
+      "installedOfTestedPct": 100,
+      "backgroundBootClean": 975,
+      "backgroundBootCleanPct": 100,
+      "uiPagesTested": 762,
+      "uiRenderedDom": 761,
+      "uiRenderedDomPct": 99.87,
+      "uiZeroErrors": 761,
+      "contentScriptZeroErrors": 975,
+      "contentScriptZeroErrorsPct": 100,
+      "allLayersErrorFree": 974,
+      "allLayersErrorFreePct": 99.9,
+      "forcedBlockedInstalled": 25,
+      "forcedBlockedFunctional": 25
+    },
+    "diagnostics": {
+      "blockerCounts": {
+        "FATAL_PERMISSION_TABCAPTURE": 16,
+        "FATAL_PERMISSION_DESKTOPCAPTURE": 7,
+        "FATAL_PERMISSION_DEBUGGER": 6
+      },
+      "installErrors": [],
+      "sampleBgErrors": [],
+      "sampleUiErrors": [],
+      "sampleCsErrors": []
+    }
+  }
+}

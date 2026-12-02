@@ -1,0 +1,7087 @@
+{
+  "generatedAt": "2026-12-02T14:23:16.748Z",
+  "targetCount": 1120,
+  "candidateCount": 1180,
+  "extensions": [
+    {
+      "id": "ddkjiahejlhfcafbddmgiahcphecmpfh",
+      "slug": "uBlock Origin Lite",
+      "query": "Adblocker",
+      "approxBytes": 9196791
+    },
+    {
+      "id": "gighmmpiobklfepjocnamgkkbiglidom",
+      "slug": "AdBlock",
+      "query": "Adblocker",
+      "approxBytes": 79094614
+    },
+    {
+      "id": "cfhdojbkjhnklbpkdaibdccddilifddb",
+      "slug": "Adblock Plus",
+      "query": "Adblocker",
+      "approxBytes": 76741778
+    },
+    {
+      "id": "bgnkhhnnamicmpeenaelnjfhikgbkllg",
+      "slug": "AdGuard AdBlocker",
+      "query": "Adblocker",
+      "approxBytes": 32139647
+    },
+    {
+      "id": "eimadpbcbfnmbkopoojfekhnkhdbieeh",
+      "slug": "Dark Reader",
+      "query": "Appearance",
+      "approxBytes": 858730
+    },
+    {
+      "id": "nngceckbapebfimnlniiiahkandclblb",
+      "slug": "Bitwarden",
+      "query": "Password Manager",
+      "approxBytes": 33753550
+    },
+    {
+      "id": "aeblfdkhhhdcdjpifhhbdiojplfjncoa",
+      "slug": "1Password",
+      "query": "Password Manager",
+      "approxBytes": 18448045
+    },
+    {
+      "id": "hdokiejnpimakedhajhdlcegeplioahd",
+      "slug": "LastPass",
+      "query": "Password Manager",
+      "approxBytes": 17678611
+    },
+    {
+      "id": "fdjamakpfbbddfjaooikfcpapjohcfmg",
+      "slug": "Dashlane",
+      "query": "Password Manager",
+      "approxBytes": 27539678
+    },
+    {
+      "id": "kbfnbcaeplbcioakkpcpgfkobkghlhen",
+      "slug": "Grammarly",
+      "query": "Writing / AI",
+      "approxBytes": 22868885
+    },
+    {
+      "id": "oldceeleldhonbafppcapldpdifcinji",
+      "slug": "LanguageTool",
+      "query": "Writing / AI",
+      "approxBytes": 15755477
+    },
+    {
+      "id": "iidnbdjijdkbmajdffnidomddglmieko",
+      "slug": "QuillBot",
+      "query": "Writing / AI",
+      "approxBytes": 27032273
+    },
+    {
+      "id": "bmnlcjabgnpnenekpadlanbbkooimhnj",
+      "slug": "PayPal Honey",
+      "query": "Shopping",
+      "approxBytes": 6192594
+    },
+    {
+      "id": "chhjbpecpncaggjpdakmflnfcopglcmi",
+      "slug": "Rakuten",
+      "query": "Shopping",
+      "approxBytes": 1655007
+    },
+    {
+      "id": "neebplgakaahbhdphmkckjjcegoiijjo",
+      "slug": "Keepa",
+      "query": "Shopping",
+      "approxBytes": 88274
+    },
+    {
+      "id": "ghnomdcacenbmilgjigehppbamfndblo",
+      "slug": "The Camelizer",
+      "query": "Shopping",
+      "approxBytes": 707814
+    },
+    {
+      "id": "nenlahapcbofgnanklpelkaejcehkggg",
+      "slug": "Capital One Shopping",
+      "query": "Shopping",
+      "approxBytes": 5501292
+    },
+    {
+      "id": "nkbihfbeogaeaoehlefnkodbefgpgknn",
+      "slug": "MetaMask",
+      "query": "Crypto / Web3",
+      "approxBytes": 25131796
+    },
+    {
+      "id": "bfnaelmomeimhlpmgjnjophhpkkoljpa",
+      "slug": "Phantom",
+      "query": "Crypto / Web3",
+      "approxBytes": 19213580
+    },
+    {
+      "id": "fmkadmapgofadopljbjfkapdkoienihi",
+      "slug": "React Developer Tools",
+      "query": "DevTools",
+      "approxBytes": 670658
+    },
+    {
+      "id": "nhdogjmejiglipccpnnnanhbledajbpd",
+      "slug": "Vue.js devtools",
+      "query": "DevTools",
+      "approxBytes": 3368403
+    },
+    {
+      "id": "lmhkpmbekcpmknklioeibfkpmmfibljd",
+      "slug": "Redux DevTools",
+      "query": "DevTools",
+      "approxBytes": 1551356
+    },
+    {
+      "id": "blipmdconlkpinefehnmjammfjpmpbjk",
+      "slug": "Lighthouse",
+      "query": "DevTools",
+      "approxBytes": 52814
+    },
+    {
+      "id": "gppongmhjkpfnbhagpmjfkannfbllamg",
+      "slug": "Wappalyzer",
+      "query": "DevTools",
+      "approxBytes": 34662874
+    },
+    {
+      "id": "bhlhnicpbhignbdhedgjhgdocnmhomnp",
+      "slug": "ColorZilla",
+      "query": "DevTools",
+      "approxBytes": 419870
+    },
+    {
+      "id": "jabopobgcpjmedljpbcaablpmlmfcogm",
+      "slug": "WhatFont",
+      "query": "DevTools",
+      "approxBytes": 780520
+    },
+    {
+      "id": "eifflpmocdbdmepbjaopkkhbfmdgijcc",
+      "slug": "JSON Viewer Pro",
+      "query": "DevTools",
+      "approxBytes": 488847
+    },
+    {
+      "id": "bcjindcccaagfpapjjmafapmmgkkhgoa",
+      "slug": "Octotree",
+      "query": "DevTools",
+      "approxBytes": 20840
+    },
+    {
+      "id": "hlepfoohegkhhmjieoechaddaejaokhf",
+      "slug": "Refined GitHub",
+      "query": "DevTools",
+      "approxBytes": 671474
+    },
+    {
+      "id": "cndlnhnjdlmipaflgajjikndbfkfnohp",
+      "slug": "ModHeader",
+      "query": "DevTools",
+      "approxBytes": 795002
+    },
+    {
+      "id": "hlkenndednhfkekhgcdicdfddnkalmdm",
+      "slug": "Cookie-Editor",
+      "query": "DevTools",
+      "approxBytes": 296653
+    },
+    {
+      "id": "bfbameneiokkgbdmiekhjnmfkcnldhhm",
+      "slug": "Web Developer",
+      "query": "DevTools",
+      "approxBytes": 587701
+    },
+    {
+      "id": "dhdgffkkebhmkfjojejmpbldmpobfkfo",
+      "slug": "Tampermonkey",
+      "query": "Userscripts",
+      "approxBytes": 1718930
+    },
+    {
+      "id": "jinjaccalgkegednnccohejagnlnfdag",
+      "slug": "Violentmonkey",
+      "query": "Userscripts",
+      "approxBytes": 723325
+    },
+    {
+      "id": "clngdbkpkpeebahjckkjfobafhncgmne",
+      "slug": "Stylus",
+      "query": "Appearance",
+      "approxBytes": 1244188
+    },
+    {
+      "id": "mnjggcdmjocbbbhaepdhchncahnbgone",
+      "slug": "SponsorBlock",
+      "query": "Media / YouTube",
+      "approxBytes": 1848477
+    },
+    {
+      "id": "gebbhagfogifgggkldgodflihgfeippi",
+      "slug": "Return YouTube Dislike",
+      "query": "Media / YouTube",
+      "approxBytes": 2303261
+    },
+    {
+      "id": "ponfpcnoihfmfllpaingbgckeeldkhle",
+      "slug": "Enhancer for YouTube",
+      "query": "Media / YouTube",
+      "approxBytes": 498490
+    },
+    {
+      "id": "nffaoalbilbmmfgbnbgppjihopabppdk",
+      "slug": "Video Speed Controller",
+      "query": "Media / YouTube",
+      "approxBytes": 107970
+    },
+    {
+      "id": "jghecgabfgfdldnmbfkhmffcabddioke",
+      "slug": "Volume Master",
+      "query": "Media / Audio",
+      "approxBytes": 93214
+    },
+    {
+      "id": "aapbdbdomjkkjkaonfhkkikfgjllcleb",
+      "slug": "Google Translate",
+      "query": "Productivity",
+      "approxBytes": 1156366
+    },
+    {
+      "id": "cofdbpoegempjloogbagkncekinflcnj",
+      "slug": "DeepL Translate",
+      "query": "Productivity",
+      "approxBytes": 57546471
+    },
+    {
+      "id": "hdhinadidafjejdhmfkjgnolgimiaplp",
+      "slug": "Read Aloud",
+      "query": "Accessibility",
+      "approxBytes": 339751
+    },
+    {
+      "id": "gmbmikajjgmnabiglmofipeabaddhgne",
+      "slug": "Save to Google Drive",
+      "query": "Productivity",
+      "approxBytes": 490471
+    },
+    {
+      "id": "lpcaedmchfhocbbapmcbpinfpgnhiddi",
+      "slug": "Google Keep",
+      "query": "Productivity",
+      "approxBytes": 6766883
+    },
+    {
+      "id": "mgijmajocgfcbeboacabfgobmjgjcoja",
+      "slug": "Google Dictionary",
+      "query": "Productivity",
+      "approxBytes": 51710
+    },
+    {
+      "id": "liecbddmkiiihnedobmlmillhodjkdmb",
+      "slug": "Loom",
+      "query": "Screen Capture",
+      "approxBytes": 12557219
+    },
+    {
+      "id": "pioclpoplcdbaefihamjohnefbikjilc",
+      "slug": "Evernote Web Clipper",
+      "query": "Productivity",
+      "approxBytes": 4098805
+    },
+    {
+      "id": "laookkfknpbbblfpciffpaejjkokdgca",
+      "slug": "Momentum",
+      "query": "New Tab",
+      "approxBytes": 18139669
+    },
+    {
+      "id": "chphlpgkkbolifaimnlloiipkdnihall",
+      "slug": "OneTab",
+      "query": "Tab Manager",
+      "approxBytes": 3005772
+    },
+    {
+      "id": "akimgimeeoiognljlfchpbkpfbmeapkh",
+      "slug": "google-arts-culture",
+      "query": "google arts and culture",
+      "approxBytes": 1004443
+    },
+    {
+      "id": "ipoghjhnmfohnlhlmichminmbgddjobh",
+      "slug": "art-project-new-tab",
+      "query": "google arts and culture",
+      "approxBytes": 253377
+    },
+    {
+      "id": "phchmeenklhimfgfbilpknkmbjfdaiib",
+      "slug": "google-arts-culture-weath",
+      "query": "google arts and culture",
+      "approxBytes": 41614292
+    },
+    {
+      "id": "henmfoppjjkcencpbjaigfahdjlgpegn",
+      "slug": "new-tab-dream-afar-wallpa",
+      "query": "google arts and culture",
+      "approxBytes": 6108462
+    },
+    {
+      "id": "lfkahilbkogfcplnhhbpephfnekjophb",
+      "slug": "docs-offline",
+      "query": "google docs offline",
+      "approxBytes": 38367
+    },
+    {
+      "id": "gbkeegbaiigmenfmjfclcdgdpimamgkj",
+      "slug": "office-editing-for-docs-s",
+      "query": "google docs offline",
+      "approxBytes": 6823014
+    },
+    {
+      "id": "aidgmggjdemjaobaogghgfakegjnfldo",
+      "slug": "offline-mode",
+      "query": "google docs offline",
+      "approxBytes": 33119
+    },
+    {
+      "id": "npfgdigjjipmimgiepdmmbegppgdpaed",
+      "slug": "google-scholar-toolkit",
+      "query": "google scholar button",
+      "approxBytes": 1637682
+    },
+    {
+      "id": "ipnfjcndgnngepbnibkejpdndilhpfam",
+      "slug": "google-scholar-bib-helper",
+      "query": "google scholar button",
+      "approxBytes": 12756989
+    },
+    {
+      "id": "fjcnjhgadminegdfbngnbafcoffalaha",
+      "slug": "scholar-profile-export-20",
+      "query": "google scholar button",
+      "approxBytes": 25220
+    },
+    {
+      "id": "kejbdjndbnbjgmefkgdddjlbokphdefk",
+      "slug": "tag-assistant",
+      "query": "tag assistant",
+      "approxBytes": 235672
+    },
+    {
+      "id": "jmekfmbnaedfebfnmakmokmlfpblbfdm",
+      "slug": "tag-assistant-companion",
+      "query": "tag assistant",
+      "approxBytes": 235948
+    },
+    {
+      "id": "akndieielbdcchpmjodmpccgkjdfjbgc",
+      "slug": "tag-assistant-search-filt",
+      "query": "tag assistant",
+      "approxBytes": 22121
+    },
+    {
+      "id": "naijndjklgmffmpembnkfbcjbognokbf",
+      "slug": "uet-tag-helper-by-microso",
+      "query": "tag assistant",
+      "approxBytes": 388101
+    },
+    {
+      "id": "aiddegolbikmimjpggbepjmlkbjphgcb",
+      "slug": "lighthouse-handoff",
+      "query": "lighthouse",
+      "approxBytes": 67268
+    },
+    {
+      "id": "lopnbnfpjmgpbppclhclehhgafnifija",
+      "slug": "google-translate-in-side",
+      "query": "google translate",
+      "approxBytes": 1230759
+    },
+    {
+      "id": "jomhcfmjbfkigcepcfkcpknnppmdopmc",
+      "slug": "google-translate-plus-ai",
+      "query": "google translate",
+      "approxBytes": 1663315
+    },
+    {
+      "id": "ejjohjoianmepamafhpdbbaghdjkfeoe",
+      "slug": "translate",
+      "query": "google translate",
+      "approxBytes": 750708
+    },
+    {
+      "id": "glgaegbgegomicnedooifcbnmppmofkf",
+      "slug": "save-emails-to-drive-by-c",
+      "query": "save to google drive",
+      "approxBytes": 1465432
+    },
+    {
+      "id": "aifenaimhmijllafijpcjeopnjljaobm",
+      "slug": "save-to-drive",
+      "query": "save to google drive",
+      "approxBytes": 265552
+    },
+    {
+      "id": "iobcbdgacfkninlcbphihhdlkobkehia",
+      "slug": "backup-and-sync-google-dr",
+      "query": "save to google drive",
+      "approxBytes": 359944
+    },
+    {
+      "id": "aaeoijjnmcplolhaibgppigjdmpjajil",
+      "slug": "quicksave-for-google-driv",
+      "query": "save to google drive",
+      "approxBytes": 66141
+    },
+    {
+      "id": "gjhnbhjegnfhehpjhkajgfbkcbpmomoh",
+      "slug": "input-tools-keyboard-enla",
+      "query": "google input tools",
+      "approxBytes": 9998
+    },
+    {
+      "id": "kjdephpfdbfkohbomhcmelhoiamjmpdc",
+      "slug": "hindi-input-tools-—-engli",
+      "query": "google input tools",
+      "approxBytes": 976218
+    },
+    {
+      "id": "dkbgodmmblfcnfledmedmepimmpebnjo",
+      "slug": "multi-lingual-input-tools",
+      "query": "google input tools",
+      "approxBytes": 4652526
+    },
+    {
+      "id": "mfembjnmeainjncdflaoclcjadfhpoim",
+      "slug": "instant-dictionary-by-goo",
+      "query": "google dictionary",
+      "approxBytes": 140284
+    },
+    {
+      "id": "gmhgdiamihghcepkeapfoeakphffcdkk",
+      "slug": "english-to-english-defini",
+      "query": "google dictionary",
+      "approxBytes": 198785
+    },
+    {
+      "id": "pnnfemgpilpdaojpnkjdgfgbnnjojfik",
+      "slug": "streak-crm-for-gmail",
+      "query": "streak crm",
+      "approxBytes": 14611708
+    },
+    {
+      "id": "jcgpgjhaendighananonflfmjjefjjlp",
+      "slug": "streak-email-tracking-for",
+      "query": "streak crm",
+      "approxBytes": 12355651
+    },
+    {
+      "id": "hhnhckmflikggaddmmcpgoehmnpnlglk",
+      "slug": "streak-mail-merge-for-gma",
+      "query": "streak crm",
+      "approxBytes": 12354374
+    },
+    {
+      "id": "gpklpmejnkejffkogpfpgocfjfedmpbi",
+      "slug": "streak-email-sharing-for",
+      "query": "streak crm",
+      "approxBytes": 12353951
+    },
+    {
+      "id": "ocpljaamllnldhepankaeljmeeeghnid",
+      "slug": "mixmax-email-tracking-fol",
+      "query": "mixmax",
+      "approxBytes": 15495621
+    },
+    {
+      "id": "ehomdgjhgmbidokdgicgmdiedadncbgf",
+      "slug": "gmass-powerful-mail-merge",
+      "query": "mixmax",
+      "approxBytes": 318860
+    },
+    {
+      "id": "ghjbejlnjicmdkcgnlgclidokbpcaibp",
+      "slug": "inboxzen-—-premium-email",
+      "query": "mixmax",
+      "approxBytes": 136548
+    },
+    {
+      "id": "okacfeiojkgmcaonaikblpicellplcdn",
+      "slug": "tracker-blocker-stop-trac",
+      "query": "gmass",
+      "approxBytes": 10692
+    },
+    {
+      "id": "ohkohaffkglcinhhmahdifhmlccdonea",
+      "slug": "gmail-campaign-sender",
+      "query": "gmass",
+      "approxBytes": 15444
+    },
+    {
+      "id": "cidpipjmpmkflpkckndbmamdllmnlnkm",
+      "slug": "templi-smart-gmail-templa",
+      "query": "gmass",
+      "approxBytes": 42566
+    },
+    {
+      "id": "mdanidgdpmkimeiiojknlnekblgmpdll",
+      "slug": "boomerang-for-gmail",
+      "query": "boomerang gmail",
+      "approxBytes": 5550153
+    },
+    {
+      "id": "oabmjafkkhaamplldfiipdefcdmjcfac",
+      "slug": "gqueues-for-gmail",
+      "query": "boomerang gmail",
+      "approxBytes": 545355
+    },
+    {
+      "id": "pdfififlbkmnmkeedgohldkdfkgobnjo",
+      "slug": "maxmetric-—-boomerang-ana",
+      "query": "boomerang gmail",
+      "approxBytes": 39846
+    },
+    {
+      "id": "nipfocapamlefjhldhcagammlldbangf",
+      "slug": "cmdk-for-gmail-hotkeys-re",
+      "query": "boomerang gmail",
+      "approxBytes": 1755696
+    },
+    {
+      "id": "ndnaehgpjlnokgebbaldlmgkapkpjkkb",
+      "slug": "mailtrack®-–-email-tracke",
+      "query": "mailtrack",
+      "approxBytes": 4499720
+    },
+    {
+      "id": "ehjodlhmklenpehdmniggfnanblabodg",
+      "slug": "free-unlimited-email-trac",
+      "query": "mailtrack",
+      "approxBytes": 507034
+    },
+    {
+      "id": "hajfadmgbdigpgcholodccjfdbjjpppo",
+      "slug": "mailtracker-badge-remover",
+      "query": "mailtrack",
+      "approxBytes": 14580
+    },
+    {
+      "id": "ajlkbbhomicjbhbcgeccnkpkipjnpdkf",
+      "slug": "mailping-email-tracker-fo",
+      "query": "mailtrack",
+      "approxBytes": 331527
+    },
+    {
+      "id": "fmckhhhejglenijfibccciogccpafjmi",
+      "slug": "gmail-email-checker-plus",
+      "query": "checker plus for gmail",
+      "approxBytes": 27049
+    },
+    {
+      "id": "hangbmidafgeohijjheoocjjpdbpaaeh",
+      "slug": "gmail-checker-gmail-notif",
+      "query": "checker plus for gmail",
+      "approxBytes": 2873544
+    },
+    {
+      "id": "pgphcomnlaojlmmcjmiddhdapjpbgeoc",
+      "slug": "send-from-gmail-by-google",
+      "query": "gmail",
+      "approxBytes": 19599
+    },
+    {
+      "id": "inomeogfingihgjfjlpeplalcfajhgai",
+      "slug": "chrome-remote-desktop",
+      "query": "chrome remote desktop",
+      "approxBytes": 28074
+    },
+    {
+      "id": "ldjmbmefclhfjankpofbgfpdidoemmmi",
+      "slug": "multi-monitor-for-remote",
+      "query": "chrome remote desktop",
+      "approxBytes": 40513
+    },
+    {
+      "id": "iaohfhfkcdddhmpmonkhhblodjfolfmf",
+      "slug": "getscreenme-remote-deskto",
+      "query": "chrome remote desktop",
+      "approxBytes": 16955241
+    },
+    {
+      "id": "mphcnjpdnckalobhlppgabckohhcikib",
+      "slug": "remote-desktop-link",
+      "query": "chrome remote desktop",
+      "approxBytes": 11630
+    },
+    {
+      "id": "gmehookibnphigonphocphhcepbijeen",
+      "slug": "picture-in-picture-floati",
+      "query": "picture in picture google",
+      "approxBytes": 29804
+    },
+    {
+      "id": "fgopnhbjlphjjcfbapfcbakjekpffkff",
+      "slug": "picture-in-picture-any-si",
+      "query": "picture in picture google",
+      "approxBytes": 9965
+    },
+    {
+      "id": "mcebeofpilippmndlpcghpmghcljajna",
+      "slug": "lusha-–-b2b-contact-email",
+      "query": "lusha",
+      "approxBytes": 786119
+    },
+    {
+      "id": "jndeeioopbcflpclpfnflmekcddknoph",
+      "slug": "peakai-free-instant-b2b-p",
+      "query": "lusha",
+      "approxBytes": 390089
+    },
+    {
+      "id": "dbkodninogjegcgddcaincjekoihpjco",
+      "slug": "peakai-free-instant-b2b-e",
+      "query": "lusha",
+      "approxBytes": 390087
+    },
+    {
+      "id": "oohmmcemplbmdnddcadeiimnejikeknl",
+      "slug": "peakai-free-instant-b2b-p",
+      "query": "lusha",
+      "approxBytes": 390087
+    },
+    {
+      "id": "oiecklaabeielolbliiddlbokpfnmhba",
+      "slug": "rocketreach-chrome-extens",
+      "query": "rocketreach",
+      "approxBytes": 332357
+    },
+    {
+      "id": "ighjjnbhmjdddhonomepaboheooipibn",
+      "slug": "leadexportr-v2",
+      "query": "rocketreach",
+      "approxBytes": 2272024
+    },
+    {
+      "id": "bbjdllcbfjcaokkmeidgoefbddahbofo",
+      "slug": "sparos",
+      "query": "rocketreach",
+      "approxBytes": 1104222
+    },
+    {
+      "id": "alhgpfoeiimagjlnfekdhkjlkiomcapa",
+      "slug": "apolloio-free-b2b-phone-n",
+      "query": "apollo io",
+      "approxBytes": 12741900
+    },
+    {
+      "id": "bimdooolpjbebhcbgolnkbiloilnlana",
+      "slug": "free-apollo-leads-export",
+      "query": "apollo io",
+      "approxBytes": 28351
+    },
+    {
+      "id": "knecomhcigppipkfhgokkjgolkpgoiop",
+      "slug": "apolloio-data-scraper-aut",
+      "query": "apollo io",
+      "approxBytes": 2031539
+    },
+    {
+      "id": "ollaihlmbmkgkkhmjppjhmhnepcgfcma",
+      "slug": "apollo-scraper-easy-extra",
+      "query": "apollo io",
+      "approxBytes": 1821159
+    },
+    {
+      "id": "lohkcjajghkpbbchgigngoeadopgpejo",
+      "slug": "saleshandy-click-to-call",
+      "query": "saleshandy",
+      "approxBytes": 646964
+    },
+    {
+      "id": "iagkdhjlijjaljkilknckdabmgdgenci",
+      "slug": "highadvocacy-capture-revi",
+      "query": "saleshandy",
+      "approxBytes": 940091
+    },
+    {
+      "id": "hgmhmanijnjhaffoampdlllchpolkdnj",
+      "slug": "hunter-email-finder-exten",
+      "query": "hunter email finder",
+      "approxBytes": 1152260
+    },
+    {
+      "id": "aihgkhchhecmambgbonicffgneidgclh",
+      "slug": "email-finder-email-hunter",
+      "query": "hunter email finder",
+      "approxBytes": 7264758
+    },
+    {
+      "id": "bcedmbfnhhcnailoocojgenfmbbpbpha",
+      "slug": "hunter-email-finder",
+      "query": "hunter email finder",
+      "approxBytes": 31927
+    },
+    {
+      "id": "einnffiilpmgldkapbikhkeicohlaapj",
+      "slug": "email-finder-by-snovio",
+      "query": "hunter email finder",
+      "approxBytes": 432077
+    },
+    {
+      "id": "nlipoenfbbikpbjkfpfillcgkoblgpmj",
+      "slug": "awesome-screen-recorder-s",
+      "query": "awesome screenshot",
+      "approxBytes": 9674774
+    },
+    {
+      "id": "mfpiaehgjbbfednooihadalhehabhcjo",
+      "slug": "scrolling-screenshot-tool",
+      "query": "awesome screenshot",
+      "approxBytes": 5996549
+    },
+    {
+      "id": "kfcihfggijplpbcnnbbnckednhcbllah",
+      "slug": "amazing-screenshot-and-an",
+      "query": "awesome screenshot",
+      "approxBytes": 1484773
+    },
+    {
+      "id": "gbjhhnjidcdfianbaiflfogmojgigcba",
+      "slug": "screen-recorder-pro-alter",
+      "query": "loom",
+      "approxBytes": 365376
+    },
+    {
+      "id": "nfaeejdanbkejhbfhkedhmmgopdlkidg",
+      "slug": "loom-downloader",
+      "query": "loom",
+      "approxBytes": 180720
+    },
+    {
+      "id": "aopilihjimeledabjkbgkhaoendonlfg",
+      "slug": "loom-2-youtube-extension",
+      "query": "loom",
+      "approxBytes": 593979
+    },
+    {
+      "id": "oiiaigjnkhngdbnoookogelabohpglmd",
+      "slug": "hubspot-sales",
+      "query": "hubspot sales",
+      "approxBytes": 61916142
+    },
+    {
+      "id": "hplabloglpkgkkakldlgbnjkliakpklg",
+      "slug": "linkmatch-for-hubspot",
+      "query": "hubspot sales",
+      "approxBytes": 6904190
+    },
+    {
+      "id": "jeagdbgpaalhjnbmafappgfkljkaijoi",
+      "slug": "ultatel-for-hubspot-crm",
+      "query": "hubspot sales",
+      "approxBytes": 2848676
+    },
+    {
+      "id": "lojcclojekmpcilbmmlkcilfgegiddcj",
+      "slug": "hubprospect-linkedin-hubs",
+      "query": "hubspot sales",
+      "approxBytes": 115609
+    },
+    {
+      "id": "kndiagbegncemmdbeaoibplcnoclkgbo",
+      "slug": "score-—-company-lookup",
+      "query": "clearbit",
+      "approxBytes": 33313
+    },
+    {
+      "id": "fdpohaocaechififmbbbbbknoalclacl",
+      "slug": "gofullpage-full-page-scre",
+      "query": "gofullpage",
+      "approxBytes": 923007
+    },
+    {
+      "id": "kehafhfdnkhdgbnpeofmhmbibmpnjaof",
+      "slug": "gofullpage-beta-full-page",
+      "query": "gofullpage",
+      "approxBytes": 922007
+    },
+    {
+      "id": "dliepndefmbhmflgmpolafcpddgokdgm",
+      "slug": "fullsnap-full-page-screen",
+      "query": "gofullpage",
+      "approxBytes": 425434
+    },
+    {
+      "id": "iohjgamcilhbgmhbnllfolmkmmekfmci",
+      "slug": "jam",
+      "query": "jam dev",
+      "approxBytes": 5138188
+    },
+    {
+      "id": "oljdbmjhfjnhnpjcehcnkbbjdgnpjdaj",
+      "slug": "openjam",
+      "query": "jam dev",
+      "approxBytes": 293299
+    },
+    {
+      "id": "nkhglmdpkenhkfhcekoblccmgjolfikf",
+      "slug": "multiplayer",
+      "query": "jam dev",
+      "approxBytes": 754390
+    },
+    {
+      "id": "bclpjoclllabojppeplanpoaaihbhmjl",
+      "slug": "tapt",
+      "query": "jam dev",
+      "approxBytes": 1030807
+    },
+    {
+      "id": "okfkdaglfjjjfefdcppliegebpoegaii",
+      "slug": "scribe-ai-documentation-s",
+      "query": "scribe how",
+      "approxBytes": 2083375
+    },
+    {
+      "id": "acibipghcmphbocinifknaalbbhhdacm",
+      "slug": "commure-scribe",
+      "query": "scribe how",
+      "approxBytes": 3202113
+    },
+    {
+      "id": "nncfcjgelepkhpjfkejgkncdfbcfmhom",
+      "slug": "ekascribe-ai-powered-medi",
+      "query": "scribe how",
+      "approxBytes": 1850018
+    },
+    {
+      "id": "eockechpbdeibchakoanhekedmhcmkjb",
+      "slug": "hippo-scribe",
+      "query": "scribe how",
+      "approxBytes": 2809269
+    },
+    {
+      "id": "objfmikcifoabcepfanenmngecemkmng",
+      "slug": "nimbus-extension",
+      "query": "nimbus screenshot",
+      "approxBytes": 5955987
+    },
+    {
+      "id": "kiokdhlcmjagacmcgoikapbjmmhfchbi",
+      "slug": "web-clipper-nimbus",
+      "query": "nimbus screenshot",
+      "approxBytes": 925501
+    },
+    {
+      "id": "bfhiekdkiilhblilanjoplmoocmbeepj",
+      "slug": "full-page-screenshot-scre",
+      "query": "nimbus screenshot",
+      "approxBytes": 905914
+    },
+    {
+      "id": "dlcelhclgobpnegajplgemdhegfiglif",
+      "slug": "my-screen-recordeding",
+      "query": "nimbus screenshot",
+      "approxBytes": 1300617
+    },
+    {
+      "id": "fkemgdlhcecjnmbkahaaghdjlaogahgh",
+      "slug": "tab-tango",
+      "query": "tango workflow",
+      "approxBytes": 63646
+    },
+    {
+      "id": "mobiplnjjaghmnakcmfppnidjianldnd",
+      "slug": "snaption-scribe-tango-alt",
+      "query": "tango workflow",
+      "approxBytes": 425499
+    },
+    {
+      "id": "jiihcciniecimeajcniapbngjjbonjan",
+      "slug": "vidyard-screen-recorder-s",
+      "query": "vidyard",
+      "approxBytes": 22656318
+    },
+    {
+      "id": "fndkmahlkfljihdgbdcphgbcpifiliod",
+      "slug": "downloader-for-vidyard",
+      "query": "vidyard",
+      "approxBytes": 401146
+    },
+    {
+      "id": "fggkaccpbmombhnjkjokndojfgagejfb",
+      "slug": "tactiq-ai-note-taker-for",
+      "query": "tactiq",
+      "approxBytes": 2319274
+    },
+    {
+      "id": "khjklhhhlnbeponjimmaoeefcpgbpgna",
+      "slug": "gpt-for-ecom-product-list",
+      "query": "tactiq",
+      "approxBytes": 720332
+    },
+    {
+      "id": "bdmjbpkcinlkbfjeejlmijlpbhhmmlep",
+      "slug": "meetmint-google-meet-tran",
+      "query": "tactiq",
+      "approxBytes": 346934
+    },
+    {
+      "id": "mmeijimgabbpbgpdklnllpncmdofkcpn",
+      "slug": "screencastify-screen-vide",
+      "query": "screencastify",
+      "approxBytes": 39850753
+    },
+    {
+      "id": "njmplmjcngplhnahhajkebmnaaogpobl",
+      "slug": "snap-screen-recorder",
+      "query": "screencastify",
+      "approxBytes": 312909
+    },
+    {
+      "id": "cdepgbjlkoocpnifahdfjdhlfiamnapm",
+      "slug": "amazing-screen-recorder",
+      "query": "screencastify",
+      "approxBytes": 382389
+    },
+    {
+      "id": "ldipcbpaocekfooobnbcddclnhejkcpn",
+      "slug": "google-scholar-button",
+      "query": "google scholar button",
+      "approxBytes": 67252
+    },
+    {
+      "id": "kdmdpdglmcgeceiapgbgnlhnmohkpcbe",
+      "slug": "lighthouse",
+      "query": "lighthouse",
+      "approxBytes": 1092336
+    },
+    {
+      "id": "aicjjmmfopfdbnodjddmmlbgnabohedm",
+      "slug": "lighthouse",
+      "query": "lighthouse",
+      "approxBytes": 1695235
+    },
+    {
+      "id": "mclkkofklkfljcocdinagocijmpgbhab",
+      "slug": "google-input-tools",
+      "query": "google input tools",
+      "approxBytes": 876585
+    },
+    {
+      "id": "noagjioaihamoljcbelhdlldnmlgnkon",
+      "slug": "definer-word-translator-a",
+      "query": "google dictionary",
+      "approxBytes": 22004230
+    },
+    {
+      "id": "hkhggnncdpfibdhinjiegagmopldibha",
+      "slug": "checker-plus-for-google-c",
+      "query": "checker plus for google calendar",
+      "approxBytes": 1588255
+    },
+    {
+      "id": "oeopbcgkkoapgobdbedcemjljbihmemj",
+      "slug": "checker-plus-for-gmail",
+      "query": "checker plus for gmail",
+      "approxBytes": 1663494
+    },
+    {
+      "id": "nalkmonnmldhpfcpdlbdpljlaajlaphh",
+      "slug": "picture-in-picture-pip-fl",
+      "query": "picture in picture google",
+      "approxBytes": 36416
+    },
+    {
+      "id": "ladkmpkpnkooecmndbadcdkpjkmbkdpa",
+      "slug": "picture-in-picture-pip-fl",
+      "query": "picture in picture google",
+      "approxBytes": 38629
+    },
+    {
+      "id": "iojobdfhlmhcihlfbkhkkngmhhnhcaim",
+      "slug": "awesome-screenshot-–-free",
+      "query": "awesome screenshot",
+      "approxBytes": 30151
+    },
+    {
+      "id": "llagkaomccnfgbalehoaojiiplacggcd",
+      "slug": "full-page-screenshot",
+      "query": "gofullpage",
+      "approxBytes": 5383366
+    },
+    {
+      "id": "mcbpblocgmgfnpjjppndjkmgjaogfceg",
+      "slug": "full-page-screenshot-pdf",
+      "query": "fireshot",
+      "approxBytes": 12636840
+    },
+    {
+      "id": "blillmbchncajnhkjfdnincfndboieik",
+      "slug": "glasp-web-highlighter-pdf",
+      "query": "glasp",
+      "approxBytes": 1771227
+    },
+    {
+      "id": "nmmicjeknamkfloonkhhcjmomieiodli",
+      "slug": "youtube-summary-with-chat",
+      "query": "glasp",
+      "approxBytes": 1404399
+    },
+    {
+      "id": "difoiogjjojoaoomphldepapgpbgkhkb",
+      "slug": "sider-chat-with-all-ai-gp",
+      "query": "sider ai",
+      "approxBytes": 29842085
+    },
+    {
+      "id": "pninphncmkphpjgfffammoenglghcjii",
+      "slug": "perplexity",
+      "query": "perplexity",
+      "approxBytes": 697520
+    },
+    {
+      "id": "ffppmilmeaekegkpckebkeahjgmhggpj",
+      "slug": "complexity-perplexity-ai",
+      "query": "perplexity",
+      "approxBytes": 2186755
+    },
+    {
+      "id": "npdkkcjlmhcnnaoobfdjndibfkkhhdfn",
+      "slug": "read-aloud-tts-text-to-sp",
+      "query": "read ai",
+      "approxBytes": 1025731
+    },
+    {
+      "id": "hehggadaopoacecdllhhajmbjkdcmajg",
+      "slug": "chatgpt",
+      "query": "chatgpt",
+      "approxBytes": 7270103
+    },
+    {
+      "id": "fmomjhjnmgpknbabfpojgifokaibeoje",
+      "slug": "lightsession-for-chatgpt",
+      "query": "chatgpt",
+      "approxBytes": 186715
+    },
+    {
+      "id": "fcoeoabgfenejglbffodgkkbkcdhcgfn",
+      "slug": "claude",
+      "query": "claude",
+      "approxBytes": 7573841
+    },
+    {
+      "id": "hdcebgopakdpcpbdbjhmddbanelbjofn",
+      "slug": "grammar-wise",
+      "query": "languagetool",
+      "approxBytes": 1071891
+    },
+    {
+      "id": "iaiomicjabeggjcfkbimgmglanimpnae",
+      "slug": "tab-session-manager",
+      "query": "session buddy",
+      "approxBytes": 746632
+    },
+    {
+      "id": "fiabciakcmgepblmdkmemdbbkilneeeh",
+      "slug": "tab-suspender",
+      "query": "tab suspender",
+      "approxBytes": 2424211
+    },
+    {
+      "id": "hdkgmkicdpmnfcapchaabckmcmjldieo",
+      "slug": "momentum",
+      "query": "momentum",
+      "approxBytes": 63051
+    },
+    {
+      "id": "cnkdjjdmfiffagllbiiilooaoofcoeff",
+      "slug": "tab-manager-plus-for-chro",
+      "query": "tab manager plus",
+      "approxBytes": 3866057
+    },
+    {
+      "id": "bdoeepieaopdkhmphnkhpfidibnlhhod",
+      "slug": "tab-manager-plus-plus",
+      "query": "tab manager plus",
+      "approxBytes": 192847
+    },
+    {
+      "id": "pdimbjllbpmcpojgiaccdhpmbeggadmm",
+      "slug": "tab-manager-plus",
+      "query": "tab manager plus",
+      "approxBytes": 116534
+    },
+    {
+      "id": "dneiffjipkkinmcpploifdknmhlmfbhc",
+      "slug": "tasks-to-do-task-list-by",
+      "query": "workona",
+      "approxBytes": 113842
+    },
+    {
+      "id": "ldpochfccmkkmhdbclfhpagapcfdljkj",
+      "slug": "decentraleyes",
+      "query": "decentraleyes",
+      "approxBytes": 7198412
+    },
+    {
+      "id": "pkehgijcmpdhfbdbbnkijodmdjhbjlgp",
+      "slug": "privacy-badger",
+      "query": "privacy badger",
+      "approxBytes": 3310309
+    },
+    {
+      "id": "ohahllgiabjaoigichmmfljhkcfikeof",
+      "slug": "adblocker-ultimate",
+      "query": "adblock plus",
+      "approxBytes": 24259851
+    },
+    {
+      "id": "cmedhionkhpnakcndndgjdbohmhepckk",
+      "slug": "adblock-for-youtube",
+      "query": "adblock",
+      "approxBytes": 639895
+    },
+    {
+      "id": "kdkekhajgkgkocnnohkajiamohjcjfjj",
+      "slug": "clearurls2",
+      "query": "clearurls",
+      "approxBytes": 938541
+    },
+    {
+      "id": "bkdgflcldnnnapblkhphbgpggdiikppg",
+      "slug": "duckduckgo-search-tracker",
+      "query": "duckduckgo",
+      "approxBytes": 5388848
+    },
+    {
+      "id": "jplgfhpmjnbigmhklmmbgecoobifkmpa",
+      "slug": "proton-vpn-fast-secure",
+      "query": "proton vpn",
+      "approxBytes": 2730508
+    },
+    {
+      "id": "ghmbeldphafepmbegfdlkpapadhbakde",
+      "slug": "proton-pass-free-password",
+      "query": "proton vpn",
+      "approxBytes": 13381625
+    },
+    {
+      "id": "eiaeiblijfjekdanodkjadfinkhbfgcd",
+      "slug": "nordpass®-password-manage",
+      "query": "nordpass",
+      "approxBytes": 10841346
+    },
+    {
+      "id": "ffbkglfijbcbgblgflchnbphjdllaogb",
+      "slug": "cyberghost-vpn-–-proxy-fo",
+      "query": "cyberghost",
+      "approxBytes": 1397118
+    },
+    {
+      "id": "pbkgifljdgkhlmlmgbalmcknbhbggmei",
+      "slug": "cyberghost-cookie-cleaner",
+      "query": "cyberghost",
+      "approxBytes": 777422
+    },
+    {
+      "id": "igjpcenkahclnlkcldhphacgmfilbefd",
+      "slug": "1password-saas-manager",
+      "query": "1password",
+      "approxBytes": 2324166
+    },
+    {
+      "id": "pnlccmojcmeohlpggmfnbbiapkmbliob",
+      "slug": "roboform-password-manager",
+      "query": "roboform",
+      "approxBytes": 7797668
+    },
+    {
+      "id": "hgejhpdhgknnbiiabjjamepdojgldbhn",
+      "slug": "adcrunch-undetectable-adb",
+      "query": "ublock origin lite",
+      "approxBytes": 9982687
+    },
+    {
+      "id": "cdjeijkaenbacnboodpgimdfdacileaj",
+      "slug": "loulach-ad-blocks",
+      "query": "ublock origin lite",
+      "approxBytes": 10410785
+    },
+    {
+      "id": "pbianeglgfnkldfkpjjijhgfbbkhkahg",
+      "slug": "best-adblock-for-chrome-a",
+      "query": "ublock origin lite",
+      "approxBytes": 15473285
+    },
+    {
+      "id": "jaijfliolgohjgjmjgmkgjfljgfggcje",
+      "slug": "adblocker-plus-—-private",
+      "query": "ublock origin lite",
+      "approxBytes": 1898114
+    },
+    {
+      "id": "fljgikjeepfpmkkcgjaoiodcejdifdcd",
+      "slug": "ublocker-original-—-adwar",
+      "query": "ublock origin lite",
+      "approxBytes": 2024550
+    },
+    {
+      "id": "femdnbckdgobaelpmbbajpidneljkjaa",
+      "slug": "ublock-dynamic-—-ad-block",
+      "query": "ublock origin lite",
+      "approxBytes": 5817360
+    },
+    {
+      "id": "gbghmolkliahkeekflofoaiofibligjf",
+      "slug": "ad-blocker-helper-for-you",
+      "query": "ublock origin lite",
+      "approxBytes": 100759
+    },
+    {
+      "id": "hnmpcagpplmpfojmgmnngilcnanddlhb",
+      "slug": "free-vpn-for-chrome-vpn-e",
+      "query": "ublock origin lite",
+      "approxBytes": 17073681
+    },
+    {
+      "id": "liadfegfkenpoojbgagkllfehacogeco",
+      "slug": "sm-clean-view",
+      "query": "ublock origin lite",
+      "approxBytes": 9315820
+    },
+    {
+      "id": "ihcjicgdanjaechkgeegckofjjedodee",
+      "slug": "malwarebytes-browser-guar",
+      "query": "malwarebytes",
+      "approxBytes": 33399646
+    },
+    {
+      "id": "bdnmbmckbekibamnoenjkgmllboffdca",
+      "slug": "malwarebytes-browser-guar",
+      "query": "malwarebytes",
+      "approxBytes": 33399625
+    },
+    {
+      "id": "hbgofhmiafcgpifleofoggaacficgjcm",
+      "slug": "linkwash",
+      "query": "clearurls",
+      "approxBytes": 71541
+    },
+    {
+      "id": "lhkadbpkokglkdddcgnjhcphgochimpc",
+      "slug": "trailclean",
+      "query": "clearurls",
+      "approxBytes": 15692
+    },
+    {
+      "id": "aohmbahmabficbpaleikljpkmdopmccj",
+      "slug": "reroute-url-rewrite-rules",
+      "query": "clearurls",
+      "approxBytes": 190495
+    },
+    {
+      "id": "gkeojjjcdcopjkbelgbcpckplegclfeg",
+      "slug": "adguard-extra",
+      "query": "adguard",
+      "approxBytes": 974820
+    },
+    {
+      "id": "mglpocjcjbekdckiahfhagndealpkpbj",
+      "slug": "adguard-extra-beta",
+      "query": "adguard",
+      "approxBytes": 974821
+    },
+    {
+      "id": "flbpjbdbniigclhibiemmeopcnfimajj",
+      "slug": "adguard-home-control",
+      "query": "adguard",
+      "approxBytes": 479032
+    },
+    {
+      "id": "hhdobjgopfphlmjbmnpglhfcgppchgje",
+      "slug": "adguard-vpn-free-secure-p",
+      "query": "adguard",
+      "approxBytes": 5062071
+    },
+    {
+      "id": "apjcbfpjihpedihablmalmbbhjpklbdf",
+      "slug": "adguard-adblocker-beta",
+      "query": "adguard",
+      "approxBytes": 32140020
+    },
+    {
+      "id": "kfjjacionkafnmnjhdghdfoinihnijgn",
+      "slug": "adguard-vpn-beta",
+      "query": "adguard",
+      "approxBytes": 5061848
+    },
+    {
+      "id": "giebhpbpfgmeloaniakgkhbcdcondhne",
+      "slug": "adguard-home-central-mana",
+      "query": "adguard",
+      "approxBytes": 123887
+    },
+    {
+      "id": "fpgmikfpfkngedmokodbbmgnbbjhedgm",
+      "slug": "adguard-home-toggle",
+      "query": "adguard",
+      "approxBytes": 65680
+    },
+    {
+      "id": "gnoaanpbfnjakaddkecnnamnfkebhgle",
+      "slug": "cookie-guardian-auto-dele",
+      "query": "cookie auto delete",
+      "approxBytes": 87344
+    },
+    {
+      "id": "kceglpglilklghkgofolieongaolnaob",
+      "slug": "cookie-auto-delete",
+      "query": "cookie auto delete",
+      "approxBytes": 62577
+    },
+    {
+      "id": "kcgpggonjhmeaejebeoeomdlohicfhce",
+      "slug": "cookie-remover-clear-remo",
+      "query": "cookie auto delete",
+      "approxBytes": 318802
+    },
+    {
+      "id": "jofioghmpdcgiiobkhmdojhjbjiejfbd",
+      "slug": "cookie-autodelete-v3",
+      "query": "cookie auto delete",
+      "approxBytes": 523901
+    },
+    {
+      "id": "pfkgmfddjojnoekblkdgpgmehpagjflg",
+      "slug": "auto-delete-cookies-on-ta",
+      "query": "cookie auto delete",
+      "approxBytes": 299517
+    },
+    {
+      "id": "ghnodpmkiilfdelcloblidoeecblgbfp",
+      "slug": "auto-delete-cookies-for-p",
+      "query": "cookie auto delete",
+      "approxBytes": 1483559
+    },
+    {
+      "id": "ocegfljbejgdbldeggooodmnijjafhkf",
+      "slug": "cookie-cleaner-pro-auto-d",
+      "query": "cookie auto delete",
+      "approxBytes": 53155
+    },
+    {
+      "id": "khjccacliojejgdnnaphdobdnlbhjifd",
+      "slug": "auto-delete-cookies",
+      "query": "cookie auto delete",
+      "approxBytes": 25662
+    },
+    {
+      "id": "aggadloggaflppnahldcfmhhedonhjia",
+      "slug": "crumbclear-auto-delete-co",
+      "query": "cookie auto delete",
+      "approxBytes": 105836
+    },
+    {
+      "id": "lecjahllepkiamfeaiaibikpobbdddnk",
+      "slug": "crumble-auto-delete-cooki",
+      "query": "cookie auto delete",
+      "approxBytes": 477338
+    },
+    {
+      "id": "lgblnfidahcdcjddiepkckcfdhpknnjh",
+      "slug": "ad-blocker-stands-adblock",
+      "query": "adblock",
+      "approxBytes": 2074962
+    },
+    {
+      "id": "jiaopkfkampgnnkckajcbdgannoipcne",
+      "slug": "adblock-unlimited-adblock",
+      "query": "adblock",
+      "approxBytes": 12538261
+    },
+    {
+      "id": "gekdekpbfehejjiecgonmgmepbdnaggp",
+      "slug": "total-adblock-ad-blocker",
+      "query": "adblock",
+      "approxBytes": 34916560
+    },
+    {
+      "id": "jpkfgepcmmchgfbjblnodjhldacghenp",
+      "slug": "pie-adblock-a-powerful-fr",
+      "query": "adblock",
+      "approxBytes": 7065299
+    },
+    {
+      "id": "ehfcoplbhoohillcmlophcfghpeilfjc",
+      "slug": "luna-adblock-for-youtube",
+      "query": "adblock",
+      "approxBytes": 5582678
+    },
+    {
+      "id": "jpefmbpcbebpjpmelobfakahfdcgcmkl",
+      "slug": "adblock-for-youtube",
+      "query": "adblock",
+      "approxBytes": 391433
+    },
+    {
+      "id": "mlomiejdfkolichcflejclcbmpeaniij",
+      "slug": "ghostery-adblocker-for-pr",
+      "query": "ghostery",
+      "approxBytes": 8421871
+    },
+    {
+      "id": "nohlmehacfnlahodefnmhpbheknlilll",
+      "slug": "creepy-peeper",
+      "query": "ghostery",
+      "approxBytes": 351419
+    },
+    {
+      "id": "balmmnpfeoooidkpdgkjhhbkihgigfdf",
+      "slug": "traffic-pill",
+      "query": "ghostery",
+      "approxBytes": 311682
+    },
+    {
+      "id": "ahnanjpbkghcdgmlchbcfoiefnifjeni",
+      "slug": "no-script-suite-lite",
+      "query": "noscript",
+      "approxBytes": 143719
+    },
+    {
+      "id": "onedokhafbakmhkblnokgjcliehfognj",
+      "slug": "script-blocker-ultimate-n",
+      "query": "noscript",
+      "approxBytes": 45072
+    },
+    {
+      "id": "dhmjkcnmfajodmlghfjdhemjfjkangok",
+      "slug": "dj-noscript",
+      "query": "noscript",
+      "approxBytes": 117659
+    },
+    {
+      "id": "bmafbkjjmmcmckabcibobnicmfafpmmg",
+      "slug": "origrab-bulk-image-downlo",
+      "query": "noscript",
+      "approxBytes": 38773
+    },
+    {
+      "id": "bikgiegpacfoiilfbgpmndimplmjikpb",
+      "slug": "vk-реклама-pixel-detector",
+      "query": "noscript",
+      "approxBytes": 37850
+    },
+    {
+      "id": "doojmbjmlfjjnbmnoijecmcbfeoakpjm",
+      "slug": "noscript",
+      "query": "noscript",
+      "approxBytes": 846748
+    },
+    {
+      "id": "amkahembcklobdkoaaepgfpmdnobmdkh",
+      "slug": "search-with-duckduckgo",
+      "query": "duckduckgo",
+      "approxBytes": 575977
+    },
+    {
+      "id": "ifbidhibhedohacondenjgoahnoidblm",
+      "slug": "duckduckgo-to-google",
+      "query": "duckduckgo",
+      "approxBytes": 21891
+    },
+    {
+      "id": "jmmkhgopncnabnhkedjfbeappnhfecej",
+      "slug": "duckduckgo-enhancer",
+      "query": "duckduckgo",
+      "approxBytes": 14275
+    },
+    {
+      "id": "fepjgbgflmnaieiodmkkclhjfihdhoid",
+      "slug": "duckduckgo-search-context",
+      "query": "duckduckgo",
+      "approxBytes": 9053
+    },
+    {
+      "id": "faoilnlkccdjdkpljainiiimmijofmpd",
+      "slug": "duckduckgo-no-ai-search",
+      "query": "duckduckgo",
+      "approxBytes": 15328
+    },
+    {
+      "id": "gagkgkcgcfmbgnapiajgkljenmegdpgm",
+      "slug": "google-search-with-duckdu",
+      "query": "duckduckgo",
+      "approxBytes": 107601
+    },
+    {
+      "id": "peejgoigkpplepmhfloekijbnneikjcb",
+      "slug": "duckduckgo-hiderdisguiser",
+      "query": "duckduckgo",
+      "approxBytes": 55187
+    },
+    {
+      "id": "bichkbljloleiknhpcahefmldggajfab",
+      "slug": "duckduckgo-send-email-for",
+      "query": "duckduckgo",
+      "approxBytes": 63293
+    },
+    {
+      "id": "padgaefffafjjdnhgapchihmifoklphg",
+      "slug": "hide-w3schools-on-duckduc",
+      "query": "duckduckgo",
+      "approxBytes": 37642
+    },
+    {
+      "id": "mmfgafbkmdfipjldopmmbjkggebhmhij",
+      "slug": "ad-blocker-for-chrome-–-t",
+      "query": "anti tracker",
+      "approxBytes": 1682173
+    },
+    {
+      "id": "aeacakanaldjkllcmigolpcokkpfncmc",
+      "slug": "adblock-network-—-firewal",
+      "query": "anti tracker",
+      "approxBytes": 905087
+    },
+    {
+      "id": "flliilndjeohchalpbbcdekjklbdgfkk",
+      "slug": "avira-browser-safety",
+      "query": "anti tracker",
+      "approxBytes": 1755306
+    },
+    {
+      "id": "imhhfjfjfhjjjgaedcanngoffjmcblgi",
+      "slug": "trend-micro-id-protection",
+      "query": "anti tracker",
+      "approxBytes": 6808215
+    },
+    {
+      "id": "aemffjkmgcepimloclpkecifcnipnodh",
+      "slug": "adlock-free-ad-blocker-pr",
+      "query": "anti tracker",
+      "approxBytes": 4912362
+    },
+    {
+      "id": "bffpmpocagkbhblndcmecfnhojghhcdk",
+      "slug": "findmygear-–-bluetooth-de",
+      "query": "anti tracker",
+      "approxBytes": 135439
+    },
+    {
+      "id": "gabhkekgppoioccbbdoihlnbkkblhokb",
+      "slug": "cleanweb-anti-tracker-deb",
+      "query": "anti tracker",
+      "approxBytes": 1426137
+    },
+    {
+      "id": "pofolffdhjffglfphiagpbnlegjbnbhp",
+      "slug": "redirect-blocker-–-stop-r",
+      "query": "anti tracker",
+      "approxBytes": 310994
+    },
+    {
+      "id": "jcbjcocinigpbgfpnhlpagidbmlngnnn",
+      "slug": "adblock-for-browser",
+      "query": "anti tracker",
+      "approxBytes": 809070
+    },
+    {
+      "id": "ednmmbbodkckdhkdbndnopjmfgkoclod",
+      "slug": "swoop-solana-memecoin-ter",
+      "query": "anti tracker",
+      "approxBytes": 2767471
+    },
+    {
+      "id": "fiampdgiklkkgceepjoecoaiienkmmdl",
+      "slug": "dashlane-onoff-switch-for",
+      "query": "dashlane",
+      "approxBytes": 5313
+    },
+    {
+      "id": "ffemicnagndpapmgghkccbhedmcecfbf",
+      "slug": "lastpass-password-generat",
+      "query": "lastpass",
+      "approxBytes": 5344
+    },
+    {
+      "id": "dohgalhbnpfpjebgjdbpellecgjkkpnl",
+      "slug": "lastpass-to-passwd-migrat",
+      "query": "lastpass",
+      "approxBytes": 20865
+    },
+    {
+      "id": "epploapfmppgiampjnpeolbofdjagbhc",
+      "slug": "icon-toggle-for-lastpass",
+      "query": "lastpass",
+      "approxBytes": 68959
+    },
+    {
+      "id": "dfmpbcllbbhegonagmfndllcphaggcfk",
+      "slug": "lastpass-switch",
+      "query": "lastpass",
+      "approxBytes": 9691
+    },
+    {
+      "id": "hbkfmkahandehhbdlgbfhaeacecfeceo",
+      "slug": "amaranth-password-manager",
+      "query": "lastpass",
+      "approxBytes": 79738
+    },
+    {
+      "id": "lpehfmnjfpplhciccdfonamekjdeggla",
+      "slug": "枢密密码管理器",
+      "query": "lastpass",
+      "approxBytes": 141614
+    },
+    {
+      "id": "jnkpcamedbckemcinkojejkcolggbgbd",
+      "slug": "ekamdasha-pass",
+      "query": "lastpass",
+      "approxBytes": 58218
+    },
+    {
+      "id": "gejiddohjgogedgjnonbofjigllpkmbf",
+      "slug": "1password-nightly-–-passw",
+      "query": "1password",
+      "approxBytes": 18638689
+    },
+    {
+      "id": "khgocmkkpikpnmmkgmdnfckapcdkgfaf",
+      "slug": "1password-beta-–-password",
+      "query": "1password",
+      "approxBytes": 18447849
+    },
+    {
+      "id": "mhelapmjbokoddhlgokolgmmfakdhmha",
+      "slug": "block-1password-on-domain",
+      "query": "1password",
+      "approxBytes": 13047
+    },
+    {
+      "id": "eneiebjlnaldjnghelnajjgoaecgafbe",
+      "slug": "1password-exclude",
+      "query": "1password",
+      "approxBytes": 265754
+    },
+    {
+      "id": "jionjjbapgglmpppibmnpongijogigmj",
+      "slug": "promptgum-ai-prompt-manag",
+      "query": "1password",
+      "approxBytes": 1547833
+    },
+    {
+      "id": "ebcpahcihmnibmplnblcikgjiicmpcff",
+      "slug": "password-filler",
+      "query": "1password",
+      "approxBytes": 26415
+    },
+    {
+      "id": "fkjgkiibebdhlkcninpfdidmchjfhjob",
+      "slug": "knockout",
+      "query": "1password",
+      "approxBytes": 8910281
+    },
+    {
+      "id": "knbiikmmigbihjikgcdldodpiailfjgb",
+      "slug": "whistle-bookmark-launcher",
+      "query": "1password",
+      "approxBytes": 406580
+    },
+    {
+      "id": "eiadekoaikejlgdbkbdfeijglgfdalml",
+      "slug": "webrtc-leak-prevent",
+      "query": "webrtc leak prevent",
+      "approxBytes": 18058
+    },
+    {
+      "id": "bppamachkoflopbagkdoflbgfjflfnfl",
+      "slug": "webrtc-leak-shield",
+      "query": "webrtc leak prevent",
+      "approxBytes": 187369
+    },
+    {
+      "id": "bkmmlbllpjdpgcgdohbaghfaecnddhni",
+      "slug": "webrtc-protect-protect-ip",
+      "query": "webrtc leak prevent",
+      "approxBytes": 151554
+    },
+    {
+      "id": "fjkmabmdepjfammlpliljpnbhleegehm",
+      "slug": "webrtc-control",
+      "query": "webrtc leak prevent",
+      "approxBytes": 53290
+    },
+    {
+      "id": "ckdpobpfcmaimckielbjokndgdpelhef",
+      "slug": "webrtc-leak-shield",
+      "query": "webrtc leak prevent",
+      "approxBytes": 169919
+    },
+    {
+      "id": "amlaiiojafdlfmaoopjccacckcmlakjd",
+      "slug": "myipfoo-webrtc-blocker",
+      "query": "webrtc leak prevent",
+      "approxBytes": 32412
+    },
+    {
+      "id": "glhbpajpbmkcoogefpgcaadpjgmfoeid",
+      "slug": "nimo-tv-antilag-webrtc-le",
+      "query": "webrtc leak prevent",
+      "approxBytes": 21555
+    },
+    {
+      "id": "jaoafpkngncfpfggjefnekilbkcpjdgp",
+      "slug": "free-vpn-proxy-vpn-for-ch",
+      "query": "webrtc leak prevent",
+      "approxBytes": 2987493
+    },
+    {
+      "id": "fcfhplploccackoneaefokcmbjfbkenj",
+      "slug": "free-vpn-for-chrome-vpn-p",
+      "query": "webrtc leak prevent",
+      "approxBytes": 1382811
+    },
+    {
+      "id": "bfidboloedlamgdmenmlbipfnccokknp",
+      "slug": "purevpn-proxy-best-vpn-fo",
+      "query": "webrtc leak prevent",
+      "approxBytes": 5643646
+    },
+    {
+      "id": "bocfkolocmjlppojaolpjkplondmgkcf",
+      "slug": "mailpossum-compress-video",
+      "query": "privacy possum",
+      "approxBytes": 152253
+    },
+    {
+      "id": "epdnjmipegnbehbahblcaamieihncboo",
+      "slug": "scout-vault",
+      "query": "bitwarden",
+      "approxBytes": 16413226
+    },
+    {
+      "id": "gbphpnhcpemmchlfafbgbjgjpmjmppkk",
+      "slug": "gateholm-vault",
+      "query": "bitwarden",
+      "approxBytes": 14412294
+    },
+    {
+      "id": "blfgandfpnmfnfhfahcbfafommabkaid",
+      "slug": "fusionpass-password-manag",
+      "query": "bitwarden",
+      "approxBytes": 7316776
+    },
+    {
+      "id": "kloimhjdbmgfmlcjelmhkddodpglckkb",
+      "slug": "bytewarden-password-manag",
+      "query": "bitwarden",
+      "approxBytes": 23568185
+    },
+    {
+      "id": "apobpbdbjickpekiimlnpjaldcklfhep",
+      "slug": "bitwarden-dialog-tweaks",
+      "query": "bitwarden",
+      "approxBytes": 5899
+    },
+    {
+      "id": "pomlcbogekpcooppkmjhdjalddakgmlo",
+      "slug": "boltwarden",
+      "query": "bitwarden",
+      "approxBytes": 212103
+    },
+    {
+      "id": "dfjjkaikjkemjhjnpmbimmlbbccngmjb",
+      "slug": "bw-lite",
+      "query": "bitwarden",
+      "approxBytes": 107216
+    },
+    {
+      "id": "ieaiaclmomgdnlelnfnhonjajpofjomn",
+      "slug": "litewarden-password-manag",
+      "query": "bitwarden",
+      "approxBytes": 647805
+    },
+    {
+      "id": "iplggehdmbbndlednajekcfmcokbnnlj",
+      "slug": "saigon-safe",
+      "query": "bitwarden",
+      "approxBytes": 31208894
+    },
+    {
+      "id": "lanfdkkpgfjfdikkncbnojekcppdebfp",
+      "slug": "canvas-fingerprint-defend",
+      "query": "fingerprint defender",
+      "approxBytes": 49217
+    },
+    {
+      "id": "olnbjpaejebpnokblkepbphhembdicik",
+      "slug": "webgl-fingerprint-defende",
+      "query": "fingerprint defender",
+      "approxBytes": 55234
+    },
+    {
+      "id": "fhkphphbadjkepgfljndicmgdlndmoke",
+      "slug": "font-fingerprint-defender",
+      "query": "fingerprint defender",
+      "approxBytes": 47630
+    },
+    {
+      "id": "pcbjiidheaempljdefbdplebgdgpjcbe",
+      "slug": "audiocontext-fingerprint",
+      "query": "fingerprint defender",
+      "approxBytes": 48804
+    },
+    {
+      "id": "kadocklfjjaaekpjhmpbkbjkhloacing",
+      "slug": "webgpu-fingerprint-defend",
+      "query": "fingerprint defender",
+      "approxBytes": 47794
+    },
+    {
+      "id": "niphfcamineobpiggefmngniahlpipah",
+      "slug": "clientrects-fingerprint-d",
+      "query": "fingerprint defender",
+      "approxBytes": 48616
+    },
+    {
+      "id": "nomnklagbgmgghhjidfhnoelnjfndfpd",
+      "slug": "canvas-blocker-fingerprin",
+      "query": "fingerprint defender",
+      "approxBytes": 60203
+    },
+    {
+      "id": "meojnmfhjkahlfcecpdcdgjclcilmaij",
+      "slug": "all-fingerprint-defender",
+      "query": "fingerprint defender",
+      "approxBytes": 87662
+    },
+    {
+      "id": "libgdijhcidhkeigehfhnpoiiehjfcbe",
+      "slug": "canvas-tab-shield-quiz-te",
+      "query": "canvas blocker",
+      "approxBytes": 231576
+    },
+    {
+      "id": "lkkihcggnfiblopocdehbmmpibfhmogn",
+      "slug": "canvas-tab-switch-blocker",
+      "query": "canvas blocker",
+      "approxBytes": 51201
+    },
+    {
+      "id": "ailcnoigddfddkfnppjcgjijaoehiime",
+      "slug": "canvasninja-–-tab-detecti",
+      "query": "canvas blocker",
+      "approxBytes": 20044385
+    },
+    {
+      "id": "gfpnfbkflmiijpmfknhjbaoiippanmhh",
+      "slug": "canvas-hack",
+      "query": "canvas blocker",
+      "approxBytes": 6178528
+    },
+    {
+      "id": "jbjhhnmnhmmfnojfaamioikmnhelfmnj",
+      "slug": "advanced-image-blocker",
+      "query": "canvas blocker",
+      "approxBytes": 195851
+    },
+    {
+      "id": "facgnnelgcipeopfbjcajpaibhhdjgcp",
+      "slug": "fingerprint-spoofer",
+      "query": "canvas blocker",
+      "approxBytes": 16382103
+    },
+    {
+      "id": "ikclbgejgcbdlhjmckecmdljlpbhmbmf",
+      "slug": "https-everywhere",
+      "query": "https everywhere",
+      "approxBytes": 42751
+    },
+    {
+      "id": "hbapdpeemoojbophdfndmlgdhppljgmp",
+      "slug": "keywords-everywhere-keywo",
+      "query": "https everywhere",
+      "approxBytes": 1275786
+    },
+    {
+      "id": "jmandnadineideoebcmaekgaccoagnki",
+      "slug": "filter-anything-everywher",
+      "query": "https everywhere",
+      "approxBytes": 202337
+    },
+    {
+      "id": "jhhafkobmfjlcfppjenldjalejnfhcfk",
+      "slug": "secure-kit",
+      "query": "https everywhere",
+      "approxBytes": 648953
+    },
+    {
+      "id": "fbicjkgfobeeimgoplhgjjikdflfnhkd",
+      "slug": "force-https-browse-secure",
+      "query": "https everywhere",
+      "approxBytes": 32624
+    },
+    {
+      "id": "bmhkdngdngchlneelllmdennfpmepbnc",
+      "slug": "hide-comments-everywhere",
+      "query": "https everywhere",
+      "approxBytes": 761719
+    },
+    {
+      "id": "heienainncnjjejmamdkmbbfmblpffjj",
+      "slug": "wayback-everywhere",
+      "query": "https everywhere",
+      "approxBytes": 301093
+    },
+    {
+      "id": "jjghhkepijgakdammjldcbnjehfkfmha",
+      "slug": "salesforce",
+      "query": "https everywhere",
+      "approxBytes": 3174779
+    },
+    {
+      "id": "omdakjcmkglenbhjadbccaookpfjihpa",
+      "slug": "tunnelbear-vpn",
+      "query": "https everywhere",
+      "approxBytes": 9695052
+    },
+    {
+      "id": "jeoacafpbcihiomhlakheieifhpjdfeo",
+      "slug": "disconnect-—-tracker-prot",
+      "query": "disconnect",
+      "approxBytes": 23153609
+    },
+    {
+      "id": "faimofmennfcdnfmhilbhlhlhnfmpdel",
+      "slug": "social-disconnect-plus",
+      "query": "disconnect",
+      "approxBytes": 75170
+    },
+    {
+      "id": "fgnhdlklokjjinjbhdacdmjidhndamip",
+      "slug": "disconnect-for-youtube",
+      "query": "disconnect",
+      "approxBytes": 186998
+    },
+    {
+      "id": "ponbcmfcldmbhlpojlhonkgblhnjfilb",
+      "slug": "linkedin-—-disconnect-hel",
+      "query": "disconnect",
+      "approxBytes": 35020
+    },
+    {
+      "id": "adlpodnneegcnbophopdmhedicjbcgco",
+      "slug": "free-vpn-for-chrome-troyw",
+      "query": "disconnect",
+      "approxBytes": 3603913
+    },
+    {
+      "id": "ippeamkgdgiiifinjbpcfbojijcnjpgm",
+      "slug": "offline-switch",
+      "query": "disconnect",
+      "approxBytes": 38200521
+    },
+    {
+      "id": "dgdnbajgilcolaicljijalhgpjcaagpm",
+      "slug": "zd-disconnection-alert",
+      "query": "disconnect",
+      "approxBytes": 10771
+    },
+    {
+      "id": "heaihgnekljidnedjabfibmlpikhmhmg",
+      "slug": "one-ring-—-ringcom-live-v",
+      "query": "disconnect",
+      "approxBytes": 112967
+    },
+    {
+      "id": "fgcngeihbacfndglmmmdkkdlhgndkaaf",
+      "slug": "windscribe-experimental-b",
+      "query": "windscribe",
+      "approxBytes": 17073751
+    },
+    {
+      "id": "oikocehclndlhdjcnjdfnkeopdggbibh",
+      "slug": "proton-pass",
+      "query": "proton pass",
+      "approxBytes": 2978
+    },
+    {
+      "id": "hlaiofkbmjenhgeinjlmkafaipackfjh",
+      "slug": "proton-pass-beta",
+      "query": "proton pass",
+      "approxBytes": 13381644
+    },
+    {
+      "id": "apdnocgoelfbjpfpaldggpnlnogpajji",
+      "slug": "mindvault-password-manage",
+      "query": "proton pass",
+      "approxBytes": 2336718
+    },
+    {
+      "id": "gjnodkdancmfechomegflgnlaponcnin",
+      "slug": "keetar",
+      "query": "proton pass",
+      "approxBytes": 1658439
+    },
+    {
+      "id": "dhjifnfgcophpgljifahbljghhbahjil",
+      "slug": "aliases-for-fastmail",
+      "query": "proton pass",
+      "approxBytes": 168812
+    },
+    {
+      "id": "cllklgffiifegpgbpaemekbkgehbeigh",
+      "slug": "ai-art-generator",
+      "query": "proton pass",
+      "approxBytes": 70569
+    },
+    {
+      "id": "gphocmbdfjkfghmmdcdghoemljoidkgl",
+      "slug": "microsoft-word-translator",
+      "query": "proton pass",
+      "approxBytes": 144168
+    },
+    {
+      "id": "mblmjcogbjicpmhhjmpgjeiaophchpji",
+      "slug": "ai-image-editor-nano-bana",
+      "query": "proton pass",
+      "approxBytes": 582121
+    },
+    {
+      "id": "fjonldepnpkjnldjhkpinojaeklmdhmp",
+      "slug": "passphrase-—-générateur-d",
+      "query": "proton pass",
+      "approxBytes": 16562
+    },
+    {
+      "id": "fjoaledfpmneenckfbpdfhkmimnjocfa",
+      "slug": "vpn-for-chrome-nordvpn-pr",
+      "query": "nordvpn",
+      "approxBytes": 3998527
+    },
+    {
+      "id": "jjblgeoaolomehjfhklmbbffgnhmgnfp",
+      "slug": "link-vpn",
+      "query": "nordvpn",
+      "approxBytes": 775140
+    },
+    {
+      "id": "moolomglfoclpbkeocchaeipgcjmnjdp",
+      "slug": "seo-autofill-pro-roboform",
+      "query": "roboform",
+      "approxBytes": 28458
+    },
+    {
+      "id": "pcaodonmepeopcfcpmcopjkejogbfhed",
+      "slug": "roboforms",
+      "query": "roboform",
+      "approxBytes": 61032
+    },
+    {
+      "id": "dahpnieihmekehjmhfbmkpapddccmpnd",
+      "slug": "weblatch-vault-—-local-pa",
+      "query": "roboform",
+      "approxBytes": 53820
+    },
+    {
+      "id": "bhghoamapcdpbohphigoooaddinpkbai",
+      "slug": "authenticator",
+      "query": "authenticator",
+      "approxBytes": 3012522
+    },
+    {
+      "id": "iklgijhacenjgjgdnpnohbafpbmnccek",
+      "slug": "2-authenticator",
+      "query": "authenticator",
+      "approxBytes": 3394751
+    },
+    {
+      "id": "gmohoglkppnemohbcgjakmgengkeaphi",
+      "slug": "2fa-authenticator",
+      "query": "authenticator",
+      "approxBytes": 749873
+    },
+    {
+      "id": "ebhcbenbgjmaebpgbldimndmfomjmphd",
+      "slug": "2fa-authenticator",
+      "query": "authenticator",
+      "approxBytes": 917585
+    },
+    {
+      "id": "bbphmbmmpomfelajledgdkgclfekilei",
+      "slug": "authenticator-app",
+      "query": "authenticator",
+      "approxBytes": 650633
+    },
+    {
+      "id": "lgndjfkadlbpaifdpbbobdodbaiaiakb",
+      "slug": "authenticator-app",
+      "query": "authenticator",
+      "approxBytes": 647449
+    },
+    {
+      "id": "pnbabdldpneocemigmicebglmmfcjccm",
+      "slug": "authenticator-app",
+      "query": "authenticator",
+      "approxBytes": 1332586
+    },
+    {
+      "id": "npjilhodcgmigpladpfkkclbmkebalfd",
+      "slug": "authenticator",
+      "query": "authenticator",
+      "approxBytes": 334527
+    },
+    {
+      "id": "ioimeaeldphbhdlokejbgcakkihmnpbl",
+      "slug": "authenticator-app",
+      "query": "authenticator",
+      "approxBytes": 3269109
+    },
+    {
+      "id": "ppkkcfblhfgmdmefkmkoomenhgecbemi",
+      "slug": "authenticator-for-pc",
+      "query": "authenticator",
+      "approxBytes": 143286
+    },
+    {
+      "id": "ailoabdmgclmfmhdagmlohpjlbpffblp",
+      "slug": "surfshark-chrome-vpn-exte",
+      "query": "surfshark",
+      "approxBytes": 28667253
+    },
+    {
+      "id": "kmcfomidfpdkfieipokbalgegidffkal",
+      "slug": "enpass-password-manager",
+      "query": "enpass",
+      "approxBytes": 22613602
+    },
+    {
+      "id": "nhhldecdfagpbfggphklkaeiocfnaafm",
+      "slug": "free-password-manager-aut",
+      "query": "keeper password",
+      "approxBytes": 510439
+    },
+    {
+      "id": "flgnhemdabkddgihcpaklcbgpmfelaeh",
+      "slug": "nokey-a-stupid-password-k",
+      "query": "keeper password",
+      "approxBytes": 30343
+    },
+    {
+      "id": "anekmlfnpfkfelidhijdcgdppjliblbb",
+      "slug": "bookmark-keeper",
+      "query": "keeper password",
+      "approxBytes": 15773227
+    },
+    {
+      "id": "ippodlmliidfacbibmlfnpllabhfpikd",
+      "slug": "profile-auth-keeper",
+      "query": "keeper password",
+      "approxBytes": 43760
+    },
+    {
+      "id": "nkgjbhmgepdkjieicldjiifenjoalpmo",
+      "slug": "form-keeper-recover-lost",
+      "query": "keeper password",
+      "approxBytes": 93277
+    },
+    {
+      "id": "lhnanijafdapmgfmhelmnlanmcfpnkai",
+      "slug": "itop-password",
+      "query": "keeper password",
+      "approxBytes": 3133619
+    },
+    {
+      "id": "hhangomabpeclmdhefcljdggcdgenamb",
+      "slug": "chrome-password-manager",
+      "query": "keeper password",
+      "approxBytes": 187838
+    },
+    {
+      "id": "elgaidokldihcedobcgjjhndliohfffl",
+      "slug": "protect-text",
+      "query": "keeper password",
+      "approxBytes": 461644
+    },
+    {
+      "id": "jadfnbfppmcpbfiickiolonfldkphmfb",
+      "slug": "passkey",
+      "query": "passkey",
+      "approxBytes": 37777
+    },
+    {
+      "id": "lopekoolgoijpmaidblgfgelbkfkgmod",
+      "slug": "fenko-vault-passkey-and-m",
+      "query": "passkey",
+      "approxBytes": 519717
+    },
+    {
+      "id": "gcanjgpcaijecehdhcllcmghfcocmhoi",
+      "slug": "passkey-manager-—-stack-i",
+      "query": "passkey",
+      "approxBytes": 63126
+    },
+    {
+      "id": "jeocfgcignclemjmlnmmhlcnalfioflg",
+      "slug": "passkeystools-interceptor",
+      "query": "passkey",
+      "approxBytes": 18941
+    },
+    {
+      "id": "pfallebmijdfgiebheagoggmnjedmjlb",
+      "slug": "passkey-vault",
+      "query": "passkey",
+      "approxBytes": 664565
+    },
+    {
+      "id": "lpkfjkblaohdnlbcfdmjhopgckolalni",
+      "slug": "fbstocker-key-hub-—-passk",
+      "query": "passkey",
+      "approxBytes": 125291
+    },
+    {
+      "id": "oapdndjfcfdeimbeemphceonhagcnlml",
+      "slug": "disable-passkeys",
+      "query": "passkey",
+      "approxBytes": 178924
+    },
+    {
+      "id": "jdbpaifpjaigikjomkaolpnkhbeglomf",
+      "slug": "coauth-team-password-pass",
+      "query": "passkey",
+      "approxBytes": 505651
+    },
+    {
+      "id": "fncfhglfbiegkgnhfpjdnfmjmdbecgoa",
+      "slug": "clavis-—-local-passkey-va",
+      "query": "passkey",
+      "approxBytes": 53302
+    },
+    {
+      "id": "ooajmkojnljfckapilfpdohfaidkmjki",
+      "slug": "nydia-passkey-holder",
+      "query": "passkey",
+      "approxBytes": 133899
+    },
+    {
+      "id": "gcknhkkoolaabfmlnjonogaaifnjlfnp",
+      "slug": "foxyproxy",
+      "query": "foxyproxy",
+      "approxBytes": 244807
+    },
+    {
+      "id": "dookpfaalaaappcdneeahomimbllocnb",
+      "slug": "foxyproxy-basic",
+      "query": "foxyproxy",
+      "approxBytes": 244818
+    },
+    {
+      "id": "gbbaknlfpjammlckkmmjndabnjjlphma",
+      "slug": "geoshift",
+      "query": "foxyproxy",
+      "approxBytes": 177671
+    },
+    {
+      "id": "bgcpadoijhkpohpbnffbcfnphbbgbjhc",
+      "slug": "tabgroup-proxy",
+      "query": "foxyproxy",
+      "approxBytes": 71253
+    },
+    {
+      "id": "ofpnmcalabcbjgholdjcjblkibolbppb",
+      "slug": "monica-all-in-one-ai-assi",
+      "query": "monica ai",
+      "approxBytes": 32709953
+    },
+    {
+      "id": "pmbmfhhbllfiifceolpogjoagoiollkc",
+      "slug": "monica-search-new-tab-for",
+      "query": "monica ai",
+      "approxBytes": 4221728
+    },
+    {
+      "id": "coodnehmocjfaandkbeknihiagfccoid",
+      "slug": "funblocks-–-your-all-in-o",
+      "query": "monica ai",
+      "approxBytes": 5678073
+    },
+    {
+      "id": "jjplpolfahlhoodebebfjdbpcbopcmlk",
+      "slug": "nily-ai-sidebar-with-all",
+      "query": "monica ai",
+      "approxBytes": 4257509
+    },
+    {
+      "id": "ocgogifakflnbbkeejgepiancegepgem",
+      "slug": "guideless-ai-documentatio",
+      "query": "monica ai",
+      "approxBytes": 1787761
+    },
+    {
+      "id": "hcmiiaachajoiijecmakkhlcpagafklj",
+      "slug": "chatsnow-chatgpt-ai-sideb",
+      "query": "monica ai",
+      "approxBytes": 20851926
+    },
+    {
+      "id": "njggknpmkjapgklcfhaiigafiiebpchm",
+      "slug": "browsergpt-chatgpt-anywhe",
+      "query": "monica ai",
+      "approxBytes": 32862415
+    },
+    {
+      "id": "cnnenlbocdcjnmpkkbbdgjfejinfffjc",
+      "slug": "youmind-ai-web-clipper-yo",
+      "query": "monica ai",
+      "approxBytes": 4802343
+    },
+    {
+      "id": "ofloaldgaigpefgjflhcbbceblegdbim",
+      "slug": "prompt4all",
+      "query": "monica ai",
+      "approxBytes": 1502686
+    },
+    {
+      "id": "nmhbkcpgjgagiemljklbkdfabaeakljg",
+      "slug": "gmail-ai-assistant",
+      "query": "monica ai",
+      "approxBytes": 64485
+    },
+    {
+      "id": "omghfjlpggmjjaagoclmmobgdodcjboh",
+      "slug": "browsec-vpn-free-vpn-for",
+      "query": "browsec vpn",
+      "approxBytes": 4889233
+    },
+    {
+      "id": "fgddmllnllkalaagkghckoinaemmogpe",
+      "slug": "expressvpn-vpn-proxy-brow",
+      "query": "browsec vpn",
+      "approxBytes": 7670269
+    },
+    {
+      "id": "bnlofglpdlboacepdieejiecfbfpmhlb",
+      "slug": "turbo-vpn-secure-free-vpn",
+      "query": "browsec vpn",
+      "approxBytes": 839916
+    },
+    {
+      "id": "lnfdmdhmfbimhhpaeocncdlhiodoblbd",
+      "slug": "vpn-proxy-master-change-i",
+      "query": "browsec vpn",
+      "approxBytes": 1304975
+    },
+    {
+      "id": "eanggfilgoajaocelnaflolkadkeghjp",
+      "slug": "harpa-ai-web-automation-w",
+      "query": "harpa ai",
+      "approxBytes": 6310651
+    },
+    {
+      "id": "hlpldbkfkpipgjjhalagekfkmgfdaeif",
+      "slug": "browsecut-navigate-with-k",
+      "query": "harpa ai",
+      "approxBytes": 174515
+    },
+    {
+      "id": "imbdabdbipefiieekabpncjcambojjdg",
+      "slug": "shulex-copilotchatgpt-e-c",
+      "query": "harpa ai",
+      "approxBytes": 3272335
+    },
+    {
+      "id": "fchbhcjlkcdchcaklpkdofllfoimelgb",
+      "slug": "chatgpt-for-amazon-with-g",
+      "query": "harpa ai",
+      "approxBytes": 3626709
+    },
+    {
+      "id": "flkebkiofojicogddingbdmcmkpbplcd",
+      "slug": "search-for-perplexity-ai",
+      "query": "perplexity",
+      "approxBytes": 271413
+    },
+    {
+      "id": "gokophneompfenadolneeolamofidmhm",
+      "slug": "perplexity-ai-extension",
+      "query": "perplexity",
+      "approxBytes": 73967
+    },
+    {
+      "id": "bcgbinkgdoalmnblbodopdaogieejcpi",
+      "slug": "pubmed-in-perplexity",
+      "query": "perplexity",
+      "approxBytes": 37502
+    },
+    {
+      "id": "cjamlgjlglelokhjeageobmpmpldlmib",
+      "slug": "perplexity-shortcut",
+      "query": "perplexity",
+      "approxBytes": 60083
+    },
+    {
+      "id": "jlkipbfmiolekgdmmfooklapipamkoni",
+      "slug": "perplexity-assistant",
+      "query": "perplexity",
+      "approxBytes": 347010
+    },
+    {
+      "id": "jgoiaakanloefcjgaecbmmifbnhecppl",
+      "slug": "youtube-to-perplexity-ai",
+      "query": "perplexity",
+      "approxBytes": 2776867
+    },
+    {
+      "id": "ogichamiopgjbkfojdgidabdnlaohclg",
+      "slug": "pressplexity-send-perplex",
+      "query": "perplexity",
+      "approxBytes": 1391333
+    },
+    {
+      "id": "nlfleikjfdfmhogbimlggmiifjbffnlb",
+      "slug": "open-in-perplexity",
+      "query": "perplexity",
+      "approxBytes": 59077
+    },
+    {
+      "id": "gkojfkhlekighikafcpjkiklfbnlmeio",
+      "slug": "hola-vpn-your-website-unb",
+      "query": "hola vpn",
+      "approxBytes": 2229536
+    },
+    {
+      "id": "plonhpjobikaaffadopdbcpgmlndlnmh",
+      "slug": "events-finder-map-local-e",
+      "query": "hola vpn",
+      "approxBytes": 59229
+    },
+    {
+      "id": "jbbmfdcpjehomhcflkafmjfmmepoappj",
+      "slug": "dtproxy",
+      "query": "hola vpn",
+      "approxBytes": 125169
+    },
+    {
+      "id": "hkkokpigklicphndlikbagklockdabom",
+      "slug": "datasoai-tiktok-influence",
+      "query": "hola vpn",
+      "approxBytes": 1043935
+    },
+    {
+      "id": "ojnbohmppadfgpejeebfnmnknjdlckgj",
+      "slug": "aiprm-for-chatgpt",
+      "query": "chatgpt",
+      "approxBytes": 381060
+    },
+    {
+      "id": "cdjifpfganmhoojfclednjdnnpooaojb",
+      "slug": "youtube-summary-chatgpt-b",
+      "query": "chatgpt",
+      "approxBytes": 1102660
+    },
+    {
+      "id": "eollffkcakegifhacjnlnegohfdlidhn",
+      "slug": "voice-control-for-chatgpt",
+      "query": "chatgpt",
+      "approxBytes": 220348
+    },
+    {
+      "id": "ilmdofdhpnhffldihboadndccenlnfll",
+      "slug": "chatgpt-exporter-chatgpt",
+      "query": "chatgpt",
+      "approxBytes": 621807
+    },
+    {
+      "id": "hmmijabfpeeiddcjlckllcogkpcaglhg",
+      "slug": "stylergpt-for-chatgpt",
+      "query": "chatgpt",
+      "approxBytes": 8992045
+    },
+    {
+      "id": "ploaaddkflkapjfbfapmkmkefigedefp",
+      "slug": "chatgpt-exporter-save-cha",
+      "query": "chatgpt",
+      "approxBytes": 117344
+    },
+    {
+      "id": "hhclmnigoigikdgiflfihpkglefbaaoa",
+      "slug": "chatgpt-assistant-plus",
+      "query": "chatgpt",
+      "approxBytes": 2442014
+    },
+    {
+      "id": "cpggpmmbmacgemcffkapmeadpnfnmkbm",
+      "slug": "ai-sider-chatgpt-+-deepse",
+      "query": "sider ai",
+      "approxBytes": 1056904
+    },
+    {
+      "id": "dfbnddndcmilnhdfmmaolepiaefacnpo",
+      "slug": "deepsiderai-sidebar-deeps",
+      "query": "sider ai",
+      "approxBytes": 7859339
+    },
+    {
+      "id": "hcjmcpfahioghphbgfokmijhkccofkci",
+      "slug": "sideai-ai-sidebar-for-cha",
+      "query": "sider ai",
+      "approxBytes": 3405463
+    },
+    {
+      "id": "icapcpllhdnnpcmfdcgpnbgchfenmjmg",
+      "slug": "ai-side-panel",
+      "query": "sider ai",
+      "approxBytes": 3842251
+    },
+    {
+      "id": "ipcmlnjbpgmnpahkkboglidcbkndekjj",
+      "slug": "side-copilot-ai-agent-res",
+      "query": "sider ai",
+      "approxBytes": 8250705
+    },
+    {
+      "id": "nnbhghapgeekfdiodcdnchfahfnlbboc",
+      "slug": "side-ai-chat",
+      "query": "sider ai",
+      "approxBytes": 106351
+    },
+    {
+      "id": "bphjdepgpbodffelhponjdfpjdajghgc",
+      "slug": "free-ai-side-bar",
+      "query": "sider ai",
+      "approxBytes": 8497649
+    },
+    {
+      "id": "haapcgopkcpkekndibmagiobpbikmfbl",
+      "slug": "side-panel-for-gemini",
+      "query": "sider ai",
+      "approxBytes": 52400
+    },
+    {
+      "id": "ecnknpjoomhilbhjipoipllgdgaldhll",
+      "slug": "chatsider-ai-copilot-chat",
+      "query": "sider ai",
+      "approxBytes": 7017652
+    },
+    {
+      "id": "leinefcadopiegfdgjddoilofknckkgh",
+      "slug": "claude-project-downloader",
+      "query": "claude",
+      "approxBytes": 2337470
+    },
+    {
+      "id": "iknoeobkamkodhjpieieelgaechlkeaj",
+      "slug": "aiprm-for-claude",
+      "query": "claude",
+      "approxBytes": 346014
+    },
+    {
+      "id": "baicaaiepddopbodaccgfffdimceidbp",
+      "slug": "tally-—-claude-token-coun",
+      "query": "claude",
+      "approxBytes": 89054
+    },
+    {
+      "id": "mhckealbblinipeplfddmbcohdidkfjf",
+      "slug": "claude-exporter-claude-ch",
+      "query": "claude",
+      "approxBytes": 158030
+    },
+    {
+      "id": "ajnnckikagphjbgpicpoffockabnhond",
+      "slug": "claude-tuner-claude-usage",
+      "query": "claude",
+      "approxBytes": 2215103
+    },
+    {
+      "id": "ncjafpbbndpggfhfgjngkcimeaciahpo",
+      "slug": "thinking-claude",
+      "query": "claude",
+      "approxBytes": 29127
+    },
+    {
+      "id": "hofibnjfkkmlhnpjegcekcnnpnpjkgdj",
+      "slug": "claudify-the-ultimate-too",
+      "query": "claude",
+      "approxBytes": 2331897
+    },
+    {
+      "id": "knemcdpkggnbhpoaaagmjiigenifejfo",
+      "slug": "claude-usage-tracker",
+      "query": "claude",
+      "approxBytes": 2338339
+    },
+    {
+      "id": "iejkjpdckomcjdhmkemlfdapjodcpgih",
+      "slug": "proxy-switcher",
+      "query": "proxy switcher",
+      "approxBytes": 84503
+    },
+    {
+      "id": "onnfghpihccifgojkpnnncpagjcdbjod",
+      "slug": "proxy-switcher-and-manage",
+      "query": "proxy switcher",
+      "approxBytes": 273825
+    },
+    {
+      "id": "bapeomcobggcdleohggighcjbeeglhbn",
+      "slug": "bp-proxy-switcher",
+      "query": "proxy switcher",
+      "approxBytes": 6846088
+    },
+    {
+      "id": "lgkgpmoglpemohmihphdaljcjnfkndoi",
+      "slug": "best-proxy-switcher",
+      "query": "proxy switcher",
+      "approxBytes": 2351885
+    },
+    {
+      "id": "pcboajngloecgmaailkmphmpbacmbcfb",
+      "slug": "simple-proxy-switcher",
+      "query": "proxy switcher",
+      "approxBytes": 589531
+    },
+    {
+      "id": "icpgekloenpkdgbbjnmjddbcmjglflkj",
+      "slug": "proxy-switcher",
+      "query": "proxy switcher",
+      "approxBytes": 209309
+    },
+    {
+      "id": "nbbinpgfldgjgbmfnjlhglpaihlhmdho",
+      "slug": "proxy-switcher-and-manage",
+      "query": "proxy switcher",
+      "approxBytes": 116969
+    },
+    {
+      "id": "lgkgojfkajhkhohpgnpmmkodmbdkaiea",
+      "slug": "tabproxy-—-per-site-proxy",
+      "query": "proxy switcher",
+      "approxBytes": 111777
+    },
+    {
+      "id": "nacdgbicdhjoplhmihapdpdbiieiabdc",
+      "slug": "ip-changer-—-proxy-switch",
+      "query": "proxy switcher",
+      "approxBytes": 121170
+    },
+    {
+      "id": "pecbiikpjmaepmdlokmglljhdgednjag",
+      "slug": "automatio-proxy-switcher",
+      "query": "proxy switcher",
+      "approxBytes": 119715
+    },
+    {
+      "id": "mhnlakgilnojmhinhkckjpncpbhabphi",
+      "slug": "maxai-ask-ai-anything-as",
+      "query": "maxai",
+      "approxBytes": 32420879
+    },
+    {
+      "id": "npnbdojkgkbcdfdjlfdmplppdphlhhcf",
+      "slug": "prowritingaid-grammar-che",
+      "query": "prowritingaid",
+      "approxBytes": 30298443
+    },
+    {
+      "id": "fpbjfdjepolhfoddohnbonljioemgggk",
+      "slug": "ssfeatures",
+      "query": "prowritingaid",
+      "approxBytes": 2214826
+    },
+    {
+      "id": "ggfjlkppbbjiiebnkmajblpggmmnkmia",
+      "slug": "hyperwords-ai-paraphrasin",
+      "query": "quillbot",
+      "approxBytes": 1529744
+    },
+    {
+      "id": "bnildgjaglplfgdgnkjnfklajlonanpc",
+      "slug": "wordfully-ai-grammar-chec",
+      "query": "quillbot",
+      "approxBytes": 1724693
+    },
+    {
+      "id": "gaakcgmengjkojhcomdkbccepiomlbin",
+      "slug": "url-blocker",
+      "query": "quillbot",
+      "approxBytes": 23741
+    },
+    {
+      "id": "iibninhmiggehlcdolcilmhacighjamp",
+      "slug": "magical-text-expander-aut",
+      "query": "magical text expander",
+      "approxBytes": 8595649
+    },
+    {
+      "id": "bknndphnedlilhglflbgpfhpnccpdlff",
+      "slug": "text-expander",
+      "query": "magical text expander",
+      "approxBytes": 72906
+    },
+    {
+      "id": "ffkfmajcjnnjgnkpheojcdhgpieblmdh",
+      "slug": "airtext-shortcuts-text-ex",
+      "query": "magical text expander",
+      "approxBytes": 202449
+    },
+    {
+      "id": "pnijclckjhghhbogcmbbalcabknmlapd",
+      "slug": "magicwriter-your-ai-email",
+      "query": "magical text expander",
+      "approxBytes": 127920
+    },
+    {
+      "id": "cpfofnhnnfdhjkpgeabckaoopljigdon",
+      "slug": "flashtype-—-free-text-exp",
+      "query": "magical text expander",
+      "approxBytes": 1460820
+    },
+    {
+      "id": "oagadjmeojfimnilccnjkajlgkdekdne",
+      "slug": "keytext",
+      "query": "magical text expander",
+      "approxBytes": 142657
+    },
+    {
+      "id": "niicilpholibekoajdielbnbobpcggmc",
+      "slug": "snipforge-—-text-expander",
+      "query": "magical text expander",
+      "approxBytes": 58795
+    },
+    {
+      "id": "gmohgcogdfafaomfgldfpnijemhdmhjn",
+      "slug": "replisnap-–-text-expander",
+      "query": "magical text expander",
+      "approxBytes": 103379
+    },
+    {
+      "id": "bbpgdlmdmlalbacneejkinpnpngnnghj",
+      "slug": "gmail-notes-add-notes-to",
+      "query": "magical text expander",
+      "approxBytes": 1745753
+    },
+    {
+      "id": "noojmhngiheennhgaffkfboanjpbkpep",
+      "slug": "grammarly-dark",
+      "query": "grammarly",
+      "approxBytes": 14149
+    },
+    {
+      "id": "klpgpnjmnlikbnflccmdhgibbaoflobf",
+      "slug": "grammarlyier-unofficial-g",
+      "query": "grammarly",
+      "approxBytes": 33482
+    },
+    {
+      "id": "iakfoofepmfjafjepidembmheemidbdb",
+      "slug": "grammarly-with-ghost",
+      "query": "grammarly",
+      "approxBytes": 29299
+    },
+    {
+      "id": "bjodbpcjeogaihbekannledankhcjbgo",
+      "slug": "grammarly-to-markdown",
+      "query": "grammarly",
+      "approxBytes": 449985
+    },
+    {
+      "id": "eghlpmgjbngplgkbgjfdgafcpnnfocob",
+      "slug": "open-grammarly",
+      "query": "grammarly",
+      "approxBytes": 106098
+    },
+    {
+      "id": "fiicfmbdhpbnebmbofpphmalhgofdakc",
+      "slug": "superhuman-go-ai-assistan",
+      "query": "grammarly",
+      "approxBytes": 22849461
+    },
+    {
+      "id": "hmflchfhdajepppgdkkhimnkkaknfadn",
+      "slug": "grammarly-nightfall",
+      "query": "grammarly",
+      "approxBytes": 35336
+    },
+    {
+      "id": "eblgaammpnipgmolbjmhghomadfjhehf",
+      "slug": "promptly-grammarly-for-pr",
+      "query": "grammarly",
+      "approxBytes": 7353
+    },
+    {
+      "id": "bmhcbmnbenmcecpmpepghooflbehcack",
+      "slug": "liner-ai-copilot-summariz",
+      "query": "liner ai",
+      "approxBytes": 4213989
+    },
+    {
+      "id": "anahkhnbkeledcffgiancenokfkdkpmf",
+      "slug": "ai-one-liner",
+      "query": "liner ai",
+      "approxBytes": 24001
+    },
+    {
+      "id": "ekmknaigpfbaneainganbjgnhkninoeg",
+      "slug": "youtube-summary-ai-youtim",
+      "query": "liner ai",
+      "approxBytes": 106825
+    },
+    {
+      "id": "ekociagdlamdenigjpmkobcnicmabcoo",
+      "slug": "summarize-one-click-ai-su",
+      "query": "liner ai",
+      "approxBytes": 125717
+    },
+    {
+      "id": "dminlggdfhddjpbgmfakkigjcpfabfgj",
+      "slug": "lodex-—-local-ai-content",
+      "query": "liner ai",
+      "approxBytes": 83520
+    },
+    {
+      "id": "ghahdfoojehbdcbmhamfcbpdpgojggaf",
+      "slug": "marklight-web-highlighter",
+      "query": "liner ai",
+      "approxBytes": 31072
+    },
+    {
+      "id": "nciemnlbnnndfjpnjfgphgckdgioelgj",
+      "slug": "ai-response-generator",
+      "query": "liner ai",
+      "approxBytes": 214027
+    },
+    {
+      "id": "lpejhaicbmjldckelfmjjnablapnoblh",
+      "slug": "hotline",
+      "query": "liner ai",
+      "approxBytes": 420383
+    },
+    {
+      "id": "nllcnknpjnininklegdoijpljgdjkijc",
+      "slug": "wordtune-ai-paraphrasing",
+      "query": "wordtune",
+      "approxBytes": 3746782
+    },
+    {
+      "id": "pghcfhccbilfelelkeoillgiidhdlkaj",
+      "slug": "wordtune-voice-extension",
+      "query": "wordtune",
+      "approxBytes": 8955
+    },
+    {
+      "id": "mljhfhcinhgejjhkdnledhdiknkedipd",
+      "slug": "pins-peep-👀",
+      "query": "glasp",
+      "approxBytes": 68083
+    },
+    {
+      "id": "naajicfpnocgkefffkgekndknlifgagb",
+      "slug": "tweet-peep-👀",
+      "query": "glasp",
+      "approxBytes": 26865
+    },
+    {
+      "id": "iidnjopbpjceklnlhcgagghohffaingn",
+      "slug": "web-highlighter-highlight",
+      "query": "glasp",
+      "approxBytes": 2826054
+    },
+    {
+      "id": "camppjleccjaphfdbohjdohecfnoikec",
+      "slug": "merlin-ai",
+      "query": "merlin ai",
+      "approxBytes": 4421781
+    },
+    {
+      "id": "ighcgnijpnfppnggmjcpgbphjmlomcpo",
+      "slug": "chat-assistant-for-tt",
+      "query": "merlin ai",
+      "approxBytes": 2046098
+    },
+    {
+      "id": "kbhaffhbhcfmogkkbfanilniagcefnhi",
+      "slug": "jarvis-ai-assistant-—-ai",
+      "query": "merlin ai",
+      "approxBytes": 3895840
+    },
+    {
+      "id": "lmpigfliddkbbpdojfpbbnginolfgdoh",
+      "slug": "gmail-address-check-send",
+      "query": "merlin ai",
+      "approxBytes": 37768
+    },
+    {
+      "id": "lodbfhdipoipcjmlebjbgmmgekckhpfb",
+      "slug": "private-grammar-spell-che",
+      "query": "languagetool",
+      "approxBytes": 10551868
+    },
+    {
+      "id": "nahbifboflgafobhlnhndkigfgfjpijl",
+      "slug": "fixmebot-ai-writing-assis",
+      "query": "languagetool",
+      "approxBytes": 3309234
+    },
+    {
+      "id": "gfmklfdiaiefelfoklndfcchmdopjcke",
+      "slug": "fb-messenger-translator-p",
+      "query": "languagetool",
+      "approxBytes": 6703536
+    },
+    {
+      "id": "bebmphofpgkhclocdbgomhnjcpelbenh",
+      "slug": "translator-dictionary-acc",
+      "query": "languagetool",
+      "approxBytes": 2080382
+    },
+    {
+      "id": "gimgcjieoddhoinolnfcagfmccckhgln",
+      "slug": "rometto-languagetool",
+      "query": "languagetool",
+      "approxBytes": 637326
+    },
+    {
+      "id": "nhbhllkabfpijkebocjhckecagaddndg",
+      "slug": "yessir-writing-assistant",
+      "query": "languagetool",
+      "approxBytes": 76726
+    },
+    {
+      "id": "ddlbpiadoechcolndfeaonajmngmhblj",
+      "slug": "compose-ai-ai-powered-wri",
+      "query": "compose ai",
+      "approxBytes": 30250424
+    },
+    {
+      "id": "ckieaemebhjnaledjngcambcbmifafgk",
+      "slug": "meemail-ai-compose-assist",
+      "query": "compose ai",
+      "approxBytes": 202180
+    },
+    {
+      "id": "plobphooapfigpinggpmdhljmgpoenep",
+      "slug": "compose-for-gmail-ai-emai",
+      "query": "compose ai",
+      "approxBytes": 793287
+    },
+    {
+      "id": "ljhegccmfeanoaoholohphocookapakd",
+      "slug": "shynup-ai-—-email-compose",
+      "query": "compose ai",
+      "approxBytes": 52038
+    },
+    {
+      "id": "alngddialdjilchocjjdaphceohlegij",
+      "slug": "ultra-compose-ai",
+      "query": "compose ai",
+      "approxBytes": 3663010
+    },
+    {
+      "id": "hjdkljkgenkplcgeecgjjgijpipnneai",
+      "slug": "mailmaestro-gmail-ai-assi",
+      "query": "compose ai",
+      "approxBytes": 26398546
+    },
+    {
+      "id": "gidmdhkabnbomhpfficpmcbenhkolknp",
+      "slug": "compose-better-ai-writing",
+      "query": "compose ai",
+      "approxBytes": 25868
+    },
+    {
+      "id": "pdnenlnelpdomajfejgapbdpmjkfpjkp",
+      "slug": "jetwriter-ai-reply-assist",
+      "query": "compose ai",
+      "approxBytes": 654495
+    },
+    {
+      "id": "ihmgiclibbndffejedjimfjmfoabpcke",
+      "slug": "mate-translate-–-translat",
+      "query": "mate translate",
+      "approxBytes": 2871974
+    },
+    {
+      "id": "edpemikjdghdpcglecccclackaemmiek",
+      "slug": "ai-dubbing-for-youtube-–",
+      "query": "mate translate",
+      "approxBytes": 6735808
+    },
+    {
+      "id": "lmlkkallnnjijicmfmfdelnamcnhflfg",
+      "slug": "webagentmate",
+      "query": "mate translate",
+      "approxBytes": 519965
+    },
+    {
+      "id": "glpdcebaigfbmabdfhocajefbnmgbglk",
+      "slug": "findsmate-oopbuy-spreadsh",
+      "query": "mate translate",
+      "approxBytes": 787524
+    },
+    {
+      "id": "heojmbiccpkglhplonmkhnpoebgehcdd",
+      "slug": "translator-select-to-tran",
+      "query": "mate translate",
+      "approxBytes": 261484
+    },
+    {
+      "id": "aggiiclaiamajehmlfpkjmlbadmkledi",
+      "slug": "transover",
+      "query": "transover",
+      "approxBytes": 70143
+    },
+    {
+      "id": "kdfieneakcjfaiglcfcgkidlkmlijjnh",
+      "slug": "ai-grammar-and-spell-chec",
+      "query": "ginger grammar",
+      "approxBytes": 3869639
+    },
+    {
+      "id": "ljgdcokhgjdpghmhdkbolccfcfdbklpo",
+      "slug": "free-spell-checker-for-go",
+      "query": "ginger grammar",
+      "approxBytes": 1854421
+    },
+    {
+      "id": "hafdbcklefhgidhbdflehejkomnjimom",
+      "slug": "deepl-translator",
+      "query": "deepl",
+      "approxBytes": 64186
+    },
+    {
+      "id": "ccbmhlpkpkhebmgdncanlmccjkihiacc",
+      "slug": "unlimited-deepl-pro",
+      "query": "deepl",
+      "approxBytes": 1000615
+    },
+    {
+      "id": "mnlohknjofogcljbcknkakphddjpijak",
+      "slug": "translate-translator-dict",
+      "query": "deepl",
+      "approxBytes": 870542
+    },
+    {
+      "id": "ngbebejjbijmijmhbbpkllcnjpgkjikl",
+      "slug": "depth-translator-for-deep",
+      "query": "deepl",
+      "approxBytes": 17197
+    },
+    {
+      "id": "mckdaheafjhodgalhndaeohpodabjphl",
+      "slug": "deepl-pro-unlimited-–-lon",
+      "query": "deepl",
+      "approxBytes": 15856976
+    },
+    {
+      "id": "lgldkcjfjjfbbfdibpnloponileegnbd",
+      "slug": "dark-mode-for-deepl",
+      "query": "deepl",
+      "approxBytes": 20642
+    },
+    {
+      "id": "apnpfphfnoonficacaaempgnhhlemjom",
+      "slug": "deepl-write-invert-colors",
+      "query": "deepl",
+      "approxBytes": 9345
+    },
+    {
+      "id": "njnnbglfjjljakkacbhjnhbdajpaiiad",
+      "slug": "select-and-translate-goog",
+      "query": "deepl",
+      "approxBytes": 722420
+    },
+    {
+      "id": "ompicphdlcomhddpfbpnhnejhkheeagf",
+      "slug": "deepl-box-translation-his",
+      "query": "deepl",
+      "approxBytes": 443147
+    },
+    {
+      "id": "fjpohmmgennglcgfdhjeeconejimcbkk",
+      "slug": "readability-checker-—-rea",
+      "query": "hemingway",
+      "approxBytes": 253088
+    },
+    {
+      "id": "lokjgaehpcnlmkebpmjiofccpklbmoci",
+      "slug": "toucan-by-babbel-language",
+      "query": "toucan language",
+      "approxBytes": 12157189
+    },
+    {
+      "id": "bpoadfkcbjbfhfodiogcnhhhpibjhbnh",
+      "slug": "immersive-translate-ai-we",
+      "query": "immersive translate",
+      "approxBytes": 16608745
+    },
+    {
+      "id": "klahcooagpabkjnmhlelekijcjanhipb",
+      "slug": "open-immersive-translate",
+      "query": "immersive translate",
+      "approxBytes": 441229
+    },
+    {
+      "id": "hhblkfofgmdegjnpcadnkdkbahblbgkn",
+      "slug": "nano-immersive-translate",
+      "query": "immersive translate",
+      "approxBytes": 251870
+    },
+    {
+      "id": "mohbgokiimlhljckgcgidegkalglnlek",
+      "slug": "immersive-translator-lite",
+      "query": "immersive translate",
+      "approxBytes": 215828
+    },
+    {
+      "id": "lbcbipoloacjakecofjkohgllhojdhhp",
+      "slug": "talent-immersive-ai-trans",
+      "query": "immersive translate",
+      "approxBytes": 2436971
+    },
+    {
+      "id": "kmmcnncdadfmbjkoloakclhfllocaeap",
+      "slug": "saladict-online-dictionar",
+      "query": "immersive translate",
+      "approxBytes": 16442009
+    },
+    {
+      "id": "adgonllpblokkhnlfifemffghfbbpknk",
+      "slug": "zipzapai-immersive-multil",
+      "query": "immersive translate",
+      "approxBytes": 3392373
+    },
+    {
+      "id": "pbleccoaimkahibfmnemlpfdfkcjdlea",
+      "slug": "椰子翻译-永久免费-ai-沉浸式翻译",
+      "query": "immersive translate",
+      "approxBytes": 4498637
+    },
+    {
+      "id": "cpcpmcmhaheobgmebjdhnplcljdnacng",
+      "slug": "immersive-ai-chatgpt-imme",
+      "query": "immersive translate",
+      "approxBytes": 458124
+    },
+    {
+      "id": "eeagfonlpjdegifbbipcnbhljledonnc",
+      "slug": "fb-messenger-translator-i",
+      "query": "immersive translate",
+      "approxBytes": 5990784
+    },
+    {
+      "id": "gcjdagaoojgeilcobhibkgbodajcojda",
+      "slug": "work-offline",
+      "query": "google docs offline",
+      "approxBytes": 55835
+    },
+    {
+      "id": "olpdgbkokjkibhoobahnjdaekefjmpnh",
+      "slug": "office-studio-offline-pdf",
+      "query": "google docs offline",
+      "approxBytes": 4965947
+    },
+    {
+      "id": "oajilnlhmojjpkkdjdejdcmhpkcoohec",
+      "slug": "docs-comment-exporter",
+      "query": "google docs offline",
+      "approxBytes": 94599
+    },
+    {
+      "id": "ffoeihjibgokkopmchfmegjknejihcad",
+      "slug": "docs-offline-reader143",
+      "query": "google docs offline",
+      "approxBytes": 22204
+    },
+    {
+      "id": "inolfcjdfkgnnopnfdlejpfcjleodjaf",
+      "slug": "quick-google-docs-create",
+      "query": "google docs offline",
+      "approxBytes": 17316
+    },
+    {
+      "id": "odddpdnccidmeigbjbncgdjofbbogien",
+      "slug": "docs-dark-mode-offline-no",
+      "query": "google docs offline",
+      "approxBytes": 145302
+    },
+    {
+      "id": "gpgpolddciojhbnidocdbiadjmnaphdb",
+      "slug": "pointer-ai-agent-for-goog",
+      "query": "google docs offline",
+      "approxBytes": 497442
+    },
+    {
+      "id": "dlahcjmefibiedeecoegjilekaebchhl",
+      "slug": "category-tabs-for-google",
+      "query": "google keep",
+      "approxBytes": 216841
+    },
+    {
+      "id": "okdfbkjpffmnecloobkfbofahacjhejm",
+      "slug": "google-keep-sidebar",
+      "query": "google keep",
+      "approxBytes": 20883
+    },
+    {
+      "id": "bmfmbanhkhjhfeckobkcecohknhlnamb",
+      "slug": "input-tab-in-google-keep",
+      "query": "google keep",
+      "approxBytes": 15034
+    },
+    {
+      "id": "kcfmkpjpemonceecfpgamaahlkfpjhdk",
+      "slug": "google-keep-full-screen-e",
+      "query": "google keep",
+      "approxBytes": 162701
+    },
+    {
+      "id": "alglabpcajimijhpanckefbmpmamlnpe",
+      "slug": "tabs-for-google-keep",
+      "query": "google keep",
+      "approxBytes": 101543
+    },
+    {
+      "id": "mjemlecjchpdmponobellganeopiiomo",
+      "slug": "side-panel-notes-for-goog",
+      "query": "google keep",
+      "approxBytes": 50883
+    },
+    {
+      "id": "ndidogegapfaolpcebadjknkdlladffa",
+      "slug": "notes-keep-sticky-thought",
+      "query": "google keep",
+      "approxBytes": 1105158
+    },
+    {
+      "id": "amcdpedhkddkciknnpjamibpojcbbigf",
+      "slug": "keepclipper-web-clipper-f",
+      "query": "google keep",
+      "approxBytes": 182629
+    },
+    {
+      "id": "eekgeppdhajdgjndpodmkbgaklmbhmoj",
+      "slug": "sidekeep-open-keep-in-sid",
+      "query": "google keep",
+      "approxBytes": 46690
+    },
+    {
+      "id": "pkffnncoidgpobmkbnkifkaaeeloechi",
+      "slug": "save-anywhere-—-right-cli",
+      "query": "save to google drive",
+      "approxBytes": 97548
+    },
+    {
+      "id": "kbhekbdblnleamelgllmkgaakbbpdibp",
+      "slug": "keepstow-save-to-google-d",
+      "query": "save to google drive",
+      "approxBytes": 55515
+    },
+    {
+      "id": "npdjgljjkbnofodmnokgcfjkjnlldmfd",
+      "slug": "save-to-google-photos",
+      "query": "save to google drive",
+      "approxBytes": 228408
+    },
+    {
+      "id": "hpgokiookclncalkhobnlpcgfnafjhbi",
+      "slug": "web-files-to-cloud-save-t",
+      "query": "save to google drive",
+      "approxBytes": 131033
+    },
+    {
+      "id": "lhfokpmpfihkpiolfgkilhmmjbggeioa",
+      "slug": "google-drive-quick-upload",
+      "query": "save to google drive",
+      "approxBytes": 121785
+    },
+    {
+      "id": "nmcamjpjiefpjagnjmkedchjkmedadhc",
+      "slug": "darktheme-for-google-tran",
+      "query": "google translate",
+      "approxBytes": 113145
+    },
+    {
+      "id": "hnfabcchmopgohnhkcojhocneefbnffg",
+      "slug": "web-translate-ai-google-t",
+      "query": "google translate",
+      "approxBytes": 183179
+    },
+    {
+      "id": "fjkpgkefceopkogemcjcnncdhbgldolm",
+      "slug": "google-translate-assistan",
+      "query": "google translate",
+      "approxBytes": 11250214
+    },
+    {
+      "id": "bcefgmhpbmghjcenbklchobmogjhaagl",
+      "slug": "popup-view-for-google-tra",
+      "query": "google translate",
+      "approxBytes": 99611
+    },
+    {
+      "id": "kkgkcmedlfhaflidijaafodlannefpdd",
+      "slug": "boomerang-tab",
+      "query": "boomerang gmail",
+      "approxBytes": 641203
+    },
+    {
+      "id": "niaapbiedddcgbbcpedjinjabnmkobbp",
+      "slug": "looper-for-gmail-email-fo",
+      "query": "boomerang gmail",
+      "approxBytes": 2075632
+    },
+    {
+      "id": "dleffnbdjohkmmkbojehdpkgkmpofmgm",
+      "slug": "emailsubjectscore-pro-—-e",
+      "query": "boomerang gmail",
+      "approxBytes": 1153457
+    },
+    {
+      "id": "pgomkppkpkkmoclciacbgoohcbdjbdhk",
+      "slug": "foku-focus-productivity",
+      "query": "boomerang gmail",
+      "approxBytes": 79421
+    },
+    {
+      "id": "hlifjbpjjgoibgiikmkgfdeljehjcilc",
+      "slug": "inboxcue-gmail-crm-kanban",
+      "query": "boomerang gmail",
+      "approxBytes": 89964
+    },
+    {
+      "id": "gbmaecjkhlabnlmhlbgfhlagdikdfgac",
+      "slug": "add-to-crm-for-streak-ema",
+      "query": "streak crm",
+      "approxBytes": 944100
+    },
+    {
+      "id": "affkgdfabfckcmananjjnhjkjgaiamgb",
+      "slug": "noterra",
+      "query": "streak crm",
+      "approxBytes": 22986
+    },
+    {
+      "id": "gofjhklkakbplkoiejdkagcibidkjbee",
+      "slug": "stackwise",
+      "query": "streak crm",
+      "approxBytes": 118238
+    },
+    {
+      "id": "kgmcfhjlcknkadghlaieogpebbnlimla",
+      "slug": "geomail-tracker-—-email-o",
+      "query": "mailtrack",
+      "approxBytes": 60819
+    },
+    {
+      "id": "lfljgabnenicfhcbbfflijkeoebncchk",
+      "slug": "amazon-ad-tag-helper",
+      "query": "tag assistant",
+      "approxBytes": 795840
+    },
+    {
+      "id": "jgnholagndjghcjedffhinifilbjmklg",
+      "slug": "line-tag-helper",
+      "query": "tag assistant",
+      "approxBytes": 61222
+    },
+    {
+      "id": "gmlcbajhgoaaegmlbaclmmmhpmfdajmp",
+      "slug": "pinterest-tag-helper",
+      "query": "tag assistant",
+      "approxBytes": 1744459
+    },
+    {
+      "id": "canpneabbfipaelecfibpmmjbdkiaolf",
+      "slug": "taghound-analyticsgtmpixe",
+      "query": "tag assistant",
+      "approxBytes": 2119257
+    },
+    {
+      "id": "agnanladhhogfjcldnhaiilamjabbjcc",
+      "slug": "tagglo-google-tag-manager",
+      "query": "tag assistant",
+      "approxBytes": 164211
+    },
+    {
+      "id": "ipjcocdbbjgkailaejllpnmeliblbimn",
+      "slug": "stape-gtm-helper",
+      "query": "tag assistant",
+      "approxBytes": 608602
+    },
+    {
+      "id": "neimonjjffhehnojilepgfejkneaidmo",
+      "slug": "devolutions-password-mana",
+      "query": "chrome remote desktop",
+      "approxBytes": 6735946
+    },
+    {
+      "id": "ddcpgglmbfeapkhinfgmdlflpmmhjfim",
+      "slug": "chrome-remote-multi-task",
+      "query": "chrome remote desktop",
+      "approxBytes": 346597
+    },
+    {
+      "id": "efggkjnkkidiilnhkjamjnhmgcfonnia",
+      "slug": "poket-pc-remote-desktop",
+      "query": "chrome remote desktop",
+      "approxBytes": 50962
+    },
+    {
+      "id": "cccmogppcboomgphmipcpaepbomdoahc",
+      "slug": "mirrodesk",
+      "query": "chrome remote desktop",
+      "approxBytes": 20632
+    },
+    {
+      "id": "bhijcffjnmjijifjiaeibbogmbohdmon",
+      "slug": "remote-visio",
+      "query": "chrome remote desktop",
+      "approxBytes": 160382
+    },
+    {
+      "id": "dahenjhkoodjbpjheillcadbppiidmhp",
+      "slug": "google-scholar-pdf-reader",
+      "query": "google scholar",
+      "approxBytes": 3745001
+    },
+    {
+      "id": "ohgdppjjkafhbbpeoelheobdchnkmmjk",
+      "slug": "google-scholar-search",
+      "query": "google scholar",
+      "approxBytes": 443440
+    },
+    {
+      "id": "omcogfcgldfmihfogbffflbocdbjockn",
+      "slug": "scholar-utility-belt-for",
+      "query": "google scholar",
+      "approxBytes": 18805767
+    },
+    {
+      "id": "moognpmgdkhdnljndnbbfahhajjhjjac",
+      "slug": "altmetric-for-pubmed-and",
+      "query": "google scholar",
+      "approxBytes": 31810
+    },
+    {
+      "id": "fpbdcofpbclblalghaepibbagkkgpkak",
+      "slug": "lazy-scholar",
+      "query": "google scholar",
+      "approxBytes": 47223503
+    },
+    {
+      "id": "colmpcmiiimpnejnnndccjbfkingemmd",
+      "slug": "google-scholar-filter",
+      "query": "google scholar",
+      "approxBytes": 34921
+    },
+    {
+      "id": "jplmbheenbhcoihdheoeipfdnamlodbm",
+      "slug": "google-scholar-darkmode",
+      "query": "google scholar",
+      "approxBytes": 15851
+    },
+    {
+      "id": "ijmngekkpaccbbjimedfkjpigplaikah",
+      "slug": "google-scholar-author-hig",
+      "query": "google scholar",
+      "approxBytes": 77308
+    },
+    {
+      "id": "jdldocfcjaikjjimhjbpdapgoacicpij",
+      "slug": "scholar-metrics-—-quartil",
+      "query": "google scholar",
+      "approxBytes": 3726620
+    },
+    {
+      "id": "gjobaaakoefjgpnocgminccbdcggohnl",
+      "slug": "dictionary-for-google-chr",
+      "query": "google dictionary",
+      "approxBytes": 320455
+    },
+    {
+      "id": "cgeoeehlcbijkefhlmcnoahlelccfndj",
+      "slug": "dictionary",
+      "query": "google dictionary",
+      "approxBytes": 24847
+    },
+    {
+      "id": "epcdklegibolbaggfjjdnafnohhhanfp",
+      "slug": "dictionary-anytime",
+      "query": "google dictionary",
+      "approxBytes": 280732
+    },
+    {
+      "id": "nfcomgcnjnmdenmhihlaldcpihdmccga",
+      "slug": "english-dictionary",
+      "query": "google dictionary",
+      "approxBytes": 22311
+    },
+    {
+      "id": "llcdhkifjccomnbldmapjdeoaopnalfh",
+      "slug": "oxford-dictionary-lookup",
+      "query": "google dictionary",
+      "approxBytes": 145907
+    },
+    {
+      "id": "pbmlfaiicoikhdbjagjbglnbfcbcojpj",
+      "slug": "simplify-gmail",
+      "query": "gmail",
+      "approxBytes": 10122657
+    },
+    {
+      "id": "jfjkcbkgjohminidbpendlodpfacgmlm",
+      "slug": "simple-gmail-notes",
+      "query": "gmail",
+      "approxBytes": 1227508
+    },
+    {
+      "id": "chmaghefgehniobggcaloeoibjmbhfae",
+      "slug": "getemailio-for-gmailoutlo",
+      "query": "gmail",
+      "approxBytes": 322006
+    },
+    {
+      "id": "pkgjbjdolcdbpmddccngjdijegfokdgi",
+      "slug": "tables-for-gmail-by-cloud",
+      "query": "gmail",
+      "approxBytes": 616303
+    },
+    {
+      "id": "pgbdljpkijehgoacbjpolaomhkoffhnl",
+      "slug": "mailtracker-email-tracker",
+      "query": "gmail",
+      "approxBytes": 12255125
+    },
+    {
+      "id": "fmolkclgdnbgkcgofmgbhgjklmjkhnel",
+      "slug": "quick-table-for-gmail",
+      "query": "gmail",
+      "approxBytes": 2190433
+    },
+    {
+      "id": "akjhnbnjanndggbcegmdggfjjclohjpo",
+      "slug": "keyboard-shortcuts-for-go",
+      "query": "google input tools",
+      "approxBytes": 43750
+    },
+    {
+      "id": "iaemcpeoioekjbbephpefmdoncmpdcdc",
+      "slug": "chatwork-input-tools",
+      "query": "google input tools",
+      "approxBytes": 6548
+    },
+    {
+      "id": "fejmaabjiahcmgchhfkfggigecnencik",
+      "slug": "live-caption-translator",
+      "query": "google input tools",
+      "approxBytes": 450090
+    },
+    {
+      "id": "aicnjppelckphnaiohdpicomfaedhnfk",
+      "slug": "chinese-tools",
+      "query": "google input tools",
+      "approxBytes": 15623
+    },
+    {
+      "id": "aohmciehgjboidolkmoaofcbnejmokan",
+      "slug": "json-ld-tester-–-structur",
+      "query": "google input tools",
+      "approxBytes": 221104
+    },
+    {
+      "id": "cakobppopkpmmglabcdcklncbckjpkcl",
+      "slug": "voila-–-ai-assistant-copi",
+      "query": "google input tools",
+      "approxBytes": 2690307
+    },
+    {
+      "id": "kjigcolnmdghbjgkcijcdahaobhkpngo",
+      "slug": "ziziyi-office-–-docx-xlsx",
+      "query": "office editing docs sheets",
+      "approxBytes": 14184454
+    },
+    {
+      "id": "apoleeibndmjmdampaagpmbdpghifkoa",
+      "slug": "word-excel-powerpoint-ai",
+      "query": "office editing docs sheets",
+      "approxBytes": 6339529
+    },
+    {
+      "id": "kedhimfmiceddmacbgnkpkilnjodoeim",
+      "slug": "aodocs-smartbar-for-googl",
+      "query": "office editing docs sheets",
+      "approxBytes": 1375729
+    },
+    {
+      "id": "bfppichejcckhekcedhhlnjeahlnbkao",
+      "slug": "formgoatai-–-ai-autofill",
+      "query": "office editing docs sheets",
+      "approxBytes": 592454
+    },
+    {
+      "id": "ddghmkgbnolencphkjngiceiladomcem",
+      "slug": "web-to-office-smart-docum",
+      "query": "office editing docs sheets",
+      "approxBytes": 10017924
+    },
+    {
+      "id": "nnmbdkjohnlggdbmpalafiongnegfcgp",
+      "slug": "pdf-editor-edit-fill-sign",
+      "query": "office editing docs sheets",
+      "approxBytes": 8263155
+    },
+    {
+      "id": "komjnhlbecjdibahomckgaihmecoiikg",
+      "slug": "ai-table-extractor-to-exc",
+      "query": "office editing docs sheets",
+      "approxBytes": 4208397
+    },
+    {
+      "id": "dfehhiielnibpekdcfhpdbnejknennnn",
+      "slug": "writesharp",
+      "query": "office editing docs sheets",
+      "approxBytes": 322358
+    },
+    {
+      "id": "ojoiahanacldpanfdoddkcbgdffbieab",
+      "slug": "aywa-companion-for-linked",
+      "query": "lusha",
+      "approxBytes": 53607
+    },
+    {
+      "id": "jionbpbgdebpeegnbbimdeahccihgeol",
+      "slug": "peakai-get-accurate-b2b-p",
+      "query": "lusha",
+      "approxBytes": 390097
+    },
+    {
+      "id": "kfajacfglkncfhjbkpkdeiafddhdnkkn",
+      "slug": "peakai-free-directors-pho",
+      "query": "lusha",
+      "approxBytes": 390102
+    },
+    {
+      "id": "jpppihdabecfnoncfgmikkijncfhcchc",
+      "slug": "neuralsdr-linkedin-lead-c",
+      "query": "lusha",
+      "approxBytes": 28361
+    },
+    {
+      "id": "ojgloljemffhoajdgkjkcijjhajpicga",
+      "slug": "connectsafelyai-apollo-le",
+      "query": "apollo io",
+      "approxBytes": 216313
+    },
+    {
+      "id": "ajhaabnhenpmdnocfkkemhhjmchfkjfl",
+      "slug": "apollo-scraper-extract-ex",
+      "query": "apollo io",
+      "approxBytes": 246726
+    },
+    {
+      "id": "flnhhianmhmlffcdjhiidnfbdcpdkgpm",
+      "slug": "apollo-scraper-export-b2b",
+      "query": "apollo io",
+      "approxBytes": 403419
+    },
+    {
+      "id": "ghhfpfbkeilimhkidgcjaapdjaaimmae",
+      "slug": "apollo-data-exporter",
+      "query": "apollo io",
+      "approxBytes": 40722
+    },
+    {
+      "id": "jkjncafjiaikoihdaejkdeimnbjdmbfp",
+      "slug": "scrupp-—-email-finder-exp",
+      "query": "apollo io",
+      "approxBytes": 269643
+    },
+    {
+      "id": "fdjlinoajlcajkhilgjoadkomdklhopj",
+      "slug": "apollo-scraper-by-leadsqu",
+      "query": "apollo io",
+      "approxBytes": 152240
+    },
+    {
+      "id": "pfkpmijehmippiakmbbfohfbimpkoeaj",
+      "slug": "hunter-email",
+      "query": "hunter email",
+      "approxBytes": 100915
+    },
+    {
+      "id": "eebaoaeanohonldcbkpnjfkdlcbcaond",
+      "slug": "email-hunter-pro",
+      "query": "hunter email",
+      "approxBytes": 542760
+    },
+    {
+      "id": "lmnlgjcmaijgbggfnakcdiokckhlminh",
+      "slug": "email-hunter",
+      "query": "hunter email",
+      "approxBytes": 123644
+    },
+    {
+      "id": "kgackaamdfnjomfknabgkfaiaiboeijm",
+      "slug": "email-hunter",
+      "query": "hunter email",
+      "approxBytes": 184385
+    },
+    {
+      "id": "amfmmghhogjgdgobggkjdnfbjeocbboa",
+      "slug": "email-address-hunter",
+      "query": "hunter email",
+      "approxBytes": 1366233
+    },
+    {
+      "id": "afbajmimcepkeepiobfnbbeplacknfjd",
+      "slug": "web-email-hunter",
+      "query": "hunter email",
+      "approxBytes": 528808
+    },
+    {
+      "id": "dhiabblhplagmkfjfeepopdiidehnmlm",
+      "slug": "hubspot-esignatures-by-ge",
+      "query": "hubspot sales",
+      "approxBytes": 5458811
+    },
+    {
+      "id": "nimcjmcikmjdcnggelgpahhmfeeofmhl",
+      "slug": "sales-plant-trees-leaderb",
+      "query": "hubspot sales",
+      "approxBytes": 231226
+    },
+    {
+      "id": "nnimflcjinppejejebkpenhcignofhgi",
+      "slug": "ln2crm-linkedin-crm-integ",
+      "query": "hubspot sales",
+      "approxBytes": 872988
+    },
+    {
+      "id": "jlbiibanknocopmiapomhfkkhcodaphd",
+      "slug": "cesar-chat-linkedin-hubsp",
+      "query": "hubspot sales",
+      "approxBytes": 244499
+    },
+    {
+      "id": "alicghediclpdbambcnogiifodlplemk",
+      "slug": "hubspot-ai-analyst",
+      "query": "hubspot sales",
+      "approxBytes": 30502
+    },
+    {
+      "id": "hjggjhhdbccajeilijpgagkjemlokfji",
+      "slug": "trebleai-hubspot-integrat",
+      "query": "hubspot sales",
+      "approxBytes": 5367468
+    },
+    {
+      "id": "phbbmhafgcohoiimbekcnnhoegcimfgm",
+      "slug": "weekday-checker",
+      "query": "checker plus calendar",
+      "approxBytes": 4901
+    },
+    {
+      "id": "mncjlogojblmjaapdhpbihnkdbffdcgp",
+      "slug": "wordvice-ai-writing-assis",
+      "query": "checker plus calendar",
+      "approxBytes": 8281535
+    },
+    {
+      "id": "aapmapnnolfpdnmcekhofnjcnfpnbohp",
+      "slug": "mail-checker-for-proton-m",
+      "query": "checker plus calendar",
+      "approxBytes": 1769959
+    },
+    {
+      "id": "oiabhfdcgbdafgggkjgjgjjnllfmembi",
+      "slug": "tatispa",
+      "query": "checker plus calendar",
+      "approxBytes": 1603389
+    },
+    {
+      "id": "kaagaceikjgcfinlachjegkckclnkphi",
+      "slug": "marksol-rank-–-store-seo",
+      "query": "checker plus calendar",
+      "approxBytes": 395005
+    },
+    {
+      "id": "dkcifbjkeialjkkjepljdemlhghnkehh",
+      "slug": "cfx-concussion-companion",
+      "query": "checker plus calendar",
+      "approxBytes": 518504
+    },
+    {
+      "id": "jogeihacaabdkjfbeibbphipabejlmbi",
+      "slug": "aelipsis-compare-tabs-fil",
+      "query": "checker plus calendar",
+      "approxBytes": 715175
+    },
+    {
+      "id": "gmoklilepncjhnabmdngcmjbaomfmpeg",
+      "slug": "iprwise-global-ip-deadlin",
+      "query": "checker plus calendar",
+      "approxBytes": 331700
+    },
+    {
+      "id": "bldcmfedeccjanfldbmfhfnmjfjnpddo",
+      "slug": "goaltracker-–-daily-habit",
+      "query": "checker plus calendar",
+      "approxBytes": 54220
+    },
+    {
+      "id": "llccdnmbipddnkhmldacpcjjcnljpoij",
+      "slug": "gmail-email-templates-by",
+      "query": "cloudhq gmail",
+      "approxBytes": 708169
+    },
+    {
+      "id": "elogffplkfhmdkmkiganmbghjhfdfpfm",
+      "slug": "notes-for-gmail-by-cloudh",
+      "query": "cloudhq gmail",
+      "approxBytes": 598502
+    },
+    {
+      "id": "bpcebgbjhnmhmjdgiofmphaplgpfkpco",
+      "slug": "gmail-button-by-cloudhq",
+      "query": "cloudhq gmail",
+      "approxBytes": 666067
+    },
+    {
+      "id": "ckoglchhifaedlfjhnoaebnloipiepjg",
+      "slug": "gmail-tabs-by-cloudhq",
+      "query": "cloudhq gmail",
+      "approxBytes": 625612
+    },
+    {
+      "id": "ioinaaeeacahcmbgfmeaaofhfkijpdeb",
+      "slug": "html-editor-for-gmail-by",
+      "query": "cloudhq gmail",
+      "approxBytes": 578473
+    },
+    {
+      "id": "cnolfepmniiiapbenelaofkgcfoaenih",
+      "slug": "highlight-emails-in-gmail",
+      "query": "cloudhq gmail",
+      "approxBytes": 1287656
+    },
+    {
+      "id": "aaogcnhlejoiamoopmnieonhbgajndlc",
+      "slug": "gmail-snippets-by-cloudhq",
+      "query": "cloudhq gmail",
+      "approxBytes": 769704
+    },
+    {
+      "id": "jffbigpcmmmcdpglaahiobnhhockodmj",
+      "slug": "sort-gmail-inbox-by-cloud",
+      "query": "cloudhq gmail",
+      "approxBytes": 773312
+    },
+    {
+      "id": "dklgipobjmkgiiklbpokmededbdillmd",
+      "slug": "pause-gmail-by-cloudhq",
+      "query": "cloudhq gmail",
+      "approxBytes": 694800
+    },
+    {
+      "id": "mflnemhkomgploogccdmcloekbloobgb",
+      "slug": "rightinbox-email-reminder",
+      "query": "right inbox",
+      "approxBytes": 980782
+    },
+    {
+      "id": "aogdpjleamnfnapngpbieicgdnefpial",
+      "slug": "the-inbox-wizard-aframe",
+      "query": "right inbox",
+      "approxBytes": 1005816
+    },
+    {
+      "id": "ojhacngljnekkhhhjblmfcenopaphpjg",
+      "slug": "inbox2action-the-power-of",
+      "query": "right inbox",
+      "approxBytes": 5160258
+    },
+    {
+      "id": "geaipdabfnfigjdkclbhofpnlcneimfj",
+      "slug": "the-inbox-wizard-otc",
+      "query": "right inbox",
+      "approxBytes": 886785
+    },
+    {
+      "id": "kofcedljghienfpkfmdaadpafepbhifl",
+      "slug": "baxter-email-organizer-un",
+      "query": "right inbox",
+      "approxBytes": 6101824
+    },
+    {
+      "id": "hedanepfcnfddeelaebabpbgmidfkkac",
+      "slug": "email-tracking-for-gmail",
+      "query": "right inbox",
+      "approxBytes": 2819184
+    },
+    {
+      "id": "jnhclbiadnhcbpfgjkamoldbfjeboncj",
+      "slug": "gmail-inbox-checker-new-e",
+      "query": "right inbox",
+      "approxBytes": 800153
+    },
+    {
+      "id": "hjhpmemgiecpogjpmofnnaghdokkfcpp",
+      "slug": "email-finder-phone-enrich",
+      "query": "right inbox",
+      "approxBytes": 844940
+    },
+    {
+      "id": "pgkcgodejfmhedclkalhoogidgiokhge",
+      "slug": "linkydy-—-ai-outreach-aut",
+      "query": "right inbox",
+      "approxBytes": 7330337
+    },
+    {
+      "id": "hjeigbpcblpkaienmpihneipkempijob",
+      "slug": "salesforce-simplified",
+      "query": "salesforce",
+      "approxBytes": 2637306
+    },
+    {
+      "id": "alkcnclapbnefkodhbkpifdkceldogka",
+      "slug": "salesforce-page-optimizer",
+      "query": "salesforce",
+      "approxBytes": 2999573
+    },
+    {
+      "id": "pbjjdhghffpemcglcadejmkcpnpmlklh",
+      "slug": "salesforce-navigator-for",
+      "query": "salesforce",
+      "approxBytes": 259238
+    },
+    {
+      "id": "ehgmhinnhggigkogkbhnbodhbfjgncjf",
+      "slug": "salesforce-devtools",
+      "query": "salesforce",
+      "approxBytes": 3843393
+    },
+    {
+      "id": "obbbaagcfnohiiajolkhjlknbcemcncj",
+      "slug": "salesforce-playground",
+      "query": "salesforce",
+      "approxBytes": 5763345
+    },
+    {
+      "id": "fiaakhiohminpblhmlihfcdhclmphjcd",
+      "slug": "salesforce-tool-suite",
+      "query": "salesforce",
+      "approxBytes": 4496518
+    },
+    {
+      "id": "lojdmgdchjcfnmkmodggbaafecagllnh",
+      "slug": "organizer-for-salesforce",
+      "query": "salesforce",
+      "approxBytes": 2339673
+    },
+    {
+      "id": "gdjfanbphogooppaefebaaoohdcigpoi",
+      "slug": "salesforce-change-set-hel",
+      "query": "salesforce",
+      "approxBytes": 1375852
+    },
+    {
+      "id": "bceeoimjhgjbihanbiifgpndmkklajbi",
+      "slug": "again-why-salesforce",
+      "query": "salesforce",
+      "approxBytes": 1841885
+    },
+    {
+      "id": "ojhlgnehlajjgpneocngnphjellkjgch",
+      "slug": "zoho-crm-for-gmail",
+      "query": "zoho crm",
+      "approxBytes": 1992223
+    },
+    {
+      "id": "fmkeihieagalignogegiehmcjbflglgk",
+      "slug": "zoho-crm-ai-assistant",
+      "query": "zoho crm",
+      "approxBytes": 468577
+    },
+    {
+      "id": "jbfcadlbgpcakkcgpjlleamanbmbgcpm",
+      "slug": "whats-for-zoho-crm",
+      "query": "zoho crm",
+      "approxBytes": 2079048
+    },
+    {
+      "id": "fibbodpcldlooemofpgjjihkhgaffebh",
+      "slug": "linkmatch-for-zoho-crm",
+      "query": "zoho crm",
+      "approxBytes": 7067455
+    },
+    {
+      "id": "ffebmlldmkodjnmodagkmlhfafifjkll",
+      "slug": "zoho-crm-record-lookup-an",
+      "query": "zoho crm",
+      "approxBytes": 722488
+    },
+    {
+      "id": "gkfilfecifaaogflpoikcgicnjkekpgo",
+      "slug": "linkedin-→-zoho-crm",
+      "query": "zoho crm",
+      "approxBytes": 26395
+    },
+    {
+      "id": "gingjcophoefpgndhciekopjekddfapk",
+      "slug": "onlineleads-zoho-crm",
+      "query": "zoho crm",
+      "approxBytes": 315487
+    },
+    {
+      "id": "flffecjpbmjfonhoojaiemgjanbjkmpj",
+      "slug": "zoost-workbench-for-zoho",
+      "query": "zoho crm",
+      "approxBytes": 718888
+    },
+    {
+      "id": "nokfohfbahcopkhiailmggkichakijdb",
+      "slug": "doubletick-for-zoho-crm-l",
+      "query": "zoho crm",
+      "approxBytes": 266735
+    },
+    {
+      "id": "mjcppmfgjpllmmoneiaegecjlcpbfgmi",
+      "slug": "zoho-crm-devtools",
+      "query": "zoho crm",
+      "approxBytes": 904302
+    },
+    {
+      "id": "dhbgdljglhbmikmclijmdfpleolpcndk",
+      "slug": "gmail-mini-checker",
+      "query": "checker plus gmail",
+      "approxBytes": 48362
+    },
+    {
+      "id": "gaahjdlganakpiffbiakmodlhjhbiiph",
+      "slug": "outlook-checker",
+      "query": "checker plus gmail",
+      "approxBytes": 20737
+    },
+    {
+      "id": "kbadjdokocglijaoeilnlbffbhlclplm",
+      "slug": "ai-detector-citation-gene",
+      "query": "checker plus gmail",
+      "approxBytes": 479888
+    },
+    {
+      "id": "ojnlgdnbaakolkkphigplmhephplepco",
+      "slug": "fastmail-checker",
+      "query": "checker plus gmail",
+      "approxBytes": 142345
+    },
+    {
+      "id": "hkompooiicoamiambpjhbbmimjefgiii",
+      "slug": "lazeedev-ai-job-applicati",
+      "query": "checker plus gmail",
+      "approxBytes": 652234
+    },
+    {
+      "id": "kkfgenjfpmoegefcckjklfjieepogfhg",
+      "slug": "kaspr-b2b-phone-number-an",
+      "query": "kaspr",
+      "approxBytes": 23306949
+    },
+    {
+      "id": "ienfalfjdbdpebioblfackkekamfmbnh",
+      "slug": "angular-devtools",
+      "query": "angular devtools",
+      "approxBytes": 910879
+    },
+    {
+      "id": "fmcaeaeiokkbhmgnkpfnildiajigdmoa",
+      "slug": "ngpeek-angular-devtools",
+      "query": "angular devtools",
+      "approxBytes": 353068
+    },
+    {
+      "id": "nmpbocmimjmhamnjgpnildjiciknlgmh",
+      "slug": "devtools-companion-for-an",
+      "query": "angular devtools",
+      "approxBytes": 71192
+    },
+    {
+      "id": "kgpbgfjgjanmdcoefmofbmlhhkmeipng",
+      "slug": "angulariad-—-angular-devt",
+      "query": "angular devtools",
+      "approxBytes": 44950
+    },
+    {
+      "id": "dknblhbmjbicfinbkhpdhaaibebjdpko",
+      "slug": "angular-buddy",
+      "query": "angular devtools",
+      "approxBytes": 105336
+    },
+    {
+      "id": "enammljejjlhjlnboaakcfcnnnplkafb",
+      "slug": "pangular-inspector",
+      "query": "angular devtools",
+      "approxBytes": 549700
+    },
+    {
+      "id": "emmlomfeagllagpnngdbmejfdfkfbmlm",
+      "slug": "angular-monitor",
+      "query": "angular devtools",
+      "approxBytes": 548357
+    },
+    {
+      "id": "mbmmjgcdpadlmmnnholmbjeblcdchhdo",
+      "slug": "ngrx-componentstore-devto",
+      "query": "angular devtools",
+      "approxBytes": 1653949
+    },
+    {
+      "id": "kfjknlmcnjhfmdfhdeeaopibckcnfgmh",
+      "slug": "api-data",
+      "query": "angular devtools",
+      "approxBytes": 110290
+    },
+    {
+      "id": "cmcgahehplllhmlinnaencgghkmnkaid",
+      "slug": "ngtrace",
+      "query": "angular devtools",
+      "approxBytes": 157676
+    },
+    {
+      "id": "cmkdbmfndkfgebldhnkbfhlneefdaaip",
+      "slug": "whatruns",
+      "query": "whatruns",
+      "approxBytes": 1996039
+    },
+    {
+      "id": "fldjmbbjgmffpdjckmhalgadjnnjipfj",
+      "slug": "lookup-website-profiler",
+      "query": "whatruns",
+      "approxBytes": 767125
+    },
+    {
+      "id": "hdbfamcjplhcccdaefenknfccdcbaeia",
+      "slug": "tech-stack-seo-inspector",
+      "query": "wappalyzer",
+      "approxBytes": 203729
+    },
+    {
+      "id": "fhanmcammgiijamjmojhnighdehkjppk",
+      "slug": "techleadsfyi-technology-p",
+      "query": "wappalyzer",
+      "approxBytes": 835391
+    },
+    {
+      "id": "mjijbalobfeiggifadocdcojclfohgaj",
+      "slug": "siteanatomy-–-サイト技術・seo・セ",
+      "query": "wappalyzer",
+      "approxBytes": 4103785
+    },
+    {
+      "id": "ljjemllljcmogpfapbkkighbhhppjdbg",
+      "slug": "vuejs-devtools-beta",
+      "query": "vue devtools",
+      "approxBytes": 2659182
+    },
+    {
+      "id": "hkddcnbhifppgmfgflgaelippbigjpjo",
+      "slug": "vuejs-devtools-v5",
+      "query": "vue devtools",
+      "approxBytes": 487280
+    },
+    {
+      "id": "iaajmlceplecbljialhhkmedjlpdblhp",
+      "slug": "vuejs-devtools",
+      "query": "vue devtools",
+      "approxBytes": 2182915
+    },
+    {
+      "id": "ceondjobkkcjpcmkcggnpoenhhimmkln",
+      "slug": "enhanced-vuejs-devtools",
+      "query": "vue devtools",
+      "approxBytes": 916137
+    },
+    {
+      "id": "fbihgkimpchlnlcnbffhbpcghafemopa",
+      "slug": "vue-devtools-unlocker",
+      "query": "vue devtools",
+      "approxBytes": 23689
+    },
+    {
+      "id": "giabimcoagagmmkdepijiljepgnafabd",
+      "slug": "vue-devtools-toggle",
+      "query": "vue devtools",
+      "approxBytes": 9222
+    },
+    {
+      "id": "akehibhefmaginaifkoffdpnbekgeoje",
+      "slug": "console-vue-query-devtool",
+      "query": "vue devtools",
+      "approxBytes": 226383
+    },
+    {
+      "id": "ldkplcfnffeaeejclklfbfgfkaimpnod",
+      "slug": "clearvue-—-vue-devtools-i",
+      "query": "vue devtools",
+      "approxBytes": 99911
+    },
+    {
+      "id": "lcpbpknakdcmhgkjdfadnfcaiifghhjk",
+      "slug": "single-spa-vue-force-dev",
+      "query": "vue devtools",
+      "approxBytes": 41944
+    },
+    {
+      "id": "kfidecgcdjjfpeckbblhmfkhmlgecoff",
+      "slug": "svelte-devtools",
+      "query": "svelte devtools",
+      "approxBytes": 60020
+    },
+    {
+      "id": "bgelkjgjabbfoeiicgoddeadicoofcfk",
+      "slug": "svelte-devtools+",
+      "query": "svelte devtools",
+      "approxBytes": 273459
+    },
+    {
+      "id": "jndmkbfjemfpelpfeflhcbnjogmccggg",
+      "slug": "runespect-svelte-5-devtoo",
+      "query": "svelte devtools",
+      "approxBytes": 76686
+    },
+    {
+      "id": "mehkpihnggdnfkpghefmkndpmpdcihhn",
+      "slug": "stylegrab-—-inspect-copy",
+      "query": "svelte devtools",
+      "approxBytes": 83694
+    },
+    {
+      "id": "gkgbmhfgcpfnogoeclbaiencdjkefonj",
+      "slug": "prosemirror-developer-too",
+      "query": "redux devtools",
+      "approxBytes": 168358
+    },
+    {
+      "id": "bdinojeigibkflapdfccgnjimlpaknfa",
+      "slug": "bitmovin-player-devtools",
+      "query": "redux devtools",
+      "approxBytes": 21921
+    },
+    {
+      "id": "cogeldipmkjdfjgjkghlmhehejpmcfif",
+      "slug": "xstate-ninja",
+      "query": "redux devtools",
+      "approxBytes": 229173
+    },
+    {
+      "id": "dcbhpiphinlpimaabhnlnndpfbpkflcb",
+      "slug": "indexeddbeacon-indexeddb",
+      "query": "redux devtools",
+      "approxBytes": 79184
+    },
+    {
+      "id": "pdilblejagnnejglfodkilcilclmillb",
+      "slug": "ngx-base-state",
+      "query": "redux devtools",
+      "approxBytes": 687965
+    },
+    {
+      "id": "jjcogkkooficbbdhfcamcojmepbjnpdk",
+      "slug": "phaser-data-inspector",
+      "query": "redux devtools",
+      "approxBytes": 1016215
+    },
+    {
+      "id": "bhdoakfmiabbjmignomhllgkmhfgoleb",
+      "slug": "react-+-state-inspector",
+      "query": "redux devtools",
+      "approxBytes": 59449
+    },
+    {
+      "id": "loghneohmobadppcaacabpmhkjkljgkm",
+      "slug": "extpilot-smart-extension",
+      "query": "redux devtools",
+      "approxBytes": 318081
+    },
+    {
+      "id": "gojogohjgpelafgaeejgelmplndppifh",
+      "slug": "unlimited-email-tracker-b",
+      "query": "snov io",
+      "approxBytes": 833272
+    },
+    {
+      "id": "hlbhaaegomldlibkeiiifaejlciaifmj",
+      "slug": "email-verifier-by-snovio",
+      "query": "snov io",
+      "approxBytes": 190983
+    },
+    {
+      "id": "mdhjhplkmldfjgoegbdmallcdhlecfcn",
+      "slug": "li-prospect-finder",
+      "query": "snov io",
+      "approxBytes": 572417
+    },
+    {
+      "id": "nbmmhcmajjdfjobnmgnkbdhfpnbhpkef",
+      "slug": "email-finder-phone-number",
+      "query": "snov io",
+      "approxBytes": 2963223
+    },
+    {
+      "id": "eogaahohlfhggcgiknfejkmeddbojmdk",
+      "slug": "mkbeiniuaicom-邮箱地址查找工具",
+      "query": "snov io",
+      "approxBytes": 705725
+    },
+    {
+      "id": "angdoeeofmfhhecbfnnclelbiodppmlf",
+      "slug": "email-testing-email-previ",
+      "query": "snov io",
+      "approxBytes": 1270315
+    },
+    {
+      "id": "hbkblmodhbmcakopmmfbaopfckopccgp",
+      "slug": "thunderbit-ai-web-scraper",
+      "query": "snov io",
+      "approxBytes": 4916293
+    },
+    {
+      "id": "phihlbdbngjpijailldeonomejlhbjio",
+      "slug": "lighthouse",
+      "query": "lighthouse",
+      "approxBytes": 9387332
+    },
+    {
+      "id": "dmlfokceeakjfnbnfpnmojglhihijila",
+      "slug": "lighthouse",
+      "query": "lighthouse",
+      "approxBytes": 4842076
+    },
+    {
+      "id": "anjoaggpnepihefacijoaplkcilbebem",
+      "slug": "ill-lighthouse",
+      "query": "lighthouse",
+      "approxBytes": 27273
+    },
+    {
+      "id": "gjpjdjhpfibeleohokedaldbmfcpamad",
+      "slug": "lighthouse-scout-pagespee",
+      "query": "lighthouse",
+      "approxBytes": 225405
+    },
+    {
+      "id": "npnopkddbklcbkhmjnieccpcjphackkp",
+      "slug": "lighthouse-stands-tall-by",
+      "query": "lighthouse",
+      "approxBytes": 3346827
+    },
+    {
+      "id": "mmppjkaojjnikaneakndebjmblokblho",
+      "slug": "lighthouse",
+      "query": "lighthouse",
+      "approxBytes": 7620398
+    },
+    {
+      "id": "dapjbgnjinbpoindlpdmhochffioedbn",
+      "slug": "builtwith-technology-prof",
+      "query": "builtwith",
+      "approxBytes": 55397
+    },
+    {
+      "id": "kbjfocbialdjlajcbohmjfmbionhcinf",
+      "slug": "open-in-builtwith",
+      "query": "builtwith",
+      "approxBytes": 13863
+    },
+    {
+      "id": "edbjpcgojkkikkmfojlejbolipdnlijm",
+      "slug": "bloomberry-a-builtwith-al",
+      "query": "builtwith",
+      "approxBytes": 102145
+    },
+    {
+      "id": "ilelfgcpnhobbophjhodhnbmnifllgfp",
+      "slug": "weblinks-launcher-for-bui",
+      "query": "builtwith",
+      "approxBytes": 12900
+    },
+    {
+      "id": "jlhanklencdaapbcmolakoogadjbkbcn",
+      "slug": "built-with-tailwind-css",
+      "query": "builtwith",
+      "approxBytes": 34808
+    },
+    {
+      "id": "bhlkijnameeejlifhlmhcfjgmigdpjae",
+      "slug": "built-with-love-using-ora",
+      "query": "builtwith",
+      "approxBytes": 22103
+    },
+    {
+      "id": "ofhcgbnhgijnlddmalbcfnnolegmnmno",
+      "slug": "rork-project-code-exporte",
+      "query": "builtwith",
+      "approxBytes": 808614
+    },
+    {
+      "id": "lnmfkaedgnbleobjdkdcgombjmldplni",
+      "slug": "techreveal-web-technology",
+      "query": "builtwith",
+      "approxBytes": 215954
+    },
+    {
+      "id": "ioamghgbfkachnkafmlfjgddjljidcbi",
+      "slug": "peek-design-asset-toolkit",
+      "query": "builtwith",
+      "approxBytes": 517669
+    },
+    {
+      "id": "cangfmbpembbepmmechnanpmddndpaji",
+      "slug": "react-hook-form-developer",
+      "query": "react developer tools",
+      "approxBytes": 119880
+    },
+    {
+      "id": "gkkcgbepkkhfnnjolcaggogkjodmlpkh",
+      "slug": "react-inspector",
+      "query": "react developer tools",
+      "approxBytes": 29461
+    },
+    {
+      "id": "hipipalomafpfjofeboocnchdnffjoeh",
+      "slug": "expo-react-native-devtool",
+      "query": "react developer tools",
+      "approxBytes": 24361
+    },
+    {
+      "id": "pfgnfdagidkfgccljigdamigbcnndkod",
+      "slug": "mobx-developer-tools",
+      "query": "react developer tools",
+      "approxBytes": 728047
+    },
+    {
+      "id": "annajfchloimdhceglpgglpeepfghfai",
+      "slug": "tanstack-query-devtools",
+      "query": "react developer tools",
+      "approxBytes": 164112
+    },
+    {
+      "id": "lbkchokjjlobhgplflifppneonadpejl",
+      "slug": "c-react",
+      "query": "react developer tools",
+      "approxBytes": 718114
+    },
+    {
+      "id": "dadeefbkfcpaeacnafgceahcpjlfmmjj",
+      "slug": "formik-devtools",
+      "query": "react developer tools",
+      "approxBytes": 1019141
+    },
+    {
+      "id": "achlflelpafnlpepfpfhildkahbfhgjc",
+      "slug": "react-executor-devtools",
+      "query": "react developer tools",
+      "approxBytes": 142037
+    },
+    {
+      "id": "amknoiejhlmhancpahfcfcfhllgkpbld",
+      "slug": "hoppscotch-browser-extens",
+      "query": "hoppscotch",
+      "approxBytes": 464304
+    },
+    {
+      "id": "aejoelaoggembcahagimdiliamlcdmfm",
+      "slug": "talend-api-tester-free-ed",
+      "query": "talend api",
+      "approxBytes": 5321196
+    },
+    {
+      "id": "liacakmdhalagfjlfdofigfoiocghoej",
+      "slug": "swagger-ui-api-documentat",
+      "query": "swagger",
+      "approxBytes": 636878
+    },
+    {
+      "id": "nfmkaonpdmaglhjjlggfhlndofdldfag",
+      "slug": "swagger-viewer",
+      "query": "swagger",
+      "approxBytes": 420538
+    },
+    {
+      "id": "aahfoiamhenclijoeiaglpfffdgpkcmo",
+      "slug": "swagger-to-postman-collec",
+      "query": "swagger",
+      "approxBytes": 399008
+    },
+    {
+      "id": "abdkdcjpmieeebilcoecckofcfmnnfnj",
+      "slug": "swagger-ui-enhancement",
+      "query": "swagger",
+      "approxBytes": 97057
+    },
+    {
+      "id": "oglljdlemhakdhcegoaecjffbokjinle",
+      "slug": "swagger-ui-viewer",
+      "query": "swagger",
+      "approxBytes": 8581
+    },
+    {
+      "id": "nfkcohmaegpcljegecoglibeoednjddb",
+      "slug": "the-swagger-check",
+      "query": "swagger",
+      "approxBytes": 27582
+    },
+    {
+      "id": "bnomhdkbldpcalidgfedbdeojbgkinhl",
+      "slug": "swagger-data-saver",
+      "query": "swagger",
+      "approxBytes": 31055
+    },
+    {
+      "id": "oeomghcplmcmkicdkdjdfngkafblepgn",
+      "slug": "swagger-auto-auth",
+      "query": "swagger",
+      "approxBytes": 371685
+    },
+    {
+      "id": "inimgbgccpaolilpdclcicoionaiaiib",
+      "slug": "swagger-made-simple",
+      "query": "swagger",
+      "approxBytes": 4577
+    },
+    {
+      "id": "kaamdniademamfpbcepfagmnpcijilol",
+      "slug": "swagger-token-store",
+      "query": "swagger",
+      "approxBytes": 26882
+    },
+    {
+      "id": "ljkfilkmedkcpckabpeeiacjefhnlplg",
+      "slug": "refined-github-projects",
+      "query": "refined github",
+      "approxBytes": 801148
+    },
+    {
+      "id": "annimelofpkbcphbdikipjlconehbnpb",
+      "slug": "better-github",
+      "query": "refined github",
+      "approxBytes": 78290
+    },
+    {
+      "id": "nanlhoijdkmlalnlhcnddandakicbdpl",
+      "slug": "github-workflow-refined",
+      "query": "refined github",
+      "approxBytes": 119987
+    },
+    {
+      "id": "dkcfmmedajaacimlkhcgnfdnjchefjhh",
+      "slug": "wiki-refined",
+      "query": "refined github",
+      "approxBytes": 1044793
+    },
+    {
+      "id": "ihienfbdfdamhmhhiokjnjmpjgbenedg",
+      "slug": "canvas-refined-dark-mode",
+      "query": "refined github",
+      "approxBytes": 617748
+    },
+    {
+      "id": "ngcinicnlicdndmpcfjjifononfcceih",
+      "slug": "refined-saved-replies",
+      "query": "refined github",
+      "approxBytes": 117132
+    },
+    {
+      "id": "kmhlpeknclnafdbjdbbbhelolcfnfabi",
+      "slug": "refined-search-results",
+      "query": "refined github",
+      "approxBytes": 1152945
+    },
+    {
+      "id": "eomdpndhabakfjmabipmmmdacbjojhen",
+      "slug": "refined-pull-requests-wit",
+      "query": "refined github",
+      "approxBytes": 37649
+    },
+    {
+      "id": "jjmmidondfaclenofodcpgkjpjngcilh",
+      "slug": "zovo-triage-keyboard-firs",
+      "query": "refined github",
+      "approxBytes": 811026
+    },
+    {
+      "id": "aimiinbnnkboelefkjlenlgimcabobli",
+      "slug": "json-viewer",
+      "query": "json viewer",
+      "approxBytes": 106620
+    },
+    {
+      "id": "efknglbfhoddmmfabeihlemgekhhnabb",
+      "slug": "json-viewer",
+      "query": "json viewer",
+      "approxBytes": 143242
+    },
+    {
+      "id": "gbdbademeighmnbliehmnoifmabbedbp",
+      "slug": "json-viewer",
+      "query": "json viewer",
+      "approxBytes": 362461
+    },
+    {
+      "id": "fgnmljinfladobclgacflibolhgpcdpc",
+      "slug": "json-viewer-plus-20+-them",
+      "query": "json viewer",
+      "approxBytes": 41021
+    },
+    {
+      "id": "hpmmjcpbalflfgmgloddnkeibocfdjcn",
+      "slug": "just-json-viewer",
+      "query": "json viewer",
+      "approxBytes": 71974
+    },
+    {
+      "id": "cipnpfcceoapeahdgomheoecidglopld",
+      "slug": "virtual-json-viewer",
+      "query": "json viewer",
+      "approxBytes": 830475
+    },
+    {
+      "id": "cfahdpkjihoomfomffdbmamapgdpohoe",
+      "slug": "seven-json-viewer",
+      "query": "json viewer",
+      "approxBytes": 233020
+    },
+    {
+      "id": "bfjmbnhmjhangkldpjdoafhdeemjdomk",
+      "slug": "json-response-viewer",
+      "query": "json viewer",
+      "approxBytes": 17182
+    },
+    {
+      "id": "ndlbedplllcgconngcnfmkadhokfaaln",
+      "slug": "graphql-network-inspector",
+      "query": "graphql",
+      "approxBytes": 18419445
+    },
+    {
+      "id": "flnheeellpciglgpaodhkhmapeljopja",
+      "slug": "altair-graphql-client",
+      "query": "graphql",
+      "approxBytes": 14953915
+    },
+    {
+      "id": "dodjbhafnhfdhknkhgjkgdegcmilckdp",
+      "slug": "graphql-devtools",
+      "query": "graphql",
+      "approxBytes": 154848
+    },
+    {
+      "id": "jmdpimbhelkmbpgdkjgapkegfapaapej",
+      "slug": "graphql-query-generator",
+      "query": "graphql",
+      "approxBytes": 1991664
+    },
+    {
+      "id": "gmehhhfompinmcoabokhckceachkjmha",
+      "slug": "graphql-playground-chrome",
+      "query": "graphql",
+      "approxBytes": 5913806
+    },
+    {
+      "id": "ojealanebldmhejpndmaenfcdpengbac",
+      "slug": "querio-graphql-and-http-r",
+      "query": "graphql",
+      "approxBytes": 2199941
+    },
+    {
+      "id": "olfpbidhiphfmjiegcennnbmponlpbac",
+      "slug": "graphql-mocker",
+      "query": "graphql",
+      "approxBytes": 405762
+    },
+    {
+      "id": "bhpeanmgkcpkpnkpmemoomlfflmaaddo",
+      "slug": "graphql-state",
+      "query": "graphql",
+      "approxBytes": 1215479
+    },
+    {
+      "id": "diokgfkmhochccjmgkhpmmjgimeofchp",
+      "slug": "graphql-inspector",
+      "query": "graphql",
+      "approxBytes": 68318
+    },
+    {
+      "id": "jdkgbhpcefadmffbaamaipfhpecbedao",
+      "slug": "graphql-inspector",
+      "query": "graphql",
+      "approxBytes": 2438923
+    },
+    {
+      "id": "jkddbjinnohhgelaibifeapocefcgmeb",
+      "slug": "ux-enhancer-for-gitlab",
+      "query": "gitlab",
+      "approxBytes": 1374134
+    },
+    {
+      "id": "ibnlakobjhdnpajnlhgmfnhpfilaekbp",
+      "slug": "gitlab-plus",
+      "query": "gitlab",
+      "approxBytes": 68378
+    },
+    {
+      "id": "daoehpfpaagikefkoojhekgjlkabehap",
+      "slug": "refined-gitlab",
+      "query": "gitlab",
+      "approxBytes": 52066
+    },
+    {
+      "id": "kphneeddchehhnpaapglmnfjiahgbedl",
+      "slug": "gitlab-cicd-for-chrome",
+      "query": "gitlab",
+      "approxBytes": 491452
+    },
+    {
+      "id": "mpfphheklafjgegfnkodonkklinjgjec",
+      "slug": "gitlab-ninja",
+      "query": "gitlab",
+      "approxBytes": 248403
+    },
+    {
+      "id": "lkepfjciookjhedanolcnnclgokpkedc",
+      "slug": "lab-partner-for-gitlab-me",
+      "query": "gitlab",
+      "approxBytes": 1558659
+    },
+    {
+      "id": "lbploihmpffiihpgeojdlpcclegbdeak",
+      "slug": "gitlab-mr-actions-—-merge",
+      "query": "gitlab",
+      "approxBytes": 915983
+    },
+    {
+      "id": "npinjojmpfjohjckpnldackfhlflmhaj",
+      "slug": "codecode-review-for-gitla",
+      "query": "gitlab",
+      "approxBytes": 105027
+    },
+    {
+      "id": "jblbigjdgjpnfjfcdabnciehdocafidb",
+      "slug": "better-linear-to-gitlab-i",
+      "query": "gitlab",
+      "approxBytes": 20796
+    },
+    {
+      "id": "ficfmibkjjnpogdcfhfokmihanoldbfe",
+      "slug": "file-icons-for-github-and",
+      "query": "gitlab",
+      "approxBytes": 473134
+    },
+    {
+      "id": "aicmkgpgakddgnaphhhpliifpcfhicfo",
+      "slug": "postman-interceptor",
+      "query": "postman",
+      "approxBytes": 490504
+    },
+    {
+      "id": "okonkfbibmnmlpcookfdplminfemfhgf",
+      "slug": "postmann",
+      "query": "postman",
+      "approxBytes": 1419961
+    },
+    {
+      "id": "gpcjkhhmpgkhhhfaajaeenlmhlbgenna",
+      "slug": "postman-mini",
+      "query": "postman",
+      "approxBytes": 17888
+    },
+    {
+      "id": "ecglnipfmiacmkpibpnedjghnbfanlpi",
+      "slug": "happy-postman",
+      "query": "postman",
+      "approxBytes": 35614
+    },
+    {
+      "id": "mbpcjolnihlmoeeiikahagjknaihohnd",
+      "slug": "api-to-postman",
+      "query": "postman",
+      "approxBytes": 21918
+    },
+    {
+      "id": "dmngpgpekljomdbfioehbkeianfkdonb",
+      "slug": "postman-collection-viewer",
+      "query": "postman",
+      "approxBytes": 114976
+    },
+    {
+      "id": "acieofgnlbbnbhepipbabedflokbiphl",
+      "slug": "localrest-—-api-client-fo",
+      "query": "postman",
+      "approxBytes": 351924
+    },
+    {
+      "id": "hhjihefmlphchohaihoodepfdngjmnpp",
+      "slug": "postman-to-jmeter-convert",
+      "query": "postman",
+      "approxBytes": 37868
+    },
+    {
+      "id": "bkhaagjahfmjljalopjnoealnfndnagc",
+      "slug": "octotree-github-code-tree",
+      "query": "octotree",
+      "approxBytes": 3587806
+    },
+    {
+      "id": "pjkfkpfjilgecleipaifccjekhmipkjk",
+      "slug": "tgit-octotree",
+      "query": "octotree",
+      "approxBytes": 712167
+    },
+    {
+      "id": "japafjdhbmaapfhklkppbigmkioikboe",
+      "slug": "github-file-tree-octofree",
+      "query": "octotree",
+      "approxBytes": 68320
+    },
+    {
+      "id": "kamkelclcngghlnfcejjkcckpcnkdaim",
+      "slug": "treehub",
+      "query": "octotree",
+      "approxBytes": 653303
+    },
+    {
+      "id": "gpmodmeblccallcadopbcoeoejepgpnb",
+      "slug": "json-formatter",
+      "query": "json formatter",
+      "approxBytes": 217737
+    },
+    {
+      "id": "ondecobpcidaehknoegeapmclapnkgcl",
+      "slug": "json-formatter",
+      "query": "json formatter",
+      "approxBytes": 198145
+    },
+    {
+      "id": "peocjhpnakddochjahalmidmpejobhdl",
+      "slug": "json-formatter-viewer-for",
+      "query": "json formatter",
+      "approxBytes": 72310
+    },
+    {
+      "id": "jihbbhbcddkpajpbempcfiodegnfffkj",
+      "slug": "json-formatter-viewer",
+      "query": "json formatter",
+      "approxBytes": 47184
+    },
+    {
+      "id": "infnlhnhibphpaljmnnadaldibggkokb",
+      "slug": "json-formatter-pro",
+      "query": "json formatter",
+      "approxBytes": 21544
+    },
+    {
+      "id": "gbnadjkeegkhbcoeaeaoedpojlcknnhp",
+      "slug": "json-formatter-pro-viewer",
+      "query": "json formatter",
+      "approxBytes": 1995711
+    },
+    {
+      "id": "nhkjklblokkpocjeegpnnclbdlaphnfo",
+      "slug": "json-formatter-and-viewer",
+      "query": "json formatter",
+      "approxBytes": 125162
+    },
+    {
+      "id": "cfaihfocdnniaholfnjcemnfhcjchohb",
+      "slug": "json-formatter",
+      "query": "json formatter",
+      "approxBytes": 28990
+    },
+    {
+      "id": "chhfdhkimdioefjplehljeocloddnhfb",
+      "slug": "json-formatter-pro",
+      "query": "json formatter",
+      "approxBytes": 25055
+    },
+    {
+      "id": "fmacbimkfcidffnjkdpcbddnlmngjbmf",
+      "slug": "color-picker-web-develope",
+      "query": "colorzilla",
+      "approxBytes": 102836
+    },
+    {
+      "id": "fjlmbgemhlmfhdamnehjbmegccnaafic",
+      "slug": "color-space-enhancer-hex",
+      "query": "colorzilla",
+      "approxBytes": 428974
+    },
+    {
+      "id": "dneifdhdmnmmlobjbimlkcnhkbidmlek",
+      "slug": "web-color-picker-online-c",
+      "query": "colorzilla",
+      "approxBytes": 1264644
+    },
+    {
+      "id": "mbnbehikldjhnfehhnaidhjhoofhpehk",
+      "slug": "css-peeper",
+      "query": "css peeper",
+      "approxBytes": 1828125
+    },
+    {
+      "id": "ijeccideobpdcfeidadkccleknjkcipc",
+      "slug": "css-peeper-ai",
+      "query": "css peeper",
+      "approxBytes": 24627
+    },
+    {
+      "id": "iofloebknojfkadciogbakkblfedobaf",
+      "slug": "web-inspector",
+      "query": "css peeper",
+      "approxBytes": 614303
+    },
+    {
+      "id": "bndjgcbfkgajohplnleblfkmcfdefjee",
+      "slug": "inspect-element",
+      "query": "css peeper",
+      "approxBytes": 1292716
+    },
+    {
+      "id": "odgaimafkgnokjoklhempnpnleocdonm",
+      "slug": "stylenab-free-css-inspect",
+      "query": "css peeper",
+      "approxBytes": 24812
+    },
+    {
+      "id": "bklbggigfgegpedinhhjoiilfdloijai",
+      "slug": "stylewright-css-design-to",
+      "query": "css peeper",
+      "approxBytes": 34719
+    },
+    {
+      "id": "fmmoafjpelekkifmcjihjemlphmipdek",
+      "slug": "css-viewer",
+      "query": "css peeper",
+      "approxBytes": 56317
+    },
+    {
+      "id": "jbbjcejgmbplhdpmjcoaipahlnfeigdl",
+      "slug": "design-context-—-designmd",
+      "query": "css peeper",
+      "approxBytes": 7395534
+    },
+    {
+      "id": "ojfebgpkimhlhcblbalbfjblapadhbol",
+      "slug": "editthiscookie-v3",
+      "query": "editthiscookie",
+      "approxBytes": 990370
+    },
+    {
+      "id": "ihfmcbadakjehneaijebhpogkegajgnk",
+      "slug": "editthiscookie-fork",
+      "query": "editthiscookie",
+      "approxBytes": 1650914
+    },
+    {
+      "id": "jdmdgfbbjjdnflajkclafekpcgkaegdi",
+      "slug": "cookiemate-—-cookie-edito",
+      "query": "editthiscookie",
+      "approxBytes": 202985
+    },
+    {
+      "id": "jcbpglbplpblnagieibnemmkiamekcdg",
+      "slug": "copy-cookies",
+      "query": "editthiscookie",
+      "approxBytes": 21685
+    },
+    {
+      "id": "njajnpniamhehlljdganpikbmgdnjjjc",
+      "slug": "pandora-web-enhancer",
+      "query": "editthiscookie",
+      "approxBytes": 988726
+    },
+    {
+      "id": "cahiacbilnjhofnmcoboghfaphoogkdn",
+      "slug": "facetime-pro-enhanced-vid",
+      "query": "editthiscookie",
+      "approxBytes": 21818
+    },
+    {
+      "id": "gniocjpkmpggmpaelmjdpekbjmchdhci",
+      "slug": "streaming-hub-tubi-hbo-am",
+      "query": "editthiscookie",
+      "approxBytes": 14105
+    },
+    {
+      "id": "lhngfkchfepfjjdfhimconagoejemofg",
+      "slug": "cookie-editor-with-chips",
+      "query": "editthiscookie",
+      "approxBytes": 146256
+    },
+    {
+      "id": "kbpjlgdakcecpkdhpfkjmicpgjdhkbpp",
+      "slug": "zoom-web-enhancement-suit",
+      "query": "editthiscookie",
+      "approxBytes": 12598
+    },
+    {
+      "id": "febpbpgggegbddocdbipdiejeageaamp",
+      "slug": "cookie-json-export-—-pupp",
+      "query": "editthiscookie",
+      "approxBytes": 29657
+    },
+    {
+      "id": "madglblnbddpkecoihhnkohnofachcgn",
+      "slug": "xpath-helper-for-google-c",
+      "query": "xpath helper",
+      "approxBytes": 216789
+    },
+    {
+      "id": "nlfdopnkeodpiondihlgnhgpjieoopbj",
+      "slug": "xpath-helper-20",
+      "query": "xpath helper",
+      "approxBytes": 17421
+    },
+    {
+      "id": "ncdgoaeicnckepaccgbdjbejiimnfhid",
+      "slug": "xpath-helper-pro",
+      "query": "xpath helper",
+      "approxBytes": 259767
+    },
+    {
+      "id": "lddklaecgbbfklpofbheckhhegdejmpe",
+      "slug": "xpath-helper-pro",
+      "query": "xpath helper",
+      "approxBytes": 20688
+    },
+    {
+      "id": "lghndfiepadjlmggeambgfageohmglfg",
+      "slug": "xpath-helper",
+      "query": "xpath helper",
+      "approxBytes": 59083
+    },
+    {
+      "id": "dkbgalmoodgkfgcphgjhinlcooehbbgl",
+      "slug": "xpath-helper-for-chrome",
+      "query": "xpath helper",
+      "approxBytes": 11332
+    },
+    {
+      "id": "nphdpgoafffliinnpmacodhgmcomjdpe",
+      "slug": "scraping-helper-—-css-xpa",
+      "query": "xpath helper",
+      "approxBytes": 83937
+    },
+    {
+      "id": "khocmpifgpploiofomdlilnhddgfdfob",
+      "slug": "xpath-helper",
+      "query": "xpath helper",
+      "approxBytes": 16522
+    },
+    {
+      "id": "bmgbagkoginmbbgjapcacehjdojdnnhf",
+      "slug": "css-selector-xpath-finder",
+      "query": "xpath helper",
+      "approxBytes": 1048789
+    },
+    {
+      "id": "nicbekkmfeobpeaieamfpcgjinhnhgcd",
+      "slug": "xpath-helper",
+      "query": "xpath helper",
+      "approxBytes": 1371173
+    },
+    {
+      "id": "cdockenadnadldjbbgcallicgledbeoc",
+      "slug": "visbug",
+      "query": "visbug",
+      "approxBytes": 5640221
+    },
+    {
+      "id": "panlphjiggoeadkkdaaolakhiofioplp",
+      "slug": "zspect-—-universal-ui-ins",
+      "query": "visbug",
+      "approxBytes": 445008
+    },
+    {
+      "id": "ookdjilphngeeeghgngjabigmpepanpl",
+      "slug": "cookie-editor",
+      "query": "cookie editor",
+      "approxBytes": 752447
+    },
+    {
+      "id": "dhdfnoenjedcedipmdoeibpnmpojjpce",
+      "slug": "cookie-editor",
+      "query": "cookie editor",
+      "approxBytes": 337949
+    },
+    {
+      "id": "lidhbccbajehjnpfjpnamoiemcnhhnki",
+      "slug": "easy-cookie-editor",
+      "query": "cookie editor",
+      "approxBytes": 1367427
+    },
+    {
+      "id": "hdhngoamekjhmnpenphenpaiindoinpo",
+      "slug": "cookiemanager-cookie-edit",
+      "query": "cookie editor",
+      "approxBytes": 164717
+    },
+    {
+      "id": "hpggkibcoihnkijdjikppfkhbfepjohl",
+      "slug": "cookie-editor",
+      "query": "cookie editor",
+      "approxBytes": 50990
+    },
+    {
+      "id": "flpedpcnnbajikaocbjdidbafmfhajoe",
+      "slug": "cookie-editor-pro-—-view",
+      "query": "cookie editor",
+      "approxBytes": 19516
+    },
+    {
+      "id": "nbmmebbmgdenfaebpbjhaenoojjanoca",
+      "slug": "cookie-editor-pro-cookie",
+      "query": "cookie editor",
+      "approxBytes": 247965
+    },
+    {
+      "id": "fhblmijcobjomjjdklhmeleffoeobbif",
+      "slug": "broom-cookie-cleaner-cook",
+      "query": "cookie editor",
+      "approxBytes": 2156979
+    },
+    {
+      "id": "fojckembkmaoehhmkiomebhkcengcljl",
+      "slug": "gimli-tailwind",
+      "query": "tailwind",
+      "approxBytes": 593118
+    },
+    {
+      "id": "pgamkpjkbfldnmemhcbekimfdnjcgkco",
+      "slug": "tailwind-css-devtools",
+      "query": "tailwind",
+      "approxBytes": 877927
+    },
+    {
+      "id": "hdgnkfflbpknmeghocpdcpkmhjleffah",
+      "slug": "2-tailwind",
+      "query": "tailwind",
+      "approxBytes": 899544
+    },
+    {
+      "id": "jlmlldiahhaejpjnonbddoniicdemakl",
+      "slug": "css-to-tailwind",
+      "query": "tailwind",
+      "approxBytes": 186210
+    },
+    {
+      "id": "mknhckalmlfdcpfogemjlddjpjpjmklb",
+      "slug": "tailwind-viewport-sizer",
+      "query": "tailwind",
+      "approxBytes": 300809
+    },
+    {
+      "id": "jmggagicdeomaenmjjlphbamdaeojcol",
+      "slug": "tailwind-cheat-sheet",
+      "query": "tailwind",
+      "approxBytes": 217686
+    },
+    {
+      "id": "gkbhgdhhefdphpikedbinecandoigdel",
+      "slug": "tailwind-pinterest-market",
+      "query": "tailwind",
+      "approxBytes": 874763
+    },
+    {
+      "id": "kchdoeihmmgkghnhgpnbpocnnlpfehef",
+      "slug": "html-to-tailwind",
+      "query": "tailwind",
+      "approxBytes": 1560231
+    },
+    {
+      "id": "blagciflpamngndolgmkfgicnfoamfok",
+      "slug": "tailwind-inspector",
+      "query": "tailwind",
+      "approxBytes": 978653
+    },
+    {
+      "id": "lfhmikememgdcahcdlaciloancbhjino",
+      "slug": "cors-unblock",
+      "query": "cors unblock",
+      "approxBytes": 202770
+    },
+    {
+      "id": "hadoojkfknbjgoppkecpgamiajljiief",
+      "slug": "cors-unblock",
+      "query": "cors unblock",
+      "approxBytes": 12745
+    },
+    {
+      "id": "gmcgbepaipojeljagoldjecdhaiildga",
+      "slug": "cors-unblock",
+      "query": "cors unblock",
+      "approxBytes": 1012178
+    },
+    {
+      "id": "lhobafahddgcelffkeicbaginigeejlf",
+      "slug": "allow-cors-access-control",
+      "query": "cors unblock",
+      "approxBytes": 107998
+    },
+    {
+      "id": "pjincnlgngkpdnfcglnilcpnmnenmjmi",
+      "slug": "cors-bypass-—-per-site-co",
+      "query": "cors unblock",
+      "approxBytes": 35060
+    },
+    {
+      "id": "enciclhoacadbopnoeecfeobdbcbebnb",
+      "slug": "sa-cors-unblock",
+      "query": "cors unblock",
+      "approxBytes": 12528
+    },
+    {
+      "id": "odkadbffomicljkjfepnggiibcjmkogc",
+      "slug": "cors-unblock",
+      "query": "cors unblock",
+      "approxBytes": 787744
+    },
+    {
+      "id": "mhophcedkkpfkdgmpphhiafcodcckbcp",
+      "slug": "cors-unblocker",
+      "query": "cors unblock",
+      "approxBytes": 19190
+    },
+    {
+      "id": "pbeicicjoakomplogkjbkbmggidmmlcd",
+      "slug": "modify-http-headers-cors",
+      "query": "cors unblock",
+      "approxBytes": 284958
+    },
+    {
+      "id": "digfbfaphojjndkpccljibejjbppifbc",
+      "slug": "moesif-origincors-changer",
+      "query": "cors unblock",
+      "approxBytes": 843107
+    },
+    {
+      "id": "ffmlcmpofiajanoihiohglfhjkkiempg",
+      "slug": "header-editor-modify-requ",
+      "query": "header editor",
+      "approxBytes": 503677
+    },
+    {
+      "id": "cpdkigffbilaglfmddclhgfflimpaeim",
+      "slug": "header-editor-pro-–-modif",
+      "query": "header editor",
+      "approxBytes": 85780
+    },
+    {
+      "id": "pcmlilcdikmaadfkkjejdghnikdibakg",
+      "slug": "lazy-header-editor-modify",
+      "query": "header editor",
+      "approxBytes": 17236
+    },
+    {
+      "id": "cbdibdfhahmknbkkojljfncpnhmacdek",
+      "slug": "modify-header-value-http",
+      "query": "header editor",
+      "approxBytes": 105651
+    },
+    {
+      "id": "eningockdidmgiojffjmkdblpjocbhgh",
+      "slug": "header-editor-lite",
+      "query": "header editor",
+      "approxBytes": 819790
+    },
+    {
+      "id": "bnpmpddjnidpoipgpphpfmmodndfpcak",
+      "slug": "modheader-extension-http",
+      "query": "header editor",
+      "approxBytes": 555464
+    },
+    {
+      "id": "iphcomljdfghbkdcfndaijbokpgddeno",
+      "slug": "cookie-editor",
+      "query": "header editor",
+      "approxBytes": 347316
+    },
+    {
+      "id": "gjgiipmpldkpbdfjkgofildhapegmmic",
+      "slug": "simple-modify-headers",
+      "query": "header editor",
+      "approxBytes": 147086
+    },
+    {
+      "id": "bbcgopfkkohpfeainlpgnjamefjbfdgn",
+      "slug": "overhead-—-http-header-ed",
+      "query": "header editor",
+      "approxBytes": 73515
+    },
+    {
+      "id": "clocoogeipkofagejipglkogamjhfabf",
+      "slug": "devheader-header-injector",
+      "query": "header editor",
+      "approxBytes": 35264
+    },
+    {
+      "id": "ihbcgmgbibicnkinndgpnmphahijahio",
+      "slug": "storage-explorer",
+      "query": "storage explorer",
+      "approxBytes": 136817
+    },
+    {
+      "id": "obbpiijfdekbeicgkfhdjibfenbjkbli",
+      "slug": "storage-area-explorer-2",
+      "query": "storage explorer",
+      "approxBytes": 176903
+    },
+    {
+      "id": "fojhedlcgokkpmmggbfjhmglhmikoaae",
+      "slug": "s3-browser-webdav-client",
+      "query": "storage explorer",
+      "approxBytes": 18401564
+    },
+    {
+      "id": "fcbndbpibgeafoogbmbcljcmgakaniae",
+      "slug": "storage-area-viewer",
+      "query": "storage explorer",
+      "approxBytes": 1799938
+    },
+    {
+      "id": "hpnemmkaejjdojaoenmikegbofmlpbli",
+      "slug": "deep-search-data-layer-st",
+      "query": "storage explorer",
+      "approxBytes": 90417
+    },
+    {
+      "id": "idlgfgmjjleagmkkfekibaincekfienk",
+      "slug": "cloud-file-viewer",
+      "query": "storage explorer",
+      "approxBytes": 208442
+    },
+    {
+      "id": "aijjakillcinbdbbokmboeeikkbpbidd",
+      "slug": "cipx-toolkit",
+      "query": "storage explorer",
+      "approxBytes": 2579519
+    },
+    {
+      "id": "plpdjbappofmfbgdmhoaabefbobddchk",
+      "slug": "sticky-notes-38-super-qui",
+      "query": "storage explorer",
+      "approxBytes": 3707368
+    },
+    {
+      "id": "gainhejnkbgbjcocbmcdbgejellimjbm",
+      "slug": "youtube-notes",
+      "query": "storage explorer",
+      "approxBytes": 18083
+    },
+    {
+      "id": "alcehnhocpmecghgdkmbemhllcphiobd",
+      "slug": "bookmark-manager-windows",
+      "query": "storage explorer",
+      "approxBytes": 2172257
+    },
+    {
+      "id": "gbagmkohmhcjgbepncmehejaljoclpil",
+      "slug": "web-developer-form-filler",
+      "query": "web developer",
+      "approxBytes": 145474
+    },
+    {
+      "id": "cacoibopgjlodngfokahhkphgcohakai",
+      "slug": "grpc-web-developer-tools",
+      "query": "web developer",
+      "approxBytes": 451240
+    },
+    {
+      "id": "pgnebnklebakipgkbckfbennpcjepdkh",
+      "slug": "web-developer-visual-css",
+      "query": "web developer",
+      "approxBytes": 1271457
+    },
+    {
+      "id": "mgfijldnaehpnoobkafgcamlifodcbca",
+      "slug": "color-picker-web-developm",
+      "query": "web developer",
+      "approxBytes": 111765
+    },
+    {
+      "id": "lhdoppojpmngadmnindnejefpokejbdd",
+      "slug": "axe-devtools-web-accessib",
+      "query": "web developer",
+      "approxBytes": 5306833
+    },
+    {
+      "id": "jdbbmgmaapmgnljbnahcmggkfoaijojg",
+      "slug": "dtools-web-developer-tool",
+      "query": "web developer",
+      "approxBytes": 785070
+    },
+    {
+      "id": "aidnmkaegllaelmceolfojhkfkpbpnhh",
+      "slug": "web-developer-tools",
+      "query": "web developer",
+      "approxBytes": 1306697
+    },
+    {
+      "id": "ghenifimhcdihapkceohjpgiabidpgji",
+      "slug": "web-developer-tool-for-ch",
+      "query": "web developer",
+      "approxBytes": 31630
+    },
+    {
+      "id": "kkelicaakdanhinjdeammmilcgefonfh",
+      "slug": "window-resizer",
+      "query": "web developer",
+      "approxBytes": 515514
+    },
+    {
+      "id": "dobcgekgcmhjmfahepgbpmiaejlpaalc",
+      "slug": "css-selector",
+      "query": "css selector",
+      "approxBytes": 75188
+    },
+    {
+      "id": "gddgceinofapfodcekopkjjelkbjodin",
+      "slug": "css-selector-helper",
+      "query": "css selector",
+      "approxBytes": 93464
+    },
+    {
+      "id": "cpnkcffhllafbdbljkmhebnpbnlhapmd",
+      "slug": "css-selector-capture-pro",
+      "query": "css selector",
+      "approxBytes": 119066
+    },
+    {
+      "id": "gkdinamekianhihakaefhphphhodpgha",
+      "slug": "css-selector-tester",
+      "query": "css selector",
+      "approxBytes": 31612
+    },
+    {
+      "id": "mhjhnkcfbdhnjickkkdbjoemdmbfginb",
+      "slug": "selectorgadget",
+      "query": "css selector",
+      "approxBytes": 88736
+    },
+    {
+      "id": "dkdmhnamegbgblimppjfemhjbdclnplc",
+      "slug": "css-selector-lens",
+      "query": "css selector",
+      "approxBytes": 45040
+    },
+    {
+      "id": "ajajpdillpelmpfbgeopndgfihgkagim",
+      "slug": "css-selector",
+      "query": "css selector",
+      "approxBytes": 713642
+    },
+    {
+      "id": "ieddkpfioofldipbjnkelpickicegbeg",
+      "slug": "tag-manager-css-selector",
+      "query": "css selector",
+      "approxBytes": 118912
+    },
+    {
+      "id": "gafpmbhfhknmigcacfokobfbkikhkhnp",
+      "slug": "css-selector-tester",
+      "query": "css selector",
+      "approxBytes": 122401
+    },
+    {
+      "id": "jbbplnpkjmmeebjpijfedlgcdilocofh",
+      "slug": "wave-evaluation-tool",
+      "query": "wave accessibility",
+      "approxBytes": 381601
+    },
+    {
+      "id": "ckodjebjkmjlnjlhmnhcmimgkkmkcipk",
+      "slug": "wcag-contrast-checker-col",
+      "query": "wave accessibility",
+      "approxBytes": 120145
+    },
+    {
+      "id": "dhllbiaionalkdpankidadkoaaenenie",
+      "slug": "ainspector-for-wcag-evalu",
+      "query": "wave accessibility",
+      "approxBytes": 504410
+    },
+    {
+      "id": "mciinpjlgffnpeajiemchfclililpiae",
+      "slug": "accessibility-chrome-exte",
+      "query": "wave accessibility",
+      "approxBytes": 242038
+    },
+    {
+      "id": "cfdkiigckljdahakjbleipdhendolcnn",
+      "slug": "waves-text-to-speech-voic",
+      "query": "wave accessibility",
+      "approxBytes": 1105891
+    },
+    {
+      "id": "blnfmiipkccpggpinjofhhglfcgglbif",
+      "slug": "amasamya-accessibility-au",
+      "query": "wave accessibility",
+      "approxBytes": 174801
+    },
+    {
+      "id": "jceodajodnbfdnkilcjlolbhaifgnema",
+      "slug": "rover508-beta",
+      "query": "wave accessibility",
+      "approxBytes": 583200
+    },
+    {
+      "id": "bffjckjhidlcnenenacdahhpbacpgapo",
+      "slug": "country-flags-ip-whois",
+      "query": "wave accessibility",
+      "approxBytes": 7166764
+    },
+    {
+      "id": "pbjjkligggfmakdaogkfomddhfmpjeni",
+      "slug": "accessibility-insights-fo",
+      "query": "wave accessibility",
+      "approxBytes": 3810619
+    },
+    {
+      "id": "djflhoibgkdhkhhcedjiklpkjnoahfmg",
+      "slug": "user-agent-switcher-for-c",
+      "query": "user agent switcher",
+      "approxBytes": 143404
+    },
+    {
+      "id": "bhchdcejhohfmigjafbampogmaanbfkg",
+      "slug": "user-agent-switcher-and-m",
+      "query": "user agent switcher",
+      "approxBytes": 873396
+    },
+    {
+      "id": "kchfmpdcejfkipopnolndinkeoipnoia",
+      "slug": "user-agent-switcher",
+      "query": "user agent switcher",
+      "approxBytes": 221132
+    },
+    {
+      "id": "dbclpoekepcmadpkeaelmhiheolhjflj",
+      "slug": "user-agent-switcher",
+      "query": "user agent switcher",
+      "approxBytes": 150951
+    },
+    {
+      "id": "oocjkgckahlciblbfkgacgockpgihnec",
+      "slug": "advanced-user-agent-switc",
+      "query": "user agent switcher",
+      "approxBytes": 242169
+    },
+    {
+      "id": "einpaelgookohagofgnnkcfjbkkgepnp",
+      "slug": "random-user-agent-switche",
+      "query": "user agent switcher",
+      "approxBytes": 201041
+    },
+    {
+      "id": "ljfpjnehmoiabkefmnjegmpdddgcdnpo",
+      "slug": "user-agent-switcher-url-s",
+      "query": "user agent switcher",
+      "approxBytes": 118646
+    },
+    {
+      "id": "jkafdamincoabdjebhjmbiflploojgjf",
+      "slug": "user-agent-switcher",
+      "query": "user agent switcher",
+      "approxBytes": 18616
+    },
+    {
+      "id": "nmdkdojnjjjhcojkalamcmjcdnbmcmfb",
+      "slug": "user-agent-switcher-manag",
+      "query": "user agent switcher",
+      "approxBytes": 53275
+    },
+    {
+      "id": "ibbejlanbkoaepocgcebajilofpnappm",
+      "slug": "proxy-user-agent-switcher",
+      "query": "user agent switcher",
+      "approxBytes": 329282
+    },
+    {
+      "id": "jcbmcnpepaddcedmjdcmhbekjhbfnlff",
+      "slug": "page-ruler",
+      "query": "ruler",
+      "approxBytes": 316266
+    },
+    {
+      "id": "fkfkjailjcijmghkonghlclbjkopjbgh",
+      "slug": "ruler-measurement",
+      "query": "ruler",
+      "approxBytes": 7483378
+    },
+    {
+      "id": "ilcnadaaninblgbekoaihdhoiecaflie",
+      "slug": "better-ruler",
+      "query": "ruler",
+      "approxBytes": 131809
+    },
+    {
+      "id": "glkplndamjplebapgopdlbicglmfimic",
+      "slug": "pixgrid-ruler",
+      "query": "ruler",
+      "approxBytes": 319277
+    },
+    {
+      "id": "joadogiaiabhmggdifljlpkclnpfncmj",
+      "slug": "grid-ruler",
+      "query": "ruler",
+      "approxBytes": 294758
+    },
+    {
+      "id": "chabbfpckpkeapmgnglmkloiekghmfcg",
+      "slug": "digital-ruler",
+      "query": "ruler",
+      "approxBytes": 158719
+    },
+    {
+      "id": "jfbbgijjljfbolelfkopkhbfjajjampm",
+      "slug": "screen-ruler-measure-and",
+      "query": "ruler",
+      "approxBytes": 1098442
+    },
+    {
+      "id": "ddhlibhghnglpoacapkoffkcgfijcfkg",
+      "slug": "simple-ruler",
+      "query": "ruler",
+      "approxBytes": 45688
+    },
+    {
+      "id": "mihhccmcgjkdkncbflacapnphokfigkc",
+      "slug": "ruler",
+      "query": "ruler",
+      "approxBytes": 48560
+    },
+    {
+      "id": "gekpeobpiilbboimdmbgfjndlmogepcj",
+      "slug": "1px-simple-ruler",
+      "query": "ruler",
+      "approxBytes": 19249
+    },
+    {
+      "id": "bhiichidigehdgphoambhjbekalahgha",
+      "slug": "font-finder",
+      "query": "font finder",
+      "approxBytes": 277415
+    },
+    {
+      "id": "opogloaldjiplhogobhmghlgnlciebin",
+      "slug": "what-font-font-finder",
+      "query": "font finder",
+      "approxBytes": 140103
+    },
+    {
+      "id": "lkplenbflcffenplepkcffljhcjkjaln",
+      "slug": "font-finder-style-detecto",
+      "query": "font finder",
+      "approxBytes": 59303
+    },
+    {
+      "id": "ikaopkbefidagmnnekedcobpbdppnbjl",
+      "slug": "font-finder-what-font-ide",
+      "query": "font finder",
+      "approxBytes": 473648
+    },
+    {
+      "id": "klopcieildbkpjfgfohccoknkbpchpcd",
+      "slug": "typescan-what-font-finder",
+      "query": "font finder",
+      "approxBytes": 164677
+    },
+    {
+      "id": "bgdnbkkoffjpgbdkfpfeakbchhhdgcmf",
+      "slug": "tidy-font-finder-—-identi",
+      "query": "font finder",
+      "approxBytes": 35997
+    },
+    {
+      "id": "pkiokiaeahklmefmfpnnofmgfafajpdl",
+      "slug": "font-finder",
+      "query": "font finder",
+      "approxBytes": 553104
+    },
+    {
+      "id": "hfidpogkjokegdmjjjdjeebkhpebocgj",
+      "slug": "font-finder",
+      "query": "font finder",
+      "approxBytes": 211503
+    },
+    {
+      "id": "eljapbgkmlngdpckoiiibecpemleclhh",
+      "slug": "fonts-ninja",
+      "query": "font finder",
+      "approxBytes": 3353115
+    },
+    {
+      "id": "gdloiclnenchnhcmapnomnlkjhggkjof",
+      "slug": "font-finder",
+      "query": "font finder",
+      "approxBytes": 75050
+    },
+    {
+      "id": "hmdcmlfkchdmnmnmheododdhjedfccka",
+      "slug": "eye-dropper",
+      "query": "eye dropper",
+      "approxBytes": 115484
+    },
+    {
+      "id": "ohcpnigalekghcmgcdcenkpelffpdolg",
+      "slug": "colorpick-eyedropper",
+      "query": "eye dropper",
+      "approxBytes": 1672273
+    },
+    {
+      "id": "cmboomkdkngiglblihhlokadkkocjjaa",
+      "slug": "color-eye-dropper-20",
+      "query": "eye dropper",
+      "approxBytes": 176210
+    },
+    {
+      "id": "fjnpfdnpkpdccebgadceaieifiiblabh",
+      "slug": "eye-dropper",
+      "query": "eye dropper",
+      "approxBytes": 9929
+    },
+    {
+      "id": "dpmhidacijdeildcfjfihjddapphogfe",
+      "slug": "color-picker-tool-eye-dro",
+      "query": "eye dropper",
+      "approxBytes": 608332
+    },
+    {
+      "id": "ddlgfcdjcbnfchcjkcacanicnamcpggf",
+      "slug": "eye-dropper-extension",
+      "query": "eye dropper",
+      "approxBytes": 29613
+    },
+    {
+      "id": "fcekakhpgmlaihglgajajbceajnhlgfn",
+      "slug": "color-picker-and-color-dr",
+      "query": "eye dropper",
+      "approxBytes": 5056293
+    },
+    {
+      "id": "jbngkbpfcplopniblkndojcmplnjonhm",
+      "slug": "color-picker-x-eye-droppe",
+      "query": "eye dropper",
+      "approxBytes": 1766686
+    },
+    {
+      "id": "jnlpppjdlhnakgnkhifpphpldpkhecdo",
+      "slug": "color-picker-eye-dropper",
+      "query": "eye dropper",
+      "approxBytes": 82723
+    },
+    {
+      "id": "hehcmpomfkidgnjplbopmpbmkhhhhiec",
+      "slug": "color-picker-native-eyedr",
+      "query": "eye dropper",
+      "approxBytes": 111952
+    },
+    {
+      "id": "hahdnalbjglbhcnjdkjhdkmhjkkgjkcd",
+      "slug": "phone-simulator-mobile-vi",
+      "query": "mobile simulator",
+      "approxBytes": 1555379
+    },
+    {
+      "id": "peipdddkaeomnfdenmkddkapeemjomnb",
+      "slug": "mobile-simulator-msim-res",
+      "query": "mobile simulator",
+      "approxBytes": 76441
+    },
+    {
+      "id": "hocbjiaeeijekejepphjihbpogikmofh",
+      "slug": "mobile-view-—-mobile-simu",
+      "query": "mobile simulator",
+      "approxBytes": 4457971
+    },
+    {
+      "id": "ckejmhbmlajgoklhgbapkiccekfoccmk",
+      "slug": "phone-simulator-free-mobi",
+      "query": "mobile simulator",
+      "approxBytes": 14238491
+    },
+    {
+      "id": "jjejghgpldefbppoffddbfdfdidafcpa",
+      "slug": "mobile-simulator-for-chro",
+      "query": "mobile simulator",
+      "approxBytes": 12307217
+    },
+    {
+      "id": "jfcnekmenjickfihkniaoaklehjmdhdb",
+      "slug": "mobile-view-device-emulat",
+      "query": "mobile simulator",
+      "approxBytes": 1785286
+    },
+    {
+      "id": "lkkfjjggbibnohoakpgdgoobjcobikcp",
+      "slug": "mobile-view-simulator",
+      "query": "mobile simulator",
+      "approxBytes": 1523430
+    },
+    {
+      "id": "efncgogkigmbgfbabphobiplpfokfcaj",
+      "slug": "responsive-mobile-simulat",
+      "query": "mobile simulator",
+      "approxBytes": 11219159
+    },
+    {
+      "id": "ecomomnghdabacpndodjfkbdmdhagfog",
+      "slug": "mobilelens-–-mobile-simul",
+      "query": "mobile simulator",
+      "approxBytes": 14334
+    },
+    {
+      "id": "ffdicjopgnblhkdhlfocbpbloapnkbdl",
+      "slug": "mobile-simulator",
+      "query": "mobile simulator",
+      "approxBytes": 8042792
+    },
+    {
+      "id": "inmopeiepgfljkpkidclfgbgbmfcennb",
+      "slug": "responsive-viewer",
+      "query": "responsive viewer",
+      "approxBytes": 639995
+    },
+    {
+      "id": "geaeebooindfocegjgdfjkbmkekcpobd",
+      "slug": "responsive-viewer-for-chr",
+      "query": "responsive viewer",
+      "approxBytes": 136986
+    },
+    {
+      "id": "ajdcjagcgeleidchafcpdmjipdfoapcd",
+      "slug": "responsive-viewer-by-pixe",
+      "query": "responsive viewer",
+      "approxBytes": 29637
+    },
+    {
+      "id": "ficgabpogmnkbpciebhjmbhjjjdchpbg",
+      "slug": "responsive-viewer",
+      "query": "responsive viewer",
+      "approxBytes": 135212
+    },
+    {
+      "id": "hmlhooeamfmhdeichnghcklahfgimgef",
+      "slug": "viewgrid-—-responsive-vie",
+      "query": "responsive viewer",
+      "approxBytes": 507719
+    },
+    {
+      "id": "olejimcjikeollilnoncliiobdecmpin",
+      "slug": "responsive-viewer-—-mobil",
+      "query": "responsive viewer",
+      "approxBytes": 11078739
+    },
+    {
+      "id": "idkjhjlkhcoagockknjpbkkakbcegifk",
+      "slug": "responsive-viewer",
+      "query": "responsive viewer",
+      "approxBytes": 41236
+    },
+    {
+      "id": "clepmakjkiihmfoepipckkafafdepjne",
+      "slug": "mobile-view-test-responsi",
+      "query": "responsive viewer",
+      "approxBytes": 58306
+    },
+    {
+      "id": "momblcaanenafhmejgljcmlfjmdimhbb",
+      "slug": "page-ruler-by-browserling",
+      "query": "measure page",
+      "approxBytes": 43865
+    },
+    {
+      "id": "fploionmjgeclbkemipmkogoaohcdbig",
+      "slug": "page-load-time",
+      "query": "measure page",
+      "approxBytes": 20190
+    },
+    {
+      "id": "ochbejipanddbdcigjldfpggbpelplbh",
+      "slug": "page-ruler-your-web-desig",
+      "query": "measure page",
+      "approxBytes": 47389
+    },
+    {
+      "id": "nmcjbbgkamfkamnicjkchlhehnneadcj",
+      "slug": "measure-it",
+      "query": "measure page",
+      "approxBytes": 13514
+    },
+    {
+      "id": "hnlhjakanedeemcjgllpfddggalnopmo",
+      "slug": "page-measure-–-pixel-rule",
+      "query": "measure page",
+      "approxBytes": 28550
+    },
+    {
+      "id": "jdkcdajnaldgjmkdkkkgenbgdajaaapa",
+      "slug": "pixel-measurement",
+      "query": "measure page",
+      "approxBytes": 504379
+    },
+    {
+      "id": "dhpoohkhfkomjiicdickkebndjiaiean",
+      "slug": "easy-page-ruler",
+      "query": "measure page",
+      "approxBytes": 36081
+    },
+    {
+      "id": "plifocdammkpinhfihphfbbnlggbcjpo",
+      "slug": "metric-spy-page-ruler",
+      "query": "measure page",
+      "approxBytes": 247245
+    },
+    {
+      "id": "bpkeepmeajdffneiimcknfnjodekcgnh",
+      "slug": "consolelog",
+      "query": "console log",
+      "approxBytes": 1534010
+    },
+    {
+      "id": "bjfakplmghedcdiehkcfcinlhibabbfh",
+      "slug": "console-copy-tool-copy-co",
+      "query": "console log",
+      "approxBytes": 270141
+    },
+    {
+      "id": "lijpgmgmhgddaendgjeajaohmccgkaih",
+      "slug": "console-logger",
+      "query": "console log",
+      "approxBytes": 688022
+    },
+    {
+      "id": "elhghmgheknfjjjpdioiidjcjiknegjh",
+      "slug": "network-console-logger",
+      "query": "console log",
+      "approxBytes": 44034
+    },
+    {
+      "id": "mgofkocdkjaafgaffbfehlbjjcgifbjj",
+      "slug": "console-log-error-ai-fixe",
+      "query": "console log",
+      "approxBytes": 53906
+    },
+    {
+      "id": "phiaibcccbbdjphengfdbfegckpnmdle",
+      "slug": "peek-—-visual-consolelog",
+      "query": "console log",
+      "approxBytes": 19614
+    },
+    {
+      "id": "ofdkoiffllafmdfmoldabapfmcjdhcjd",
+      "slug": "logboard-·-console-tracke",
+      "query": "console log",
+      "approxBytes": 4001423
+    },
+    {
+      "id": "ifebadbjcdjgdahaiopdkikadimpeboa",
+      "slug": "console-log-copier",
+      "query": "console log",
+      "approxBytes": 112591
+    },
+    {
+      "id": "bjifpjlkkdegalkhgemokmbkejledpii",
+      "slug": "console-catcher",
+      "query": "console log",
+      "approxBytes": 52426
+    },
+    {
+      "id": "liaeambkcaoggngbakkknkhejlhoblbh",
+      "slug": "consolelog",
+      "query": "console log",
+      "approxBytes": 72333
+    },
+    {
+      "id": "gljmbeikechdkaoocplalmbnojbhoibf",
+      "slug": "clipm8-–-clean-web-clippe",
+      "query": "evernote web clipper",
+      "approxBytes": 645932
+    },
+    {
+      "id": "piianedlaigjpcebhlpgcpccjmfbafib",
+      "slug": "supercurate-web-clipper",
+      "query": "evernote web clipper",
+      "approxBytes": 1549924
+    },
+    {
+      "id": "ajpagcdcoeiohnndpnbkodpbhdpfmpjb",
+      "slug": "webclipper-for-anki-xxhk",
+      "query": "evernote web clipper",
+      "approxBytes": 47771
+    },
+    {
+      "id": "akgpcdalpfphjmfifkmfbpdmgdmeeaeo",
+      "slug": "webpage-screenshot-entire",
+      "query": "evernote web clipper",
+      "approxBytes": 817237
+    },
+    {
+      "id": "baaheihmooadmcknelpapgdhoaeldipk",
+      "slug": "save-to-yaps",
+      "query": "evernote web clipper",
+      "approxBytes": 46764
+    },
+    {
+      "id": "gmjeekjkoigedfkdcmdemehljbeoidmb",
+      "slug": "everconvert",
+      "query": "evernote web clipper",
+      "approxBytes": 655523
+    },
+    {
+      "id": "gojbdfnpnhogfdgjbigejoaolejmgdhk",
+      "slug": "onenote-web-clipper",
+      "query": "onenote clipper",
+      "approxBytes": 2330909
+    },
+    {
+      "id": "knheggckgoiihginacbkhaalnibhilkk",
+      "slug": "notion-web-clipper",
+      "query": "notion web clipper",
+      "approxBytes": 5039810
+    },
+    {
+      "id": "fmnbhafoldgblmdmhflflnjlfjcgpnog",
+      "slug": "notix-notion-web-clipper",
+      "query": "notion web clipper",
+      "approxBytes": 17170
+    },
+    {
+      "id": "fjgllpbhbnjdkhgmokagglhkahngmjki",
+      "slug": "clipwise-—-notion-web-cli",
+      "query": "notion web clipper",
+      "approxBytes": 100437
+    },
+    {
+      "id": "naohdghkijkejihnkelafebhkahkcjdl",
+      "slug": "notion-ai-web-clipper",
+      "query": "notion web clipper",
+      "approxBytes": 693970
+    },
+    {
+      "id": "cfpghmnhiakfllbjanknfoponeckhoei",
+      "slug": "sureclip-–-web-clipper-fo",
+      "query": "notion web clipper",
+      "approxBytes": 149685
+    },
+    {
+      "id": "jbeooomlnkgbokicnpcabkpnacabjnbm",
+      "slug": "copy-to-notion-clip-anyth",
+      "query": "notion web clipper",
+      "approxBytes": 172927
+    },
+    {
+      "id": "hpjilhicpmofjnjehgnojaldkaoalmpg",
+      "slug": "notionclipper-notion-web",
+      "query": "notion web clipper",
+      "approxBytes": 137616
+    },
+    {
+      "id": "hidooppildgdggdehlmhoejbkobkcahh",
+      "slug": "insightcards-web-clipper",
+      "query": "notion web clipper",
+      "approxBytes": 35777
+    },
+    {
+      "id": "goijjkmcdkjafiloibilcenmilokokab",
+      "slug": "proofclip-verified-web-cl",
+      "query": "notion web clipper",
+      "approxBytes": 73986
+    },
+    {
+      "id": "kelcojhndmaleeiigecnokjkafpepbik",
+      "slug": "web-clipper-for-notion",
+      "query": "notion web clipper",
+      "approxBytes": 69580
+    },
+    {
+      "id": "hdpmdgiddmjppbeahnglgagndmahlanc",
+      "slug": "logseq-quick-capture",
+      "query": "logseq",
+      "approxBytes": 25276
+    },
+    {
+      "id": "fhjehofpeafndgabgbehflkncpmdldgg",
+      "slug": "logseq-web-clipper",
+      "query": "logseq",
+      "approxBytes": 430447
+    },
+    {
+      "id": "hihgfcgbmnbomabfdbajlbpnacndeihl",
+      "slug": "logseq-copilot",
+      "query": "logseq",
+      "approxBytes": 671165
+    },
+    {
+      "id": "mgdccnefjlmhnfbmlnhddoogimbpmilj",
+      "slug": "send-to-logseq",
+      "query": "logseq",
+      "approxBytes": 384043
+    },
+    {
+      "id": "jpijlkkkgopbmpiodhdiacckmcghnjpk",
+      "slug": "logseq-clip",
+      "query": "logseq",
+      "approxBytes": 42294
+    },
+    {
+      "id": "afmlkbanimddphcomahlfbaandfphjfk",
+      "slug": "perplexity-to-obsidian-ba",
+      "query": "logseq",
+      "approxBytes": 663521
+    },
+    {
+      "id": "gpkpbiplojopnhjhdnhecopokjoaagph",
+      "slug": "markdown-copier",
+      "query": "logseq",
+      "approxBytes": 33536
+    },
+    {
+      "id": "gaedmbipeogpcddnoedpmjcemgcoboaa",
+      "slug": "decant-web-to-markdown-cl",
+      "query": "logseq",
+      "approxBytes": 801561
+    },
+    {
+      "id": "mlmfkcddnkmbpbdjcegklpbimmddflof",
+      "slug": "puremark",
+      "query": "logseq",
+      "approxBytes": 3376444
+    },
+    {
+      "id": "mcbhalpamcihagflkpllacdcfmmnjemn",
+      "slug": "markclipper-obsidian-web",
+      "query": "logseq",
+      "approxBytes": 209668
+    },
+    {
+      "id": "kghmbkhikifcnkjoakokkhdkfdhieonb",
+      "slug": "roam-reader",
+      "query": "roam",
+      "approxBytes": 11883806
+    },
+    {
+      "id": "jdnejinifclpmdnhchmadmjcmcjpcpbj",
+      "slug": "roam-navigator",
+      "query": "roam",
+      "approxBytes": 31706
+    },
+    {
+      "id": "hponfflfgcjikmehlcdcnpapicnljkkc",
+      "slug": "markway-–-web-highlighter",
+      "query": "roam",
+      "approxBytes": 5127108
+    },
+    {
+      "id": "ojgphkdgkefokhjnojkddhalnlbajfpc",
+      "slug": "roam",
+      "query": "roam",
+      "approxBytes": 2228528
+    },
+    {
+      "id": "mhilenbipkfkdcpkjbpinjmfleodploh",
+      "slug": "roam-proxy",
+      "query": "roam",
+      "approxBytes": 25730
+    },
+    {
+      "id": "nagjmapfpiaocpgeapeicelbblkolpph",
+      "slug": "roam-website-auto-scroll",
+      "query": "roam",
+      "approxBytes": 29354
+    },
+    {
+      "id": "djgbnjohidlingnackhjlddacgjdfieh",
+      "slug": "roam-with-mastodon",
+      "query": "roam",
+      "approxBytes": 1180409
+    },
+    {
+      "id": "idlhfmfbimbonggifafgaenpijapenjf",
+      "slug": "roam-research-markdown-li",
+      "query": "roam",
+      "approxBytes": 11997
+    },
+    {
+      "id": "eegiialklkjmoiddlacfhceneaacfchc",
+      "slug": "roam-activity-for-chrome",
+      "query": "roam",
+      "approxBytes": 61697
+    },
+    {
+      "id": "bgmeeebkokmefcfafnhfjgbemifefbno",
+      "slug": "webhook-manager",
+      "query": "webhook",
+      "approxBytes": 34565
+    },
+    {
+      "id": "hoglpfllfgiennflpdodjpaaecpfodpe",
+      "slug": "send-to-webhook",
+      "query": "webhook",
+      "approxBytes": 18690
+    },
+    {
+      "id": "finanbjnojdckpeklepocgcngcikdlfe",
+      "slug": "webhook-trigger",
+      "query": "webhook",
+      "approxBytes": 71233
+    },
+    {
+      "id": "kbkfglmdbbkppnmojdmpndadegmlhhkb",
+      "slug": "multi-webhook-sender-send",
+      "query": "webhook",
+      "approxBytes": 73708
+    },
+    {
+      "id": "ompgcgljbpjmlfbabmhnddfeklagncpi",
+      "slug": "webhook-tester",
+      "query": "webhook",
+      "approxBytes": 978569
+    },
+    {
+      "id": "gojdgggddliailmdnflflgonmbjmgeeg",
+      "slug": "webhooks-hub",
+      "query": "webhook",
+      "approxBytes": 68669
+    },
+    {
+      "id": "hbfolblafchloningicmhagfdcidabbe",
+      "slug": "webhook-watchdog",
+      "query": "webhook",
+      "approxBytes": 288961
+    },
+    {
+      "id": "omjifoffgbnhdgcmeepmgopiopkbafio",
+      "slug": "webhook-on-request",
+      "query": "webhook",
+      "approxBytes": 48092
+    },
+    {
+      "id": "kokcmpdajapejildglgcefileaelcnbe",
+      "slug": "webhook-sender",
+      "query": "webhook",
+      "approxBytes": 120520
+    },
+    {
+      "id": "hmndaanmnneonjcekcbeeedioimiffpj",
+      "slug": "base64-encoder-and-decode",
+      "query": "base64",
+      "approxBytes": 65532
+    },
+    {
+      "id": "ababhhiegjhaohnipcgjfgfeljakfhhc",
+      "slug": "base64-decoder",
+      "query": "base64",
+      "approxBytes": 15054
+    },
+    {
+      "id": "dcedanakoijbfgfefgleonhkoplfglhd",
+      "slug": "b64-easy-base64-decoding",
+      "query": "base64",
+      "approxBytes": 93974
+    },
+    {
+      "id": "lfgmcefkjaienclfnifjkoibbmkeimid",
+      "slug": "base64-buddy",
+      "query": "base64",
+      "approxBytes": 15482
+    },
+    {
+      "id": "llcfmnginbnmkeddkjjellcimmffjdcf",
+      "slug": "base64-decode-copy",
+      "query": "base64",
+      "approxBytes": 5886
+    },
+    {
+      "id": "ljflfkmbacfjhbffhbcipijhpgjkpmpo",
+      "slug": "base64-decode-encode-text",
+      "query": "base64",
+      "approxBytes": 141427
+    },
+    {
+      "id": "ckkinejbeeejbhkmjagfajnagnondgim",
+      "slug": "image-to-base64-encoder",
+      "query": "base64",
+      "approxBytes": 23235
+    },
+    {
+      "id": "dmjommdldlbamppffbonacmohmdlklmm",
+      "slug": "base64-url-decoder-opener",
+      "query": "base64",
+      "approxBytes": 9033
+    },
+    {
+      "id": "lbchhcbcblnigjhiennjblkddmjhloac",
+      "slug": "base64-encoder-decoder",
+      "query": "base64",
+      "approxBytes": 12654
+    },
+    {
+      "id": "fodnlnldjcimgdcpnhkaikgegiffimji",
+      "slug": "base64-encoder-decoder",
+      "query": "base64",
+      "approxBytes": 19884
+    },
+    {
+      "id": "cnjifjpddelmedmihgijeibhnjfabmlf",
+      "slug": "obsidian-web-clipper",
+      "query": "obsidian clipper",
+      "approxBytes": 4440901
+    },
+    {
+      "id": "kglbgdfofhdginkekaacmajnhpoplnpj",
+      "slug": "obsidian-clipper",
+      "query": "obsidian clipper",
+      "approxBytes": 1202728
+    },
+    {
+      "id": "akiokmdijehkppdjnfdhdgcoeehpbfgd",
+      "slug": "unofficial-obsidian-web-c",
+      "query": "obsidian clipper",
+      "approxBytes": 120100
+    },
+    {
+      "id": "mphkdfmipddgfobjhphabphmpdckgfhb",
+      "slug": "obsidian-clipper",
+      "query": "obsidian clipper",
+      "approxBytes": 316619
+    },
+    {
+      "id": "iikfbnkefnpepiabdkkhlganjigeekkl",
+      "slug": "obsidian-easy-clipper",
+      "query": "obsidian clipper",
+      "approxBytes": 167829
+    },
+    {
+      "id": "cjhbghekkonbpcibkbogbcemepolpnnl",
+      "slug": "quick-obsidian-clipper",
+      "query": "obsidian clipper",
+      "approxBytes": 138312
+    },
+    {
+      "id": "jokophbofiphenlplmohabdcmalcbenl",
+      "slug": "bilibili-obsidian-clipper",
+      "query": "obsidian clipper",
+      "approxBytes": 132380
+    },
+    {
+      "id": "hkfbbbooclabgjedfpeihhjjlgeclgnf",
+      "slug": "obsidian-clipper",
+      "query": "obsidian clipper",
+      "approxBytes": 54134
+    },
+    {
+      "id": "jgjihoodklabhdoeffdjofnknfijolgk",
+      "slug": "jwt-inspector",
+      "query": "jwt debugger",
+      "approxBytes": 20679
+    },
+    {
+      "id": "lhfphnjlofjdgaekfgbbnamniibgfinl",
+      "slug": "better-jwt-decoder-faster",
+      "query": "jwt debugger",
+      "approxBytes": 362039
+    },
+    {
+      "id": "dhmddmkhmeamjnpeeklenlajapfbniji",
+      "slug": "jwt-decoder",
+      "query": "jwt debugger",
+      "approxBytes": 221459
+    },
+    {
+      "id": "fijcephcnbnajgkaeiamgcbeddmdfmnl",
+      "slug": "jwt-token-decode",
+      "query": "jwt debugger",
+      "approxBytes": 557939
+    },
+    {
+      "id": "ekkgoeoccplfmakhhmjloamakjjmfmgg",
+      "slug": "jwt-copy",
+      "query": "jwt debugger",
+      "approxBytes": 99802
+    },
+    {
+      "id": "hpjfpaliklapecngmnacgdiakchbgeka",
+      "slug": "developer-tools",
+      "query": "jwt debugger",
+      "approxBytes": 1013548
+    },
+    {
+      "id": "oomfkaehbjoandpemdikebcimhhahfio",
+      "slug": "gobase64-base64-jwt-devel",
+      "query": "jwt debugger",
+      "approxBytes": 25806
+    },
+    {
+      "id": "mmfponhgnfmojfcfdmnnfnebdpdnolck",
+      "slug": "api-error-debugger",
+      "query": "jwt debugger",
+      "approxBytes": 260024
+    },
+    {
+      "id": "hjjjnngjipcmhjianonofkgbedkfnnfd",
+      "slug": "jwt-decoder-inspector-jwt",
+      "query": "jwt debugger",
+      "approxBytes": 449472
+    },
+    {
+      "id": "cckknbjmnjmobpglfejahjhpfnmbifec",
+      "slug": "debug-logs-catcher",
+      "query": "jwt debugger",
+      "approxBytes": 50667
+    },
+    {
+      "id": "laljckjnohfcbhmlehjkcppkdfibldad",
+      "slug": "regex-tester-pro-test-and",
+      "query": "regex tester",
+      "approxBytes": 952272
+    },
+    {
+      "id": "cddhnkjekbifolkdbaoafofphchmdhfl",
+      "slug": "regex-tester",
+      "query": "regex tester",
+      "approxBytes": 161978
+    },
+    {
+      "id": "nbggcogjkkkhodofjlgklagmaflpbkje",
+      "slug": "regex-tester-builder",
+      "query": "regex tester",
+      "approxBytes": 81457
+    },
+    {
+      "id": "koadfaamingalcnbbbdakjefkcnaaidp",
+      "slug": "regex-tester-—-live-match",
+      "query": "regex tester",
+      "approxBytes": 679068
+    },
+    {
+      "id": "ibbfaebpmfkhafjjhlfcngkmhaebbkjl",
+      "slug": "regex-tester-pro-test-sav",
+      "query": "regex tester",
+      "approxBytes": 552361
+    },
+    {
+      "id": "jneingcbjklnlmannolphbcelapohphg",
+      "slug": "regex-tester",
+      "query": "regex tester",
+      "approxBytes": 330581
+    },
+    {
+      "id": "foafekbnjlldffphngjgjjahfgnkbjik",
+      "slug": "regular-expression-tester",
+      "query": "regex tester",
+      "approxBytes": 196558
+    },
+    {
+      "id": "loobkedjnfidpchkeoakimcdbipjankb",
+      "slug": "regex-tester",
+      "query": "regex tester",
+      "approxBytes": 37843
+    },
+    {
+      "id": "kbmfdkclkjinenbimdokoekleililoio",
+      "slug": "regex101",
+      "query": "regex tester",
+      "approxBytes": 19568
+    },
+    {
+      "id": "nbdffpanmkmpnhiphaaclbflhamokogd",
+      "slug": "regex-tester",
+      "query": "regex tester",
+      "approxBytes": 998335
+    },
+    {
+      "id": "ldjkgaaoikpmhmkelcgkgacicjfbofhh",
+      "slug": "instapaper",
+      "query": "instapaper",
+      "approxBytes": 183828
+    },
+    {
+      "id": "loakjddodapechhbbfllclddgeccbmkl",
+      "slug": "read-with-instapaper",
+      "query": "instapaper",
+      "approxBytes": 16506
+    },
+    {
+      "id": "andgbjbkgbmmjcomfknphkjcoaglemdh",
+      "slug": "save-to-instapaper",
+      "query": "instapaper",
+      "approxBytes": 8238
+    },
+    {
+      "id": "eiapphfiidnfmbfjgpinkbeiljjdiboh",
+      "slug": "instapaper-url-importer",
+      "query": "instapaper",
+      "approxBytes": 43262
+    },
+    {
+      "id": "ojjfhhkiidfehnainpicjemafegkefhd",
+      "slug": "dustpanpaste",
+      "query": "instapaper",
+      "approxBytes": 45513
+    },
+    {
+      "id": "epbmoflnndmcfocekfbcnjpcfegnjcko",
+      "slug": "fetchmark-—-save-articles",
+      "query": "instapaper",
+      "approxBytes": 125596
+    },
+    {
+      "id": "cbboegedhncnpdnbgkmgfifienhhflpa",
+      "slug": "readnest-—-read-it-later",
+      "query": "instapaper",
+      "approxBytes": 145806
+    },
+    {
+      "id": "loplcbgcfnonfkcibofjlmilndfnoohe",
+      "slug": "save-articles-to-read-lat",
+      "query": "instapaper",
+      "approxBytes": 226809
+    },
+    {
+      "id": "idbfabodbjebjbhimhgfonhhbjlilffb",
+      "slug": "read-later-bookmarks",
+      "query": "instapaper",
+      "approxBytes": 3145080
+    },
+    {
+      "id": "bgfhhffhcjhnkcdcbbpjioafmdpplfko",
+      "slug": "ai-read-later-–-bookmarks",
+      "query": "instapaper",
+      "approxBytes": 96801
+    },
+    {
+      "id": "dpaohcncbmkojcpcjaojcehdlnjfbjkl",
+      "slug": "pinboard-tools",
+      "query": "pinboard",
+      "approxBytes": 32726
+    },
+    {
+      "id": "mphdppdgoagghpmmhodmfajjlloijnbd",
+      "slug": "pinboard-plus",
+      "query": "pinboard",
+      "approxBytes": 2028292
+    },
+    {
+      "id": "ojbnkfijjnfblibnmeejdnjfoomcpfdb",
+      "slug": "pinboard",
+      "query": "pinboard",
+      "approxBytes": 12514
+    },
+    {
+      "id": "ccepjknlpgdfgaadocbeglpejblfdghm",
+      "slug": "pinboard-pinterest-downlo",
+      "query": "pinboard",
+      "approxBytes": 1170851
+    },
+    {
+      "id": "cgponlekaepfdikdebmnklhfnjlbieng",
+      "slug": "pinboard-keyboard-shortcu",
+      "query": "pinboard",
+      "approxBytes": 17072
+    },
+    {
+      "id": "ggaonngfgojmeifboajphnhkkhgfefpb",
+      "slug": "pinboard-fu",
+      "query": "pinboard",
+      "approxBytes": 18325
+    },
+    {
+      "id": "hcmofplcjdkcjilbnimcbinlhcefcllk",
+      "slug": "captain-pin-board",
+      "query": "pinboard",
+      "approxBytes": 65969
+    },
+    {
+      "id": "naffgaamagjfkmcndihiceckgbijjpgb",
+      "slug": "pinboard-image-board-down",
+      "query": "pinboard",
+      "approxBytes": 55048
+    },
+    {
+      "id": "nmnpjaonjcppmhhgpjchplnfdcjggkim",
+      "slug": "pinboard-exporter-bulk-ex",
+      "query": "pinboard",
+      "approxBytes": 579870
+    },
+    {
+      "id": "jhcfbdglkolekommimjcincilfkphphi",
+      "slug": "pinboard-bookmarklet",
+      "query": "pinboard",
+      "approxBytes": 23880
+    },
+    {
+      "id": "lbikobacedbbjfoglgnildlciiiddcnl",
+      "slug": "omnivore-self-hosted",
+      "query": "omnivore",
+      "approxBytes": 105344
+    },
+    {
+      "id": "dnfckbihnohkfoaclfckbcebclmhleni",
+      "slug": "omnivore-list-popup",
+      "query": "omnivore",
+      "approxBytes": 60887
+    },
+    {
+      "id": "fldoffbifdmnipcanlooadmiihghlfjd",
+      "slug": "quick-save-for-omnivore",
+      "query": "omnivore",
+      "approxBytes": 684071
+    },
+    {
+      "id": "ajgonleckapcgdldefpgnhmbmcdpakgf",
+      "slug": "instant-omnivore-add",
+      "query": "omnivore",
+      "approxBytes": 58519
+    },
+    {
+      "id": "eggggllbaekiicgfiognccfkmimefkhj",
+      "slug": "voice-memo-read-it-later",
+      "query": "omnivore",
+      "approxBytes": 162611
+    },
+    {
+      "id": "cjooebnjfheionbkjkhemjkfingcokkd",
+      "slug": "latervault-read-it-later",
+      "query": "omnivore",
+      "approxBytes": 57106
+    },
+    {
+      "id": "fmoclhjedgcofmfpbnapciojhllbdfkn",
+      "slug": "savely",
+      "query": "omnivore",
+      "approxBytes": 110870
+    },
+    {
+      "id": "jiefjgjojonedjcgglfjmnoclidafnio",
+      "slug": "local-reader",
+      "query": "omnivore",
+      "approxBytes": 162887
+    },
+    {
+      "id": "nklickjfgdodflfpkjljfhhilfnkmhfl",
+      "slug": "quest-save-organize-artic",
+      "query": "omnivore",
+      "approxBytes": 356281
+    },
+    {
+      "id": "hddnkoipeenegfoeaoibdmnaalmgkpip",
+      "slug": "toby-tab-manager-session",
+      "query": "toby tab",
+      "approxBytes": 1004873
+    },
+    {
+      "id": "gfdcgfhkelkdmglklfbndgopaihmoeci",
+      "slug": "toby-mini",
+      "query": "toby tab",
+      "approxBytes": 1004661
+    },
+    {
+      "id": "ejffehphlcgdiajgmddheokbjkgioejn",
+      "slug": "toby-escape-local-first-t",
+      "query": "toby tab",
+      "approxBytes": 77434
+    },
+    {
+      "id": "chejfhdknideagdnddjpgamkchefjhoi",
+      "slug": "vertitab-–-vertical-tab-m",
+      "query": "toby tab",
+      "approxBytes": 4672552
+    },
+    {
+      "id": "mlgdgflookmmhlddkokaheadldccngja",
+      "slug": "tab-organizer-app",
+      "query": "toby tab",
+      "approxBytes": 1295241
+    },
+    {
+      "id": "ffikidnnejmibopbgbelephlpigeniph",
+      "slug": "tabextend-easy-tab-manage",
+      "query": "toby tab",
+      "approxBytes": 3192163
+    },
+    {
+      "id": "fpkgcoeealjomofoephoebmpkjpkpano",
+      "slug": "tab-organizer-workspace-t",
+      "query": "toby tab",
+      "approxBytes": 24674
+    },
+    {
+      "id": "maomempcdmkfcjgeabecfpkebghcigac",
+      "slug": "tab-manager-session-manag",
+      "query": "toby tab",
+      "approxBytes": 9330536
+    },
+    {
+      "id": "cgcjmikekhoocfjbihnklkpfapmgjboi",
+      "slug": "new-tab-in-group",
+      "query": "toby tab",
+      "approxBytes": 9520
+    },
+    {
+      "id": "anedgkjhcjjpddbgkhcnlomnahkchcei",
+      "slug": "atopu-–-tab-workspace-man",
+      "query": "toby tab",
+      "approxBytes": 2441453
+    },
+    {
+      "id": "gpcpelphnlchgnnbbelodbcnaechefna",
+      "slug": "thetab-onetab-alternative",
+      "query": "onetab",
+      "approxBytes": 1416281
+    },
+    {
+      "id": "lplhelpfpdmcoplgcdpiibdefmkfcfip",
+      "slug": "better-tab-manager",
+      "query": "onetab",
+      "approxBytes": 265729
+    },
+    {
+      "id": "lgechmbbmhkfpmcmnfmphcbnokcmfecd",
+      "slug": "mooru-tab-session-manager",
+      "query": "onetab",
+      "approxBytes": 56435
+    },
+    {
+      "id": "nknbocpjihlikbhkpkooegodhalipjcm",
+      "slug": "tagtab-一键收纳-·-tag归类-·-one",
+      "query": "onetab",
+      "approxBytes": 120035
+    },
+    {
+      "id": "dihmaghebhiabcdampjplpidcjkkaodm",
+      "slug": "tabmod-—-onetab-alternati",
+      "query": "onetab",
+      "approxBytes": 48731
+    },
+    {
+      "id": "hfmnidllojimehmfjkclnadpebibhgoi",
+      "slug": "tabtabtab-all-in-one-tab",
+      "query": "onetab",
+      "approxBytes": 301000
+    },
+    {
+      "id": "cdkbmeoilbjdnbaonjnenjdafkgaeabo",
+      "slug": "one-tab-only",
+      "query": "onetab",
+      "approxBytes": 19305
+    },
+    {
+      "id": "lajbajamkpmkmldodfbljkjihppdclbm",
+      "slug": "tab-deck-tabtab-group-man",
+      "query": "onetab",
+      "approxBytes": 1067389
+    },
+    {
+      "id": "bcianojodjfniaiighndagfepjgpkmjh",
+      "slug": "one-tab-only",
+      "query": "onetab",
+      "approxBytes": 26215
+    },
+    {
+      "id": "egnjhciaieeiiohknchakcodbpgjnchh",
+      "slug": "tab-wrangler",
+      "query": "tab wrangler",
+      "approxBytes": 1095629
+    },
+    {
+      "id": "ibjhngfdgokfjmknokdahjhihdmhgiho",
+      "slug": "tab-wrangler",
+      "query": "tab wrangler",
+      "approxBytes": 66244
+    },
+    {
+      "id": "mpkocggldihlifniobbjechoidgbeidp",
+      "slug": "contextual-tab-closer",
+      "query": "tab wrangler",
+      "approxBytes": 46674
+    },
+    {
+      "id": "fhnjbcecfekhebnlgogldfolnkgdoicd",
+      "slug": "minimal-tab-and-window-wr",
+      "query": "tab wrangler",
+      "approxBytes": 6258
+    },
+    {
+      "id": "hkmnhhoigmdhdhkcfgbgehjcaaibmpbe",
+      "slug": "notes-wrangler",
+      "query": "tab wrangler",
+      "approxBytes": 446570
+    },
+    {
+      "id": "mibhobkbekjjdfdlpgcbnbippoigeocc",
+      "slug": "tab-silo-—-tab-manager-su",
+      "query": "tab wrangler",
+      "approxBytes": 73123
+    },
+    {
+      "id": "kahiihfjkpnbpnfomaakkcgdkjgfohgi",
+      "slug": "tab-sweeper",
+      "query": "tab wrangler",
+      "approxBytes": 30721
+    },
+    {
+      "id": "ipchpicalgkjikagafadcjpcjnadmgam",
+      "slug": "chatgpt-wrangler",
+      "query": "tab wrangler",
+      "approxBytes": 23717
+    },
+    {
+      "id": "bckebabgidahogpgpiegdhodceedbbfl",
+      "slug": "tabmark",
+      "query": "tab wrangler",
+      "approxBytes": 33430
+    },
+    {
+      "id": "fonchabigoommhamfghfbfdpihbbfmjb",
+      "slug": "rss-wrangler",
+      "query": "tab wrangler",
+      "approxBytes": 1275571
+    },
+    {
+      "id": "edacconmaakjimmfgnblocblbcdcpbko",
+      "slug": "session-buddy-tab-bookmar",
+      "query": "tab session manager",
+      "approxBytes": 865063
+    },
+    {
+      "id": "hjicnemefbakbanoigbaonlpgflhggdf",
+      "slug": "tabmanagerio-tab-session",
+      "query": "tab session manager",
+      "approxBytes": 628411
+    },
+    {
+      "id": "apkaoclnnejpmhhbgmehcaekkfnomedd",
+      "slug": "super-session-manager-tab",
+      "query": "tab session manager",
+      "approxBytes": 2811620
+    },
+    {
+      "id": "aghdiknflpelpkepifoplhodcnfildao",
+      "slug": "save-tab-groups-for-tab-s",
+      "query": "tab session manager",
+      "approxBytes": 4786
+    },
+    {
+      "id": "lpngimibaepeigcmgelahglanhdihgji",
+      "slug": "session-manager-pro-tabs",
+      "query": "tab session manager",
+      "approxBytes": 135226
+    },
+    {
+      "id": "omglbedkenmcapgconpdcifjckpclfjp",
+      "slug": "tab-session-manager",
+      "query": "tab session manager",
+      "approxBytes": 90670
+    },
+    {
+      "id": "dmoljfchnfkphkmoipdfkgfhlchcoebo",
+      "slug": "sessionat-tab-session-man",
+      "query": "tab session manager",
+      "approxBytes": 349806
+    },
+    {
+      "id": "bmpgbfhajjdffipnaonemjdeifamndod",
+      "slug": "save-tabs-browser-session",
+      "query": "tab session manager",
+      "approxBytes": 87383
+    },
+    {
+      "id": "idgpjhhkaclcflnpplaplimjpgachend",
+      "slug": "tab-session-manager",
+      "query": "tab session manager",
+      "approxBytes": 24351
+    },
+    {
+      "id": "kkahjkjjcepelnnikconblkonolboiok",
+      "slug": "tab-suspender-by-workona",
+      "query": "tab suspender",
+      "approxBytes": 50871
+    },
+    {
+      "id": "ofgncemnlblfnocjbojdhamacfffcpnm",
+      "slug": "tab-suspender-pro-auto-su",
+      "query": "tab suspender",
+      "approxBytes": 1610694
+    },
+    {
+      "id": "hlofigcdgjlnalbkeeinfcjceabpamci",
+      "slug": "tab-suspender-the-great-s",
+      "query": "tab suspender",
+      "approxBytes": 562331
+    },
+    {
+      "id": "mmhfonkfehekiofpkjiofjeoofloidog",
+      "slug": "smart-tab-suspender-–-sav",
+      "query": "tab suspender",
+      "approxBytes": 260109
+    },
+    {
+      "id": "goflchmdpidhhepjfpdmjoklebbjggje",
+      "slug": "tab-suspender-–-free-up-r",
+      "query": "tab suspender",
+      "approxBytes": 222129
+    },
+    {
+      "id": "jiicninagbmmkidaaiibdhcgalpdmomc",
+      "slug": "tab-suspender-20",
+      "query": "tab suspender",
+      "approxBytes": 334770
+    },
+    {
+      "id": "eackfaijnihopppechdgblecghggkome",
+      "slug": "tab-discard-suspender",
+      "query": "tab suspender",
+      "approxBytes": 23337
+    },
+    {
+      "id": "laameccjpleogmfhilmffpdbiibgbekf",
+      "slug": "tab-suspender",
+      "query": "tab suspender",
+      "approxBytes": 894472
+    },
+    {
+      "id": "fiamgnnpghaehfkppebbddfaghdgamap",
+      "slug": "tab-suspender",
+      "query": "tab suspender",
+      "approxBytes": 43868
+    },
+    {
+      "id": "ehdnfngedccloodopehbfgliancjekhi",
+      "slug": "auto-tab-saver-pro",
+      "query": "tab manager plus",
+      "approxBytes": 546072
+    },
+    {
+      "id": "jiggflfjlnkphpdkmkomioagckfipnce",
+      "slug": "tab-manager-plus",
+      "query": "tab manager plus",
+      "approxBytes": 5090276
+    },
+    {
+      "id": "lnlodalopnihdjkilbkpijndkddfoemc",
+      "slug": "surflow-tab-manager-tree",
+      "query": "tab manager plus",
+      "approxBytes": 351239
+    },
+    {
+      "id": "ojfhhjmbokpebjjhemfjnebdhkfejmdg",
+      "slug": "browser-manager-plus",
+      "query": "tab manager plus",
+      "approxBytes": 241927
+    },
+    {
+      "id": "ojjkhpnicaebdlglmeelbdmmbfailjmb",
+      "slug": "tab-manager-plus",
+      "query": "tab manager plus",
+      "approxBytes": 87826
+    },
+    {
+      "id": "gkmkmohdbfkjjaepfgglbojimigfkgdf",
+      "slug": "window-manager-plus",
+      "query": "tab manager plus",
+      "approxBytes": 57883
+    },
+    {
+      "id": "lhpcbocjgibkjjaggllnpgplhlijpfnh",
+      "slug": "tab-manager-with-limits",
+      "query": "tab manager plus",
+      "approxBytes": 11957
+    },
+    {
+      "id": "ailcmbgekjpnablpdkmaaccecekgdhlh",
+      "slug": "tab-manager-by-workona",
+      "query": "workona",
+      "approxBytes": 96544
+    },
+    {
+      "id": "hnfngiffieljfihafcbcdjgpceinljep",
+      "slug": "tabrlo",
+      "query": "workona",
+      "approxBytes": 1267780
+    },
+    {
+      "id": "apdjhdjcejehjiomcolfgfgjhaedoieb",
+      "slug": "tab-vacuum",
+      "query": "workona",
+      "approxBytes": 26786
+    },
+    {
+      "id": "fgmjeemcdiceaohagkdfhlolemecfoic",
+      "slug": "amazing-tabs-the-tab-mana",
+      "query": "workona",
+      "approxBytes": 1660358
+    },
+    {
+      "id": "diankknpkndanachmlckaikddgcehkod",
+      "slug": "ticktick-todo-task-list",
+      "query": "ticktick",
+      "approxBytes": 198725
+    },
+    {
+      "id": "nbmkldaonngpkjagofgclbioanahipdp",
+      "slug": "one-click-ticktick",
+      "query": "ticktick",
+      "approxBytes": 701398
+    },
+    {
+      "id": "akdjbmlbghlajjfjoijoagmilnllfmoe",
+      "slug": "ticktick-extension",
+      "query": "ticktick",
+      "approxBytes": 5264896
+    },
+    {
+      "id": "igdlmipionfgflfikpbjmlnfkfbpkoab",
+      "slug": "web-clipper-for-ticktick",
+      "query": "ticktick",
+      "approxBytes": 73175
+    },
+    {
+      "id": "dipmckggefdbblpgicenjmapfmpccija",
+      "slug": "tick-tick-tray",
+      "query": "ticktick",
+      "approxBytes": 313067
+    },
+    {
+      "id": "mccfdfnlafphbbihpmlgagjecaabhbbi",
+      "slug": "滴答清单web收集助手一键剪藏，秒变待办",
+      "query": "ticktick",
+      "approxBytes": 663182
+    },
+    {
+      "id": "hipekcciheckooncpjeljhnekcoolahp",
+      "slug": "tabliss-a-beautiful-new-t",
+      "query": "tabliss",
+      "approxBytes": 209059
+    },
+    {
+      "id": "dlaogejjiafeobgofajdlkkhjlignalk",
+      "slug": "tablissng",
+      "query": "tabliss",
+      "approxBytes": 588092
+    },
+    {
+      "id": "nmgoljhnpmljlaodngfpgogefebioeci",
+      "slug": "tabliss-immich-a-beautifu",
+      "query": "tabliss",
+      "approxBytes": 208616
+    },
+    {
+      "id": "dlnejlppicbjfcfcedcflplfjajinajd",
+      "slug": "bonjourr-·-minimalist-new",
+      "query": "bonjourr",
+      "approxBytes": 1447132
+    }
+  ]
+}

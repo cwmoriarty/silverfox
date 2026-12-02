@@ -55,8 +55,11 @@ silverfox/
 ├── core/
 │   ├── crx-parser.js          # Streaming CRX2/CRX3 binary unpacker and ZIP extractor
 │   ├── compatibility-engine.js# Compatibility rules and deep API scanner
+│   ├── extension-recipes.js   # Per-extension manifest and permission override registry
 │   ├── translator.js          # Manifest transformer, DNR sanitizer, and .xpi repackager
-│   └── silverfox-shim.js      # Runtime compatibility polyfill (identity, gcm, system.*)
+│   └── silverfox-shim.js      # Runtime compatibility polyfill (offscreen, sidePanel, identity, SW)
+├── docs/
+│   └── WORKAROUNDS.md         # Catalog of Chrome-to-Firefox translation workarounds & closed bugs
 ├── lib/
 │   └── jszip.min.js           # In-browser PKZip manipulation library
 ├── loader/
@@ -74,9 +77,16 @@ silverfox/
 │   └── sign-addon.js          # Mozilla AMO unlisted self-signing automation script
 ├── icons/                     # Extension icons (16-128px)
 ├── test/
-│   ├── test-all.js            # Automated unit and integration test suite (31 tests)
+│   ├── test-all.js            # Automated unit and integration test suite
 │   ├── test-live-conversion.js# Live download and translation test against Google servers
-│   └── test-headless.js       # Live headless Firefox browser installation test
+│   ├── test-headless.js       # Live headless Firefox browser installation test
+│   └── rubric/                # 1,000-extension conversion, schema, & live Firefox runtime rubric
+│       ├── discover-corpus.js # Chrome Web Store crawler & CRX CDN availability verifier
+│       ├── schema-validator.js# Mozilla addons-linter & archive referential integrity validator
+│       ├── firefox-runtime-harness.js # Marionette v3 headless Firefox worker pool & DOM inspector
+│       ├── run-rubric.js      # Resumable 5-stage parallel rubric runner
+│       ├── corpus-1000.json   # Verified 1,000+ Chrome Web Store extension manifest corpus
+│       └── rubric-1000-summary.json   # Latest 1,000-extension Firefox runtime summary
 └── README.md
 ```
 
@@ -144,6 +154,15 @@ npm run test:e2e
 Run the Mozilla WebExtension linter:
 ```bash
 npx web-ext lint
+```
+
+Run the 1,000-extension Chrome Web Store conversion, schema, and live headless Firefox runtime rubric:
+```bash
+# Optional: refresh the verified Chrome Web Store candidate corpus
+npm run rubric:discover
+
+# Run the 5-stage rubric (supports resumable checkpoints via .rubric-cache/)
+npm run rubric -- --limit 1000 --workers 6
 ```
 
 ---
