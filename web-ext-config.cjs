@@ -17,6 +17,8 @@ module.exports = {
     'docs/**',
     'docs',
     '.gitignore',
+    '.rubric-cache/**',
+    '.rubric-cache',
     '.web-ext-config.js',
     'web-ext-config.cjs'
   ]

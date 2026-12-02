@@ -50,11 +50,14 @@
   }
 
   /**
-   * Linear scan checking whether a JSON string has a UTF-8 BOM or duplicate object keys at any depth.
+   * Linear scan checking whether a JSON string has a UTF-8 BOM or duplicate object keys.
+   * When caseInsensitiveRoot is true (for _locales/<lang>/messages.json), root-level keys are
+   * compared case-insensitively to match Mozilla addons-linter i18n validation rules.
    */
-  function hasDuplicateJsonKeysOrBom(text) {
+  function hasDuplicateJsonKeysOrBom(text, options = {}) {
     if (!text || typeof text !== 'string') return false;
     if (text.charCodeAt(0) === 0xFEFF) return true;
+    const caseInsensitiveRoot = Boolean(options.caseInsensitiveRoot);
     const keyStack = [];
     let i = 0;
     const len = text.length;
@@ -84,10 +87,13 @@
           else break;
         }
         if (i < len && text.charCodeAt(i) === 58 && keyStack.length > 0) { // ':'
-          const normKey = hasEscape ? JSON.parse(`"${rawKey}"`) : rawKey;
+          const unescaped = hasEscape ? JSON.parse(`"${rawKey}"`) : rawKey;
+          const cmpKey = (caseInsensitiveRoot && keyStack.length === 1)
+            ? unescaped.toLowerCase()
+            : unescaped;
           const currentSet = keyStack[keyStack.length - 1];
-          if (currentSet.has(normKey)) return true;
-          currentSet.add(normKey);
+          if (currentSet.has(cmpKey)) return true;
+          currentSet.add(cmpKey);
           i++;
         }
       } else {
@@ -367,9 +373,22 @@
     'block', 'allow', 'redirect', 'upgradeScheme', 'modifyHeaders', 'allowAllRequests'
   ]);
 
+  function normalizeMatchPattern(p) {
+    if (typeof p !== 'string') return '';
+    const s = p.trim();
+    if (!s || s === '<all_urls>') return s;
+    if (s === 'file://*') return 'file:///*';
+    const fileTwoSlash = s.match(/^file:\/\/([^/].*)$/i);
+    if (fileTwoSlash) return `file:///${fileTwoSlash[1]}`;
+    if (/^(https?|wss?|ftp|\*):\/\/(\*|\*\.[^*/]+|[^*/]+)$/i.test(s)) {
+      return `${s}/*`;
+    }
+    return s;
+  }
+
   function isHostMatchPattern(p) {
     return p === '<all_urls>' ||
-      /^(https?|wss?|file|ftp|\*):\/\/(\*|\*\.[^*/]+|[^*/]+)\/.*$/.test(p) ||
+      /^(https?|wss?|ftp|\*):\/\/(\*|\*\.[^*/]+|[^*/]+)\/.*$/.test(p) ||
       /^file:\/\/\/.*$/.test(p);
   }
 
@@ -379,21 +398,59 @@
     return p.replace(/^(?:\.\/|\/)+/, '');
   }
 
+  function buildZipLowerFileMap(zip) {
+    const map = new Map();
+    for (const [name, entry] of Object.entries(zip.files)) {
+      if (!entry || entry.dir) continue;
+      const lower = name.toLowerCase();
+      if (!map.has(lower)) map.set(lower, name);
+    }
+    return map;
+  }
+
+  function resolveZipAssetPath(zip, lowerMap, rawPath, { allowQuery = false } = {}) {
+    if (typeof rawPath !== 'string' || !rawPath) return null;
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawPath)) return null;
+    const cleaned = cleanManifestRelPath(rawPath.trim());
+    if (!cleaned) return null;
+    let basePath = cleaned;
+    let suffix = '';
+    if (allowQuery) {
+      const qIdx = cleaned.search(/[?#]/);
+      if (qIdx !== -1) {
+        basePath = cleaned.slice(0, qIdx);
+        suffix = cleaned.slice(qIdx);
+      }
+    }
+    if (!basePath) return null;
+    if (zip.file(basePath)) return `${basePath}${suffix}`;
+    const matched = lowerMap.get(basePath.toLowerCase());
+    return matched ? `${matched}${suffix}` : null;
+  }
+
   /**
    * Validates and sanitizes DeclarativeNetRequest rule JSON files for Firefox Gecko compatibility.
    * Only re-serializes and re-compresses rulesets that actually required modification.
    */
-  async function sanitizeDnrRulesets(zip, translated) {
-    if (!translated.declarative_net_request?.rule_resources) return;
+  async function sanitizeDnrRulesets(zip, translated, lowerMap = null) {
+    if (!translated.declarative_net_request) return;
     const resources = translated.declarative_net_request.rule_resources;
-    if (!Array.isArray(resources)) return;
+    if (!Array.isArray(resources) || resources.length === 0) {
+      delete translated.declarative_net_request;
+      return;
+    }
+
+    const fileMap = lowerMap || buildZipLowerFileMap(zip);
+    const validResources = [];
 
     for (const res of resources) {
-      if (!res.path) continue;
-      const cleanPath = cleanManifestRelPath(res.path);
-      const file = zip.file(cleanPath) || zip.file(res.path);
+      if (!res || typeof res !== 'object' || !res.path) continue;
+      const resolvedPath = resolveZipAssetPath(zip, fileMap, res.path);
+      if (!resolvedPath) continue;
+      const file = zip.file(resolvedPath);
       if (!file) continue;
       res.path = file.name;
+      validResources.push(res);
 
       try {
         const raw = JSON.parse(await file.async('text'));
@@ -501,6 +558,12 @@
         console.warn(`[Silverfox] Could not sanitize DNR ruleset "${res.path}":`, err.message);
       }
     }
+
+    if (validResources.length > 0) {
+      translated.declarative_net_request.rule_resources = validResources;
+    } else {
+      delete translated.declarative_net_request;
+    }
   }
 
   /**
@@ -565,8 +628,12 @@
       ? manifest.externally_connectable
       : null;
     const hadOffscreenPerm = Array.isArray(manifest.permissions) && manifest.permissions.includes('offscreen');
+    const zipLowerMap = buildZipLowerFileMap(zip);
     const translated = JSON.parse(JSON.stringify(manifest));
     translated.version = sanitizeFirefoxVersion(translated.version);
+    if (typeof humanName === 'string') {
+      humanName = humanName.trim() || 'Extension';
+    }
     const safeName = sanitizeIdentifier(humanName);
     const idSlug = safeName.slice(0, 32).replace(/-+$/g, '') || 'addon';
     const shortId = extensionId ? extensionId.substring(0, 12) : 'addon';
@@ -594,7 +661,7 @@
       translated.browser_specific_settings.gecko.data_collection_permissions = { required: ['none'] };
     }
 
-    // A2. Coerce Chrome MV3 object-valued "author" ({"email": "..."}) to string & clamp >45-char names
+    // A2. Coerce Chrome MV3 object-valued "author" ({"email": "..."}), trim whitespace, & clamp >45-char names
     if (translated.author !== undefined && typeof translated.author !== 'string') {
       if (translated.author && typeof translated.author === 'object') {
         translated.author = String(translated.author.email || translated.author.name || '').trim();
@@ -603,49 +670,85 @@
       }
       if (!translated.author) delete translated.author;
     }
+    if (typeof translated.name === 'string') {
+      translated.name = translated.name.trim();
+    }
     if (humanName && humanName.length > 45) {
       translated.name = humanName.slice(0, 45).trim();
     } else if (typeof translated.name === 'string' && !translated.name.startsWith('__MSG_') && translated.name.length > 45) {
       translated.name = translated.name.slice(0, 45).trim();
     }
+    if (typeof translated.short_name === 'string') {
+      translated.short_name = translated.short_name.trim();
+      if (!translated.short_name) delete translated.short_name;
+    }
 
-    // A3. Translate Chrome side_panel -> Firefox sidebar_action
+    // A3. Translate Chrome side_panel -> Firefox sidebar_action (resolving case-mismatched paths)
     if (translated.side_panel && typeof translated.side_panel === 'object') {
       if (translated.side_panel.default_path && !translated.sidebar_action) {
-        translated.sidebar_action = {
-          default_panel: cleanManifestRelPath(translated.side_panel.default_path),
-          default_title: (humanName || 'Sidebar').slice(0, 45)
-        };
-        if (translated.icons && typeof translated.icons === 'object') {
-          translated.sidebar_action.default_icon = translated.icons;
+        const resolvedPanel = resolveZipAssetPath(zip, zipLowerMap, translated.side_panel.default_path, { allowQuery: true });
+        if (resolvedPanel) {
+          translated.sidebar_action = {
+            default_panel: resolvedPanel,
+            default_title: (humanName || 'Sidebar').slice(0, 45)
+          };
+          if (translated.icons && typeof translated.icons === 'object') {
+            translated.sidebar_action.default_icon = translated.icons;
+          }
         }
       }
       delete translated.side_panel;
     }
+    if (translated.sidebar_action && typeof translated.sidebar_action === 'object' && typeof translated.sidebar_action.default_panel === 'string') {
+      const resolvedPanel = resolveZipAssetPath(zip, zipLowerMap, translated.sidebar_action.default_panel, { allowQuery: true });
+      if (resolvedPanel) {
+        translated.sidebar_action.default_panel = resolvedPanel;
+      } else {
+        delete translated.sidebar_action;
+      }
+    }
 
-    // A4. Convert legacy Chrome options_page -> Firefox options_ui & normalize asset paths
+    // A4. Convert legacy Chrome options_page -> Firefox options_ui & resolve case-sensitive archive paths
     if (translated.options_page && !translated.options_ui) {
       translated.options_ui = { page: cleanManifestRelPath(translated.options_page) };
     }
     delete translated.options_page;
     if (translated.options_ui && typeof translated.options_ui.page === 'string') {
-      translated.options_ui.page = cleanManifestRelPath(translated.options_ui.page);
+      const resolvedOpt = resolveZipAssetPath(zip, zipLowerMap, translated.options_ui.page, { allowQuery: true });
+      if (resolvedOpt) {
+        translated.options_ui.page = resolvedOpt;
+      } else {
+        delete translated.options_ui;
+      }
     }
     if (typeof translated.devtools_page === 'string') {
-      translated.devtools_page = cleanManifestRelPath(translated.devtools_page);
+      const resolvedDev = resolveZipAssetPath(zip, zipLowerMap, translated.devtools_page, { allowQuery: true });
+      if (resolvedDev) {
+        translated.devtools_page = resolvedDev;
+      } else {
+        delete translated.devtools_page;
+      }
     }
     if (translated.icons && typeof translated.icons === 'object') {
       for (const k of Object.keys(translated.icons)) {
         if (typeof translated.icons[k] === 'string') {
-          translated.icons[k] = cleanManifestRelPath(translated.icons[k]);
+          translated.icons[k] = resolveZipAssetPath(zip, zipLowerMap, translated.icons[k]) || cleanManifestRelPath(translated.icons[k]);
         }
       }
     }
     if (translated.chrome_url_overrides && typeof translated.chrome_url_overrides === 'object') {
       for (const k of Object.keys(translated.chrome_url_overrides)) {
         if (typeof translated.chrome_url_overrides[k] === 'string') {
-          translated.chrome_url_overrides[k] = cleanManifestRelPath(translated.chrome_url_overrides[k]);
+          const resolvedOv = resolveZipAssetPath(zip, zipLowerMap, translated.chrome_url_overrides[k], { allowQuery: true });
+          if (resolvedOv) {
+            translated.chrome_url_overrides[k] = resolvedOv;
+          } else {
+            delete translated.chrome_url_overrides[k];
+          }
         }
+      }
+      if (Object.keys(translated.chrome_url_overrides).length === 0) {
+        delete translated.chrome_url_overrides;
       }
     }
     if (translated.chrome_settings_overrides && typeof translated.chrome_settings_overrides === 'object') {
@@ -656,24 +759,25 @@
           const iconVals = translated.icons && typeof translated.icons === 'object'
             ? [translated.icons['32'], translated.icons['48'], translated.icons['16'], ...Object.values(translated.icons)].filter(Boolean)
             : [];
-          const localIcon = iconVals.find(ic => typeof ic === 'string' && zip.file(cleanManifestRelPath(ic)));
+          const localIcon = iconVals.find(ic => typeof ic === 'string' && resolveZipAssetPath(zip, zipLowerMap, ic));
           if (localIcon) {
-            sp.favicon_url = cleanManifestRelPath(localIcon);
+            sp.favicon_url = resolveZipAssetPath(zip, zipLowerMap, localIcon);
           } else {
             delete sp.favicon_url;
           }
         } else {
-          sp.favicon_url = cleanManifestRelPath(sp.favicon_url);
+          sp.favicon_url = resolveZipAssetPath(zip, zipLowerMap, sp.favicon_url) || cleanManifestRelPath(sp.favicon_url);
         }
       }
     }
 
-    // B. Transform background scripts (preserve classic vs module semantics & lift static importScripts)
+    // B. Transform background scripts (preserve classic vs module semantics, lift importScripts, & prune empty background:{})
     let swBaseDir = '';
     let preloadedScripts = [];
-    if (translated.background) {
+    if (translated.background && typeof translated.background === 'object') {
       if (translated.manifest_version === 3 && translated.background.service_worker) {
-        const swPath = cleanManifestRelPath(translated.background.service_worker);
+        const swPath = resolveZipAssetPath(zip, zipLowerMap, translated.background.service_worker)
+          || cleanManifestRelPath(translated.background.service_worker);
         const isModule = translated.background.type === 'module';
         const slashIdx = swPath.lastIndexOf('/');
         swBaseDir = slashIdx >= 0 ? swPath.slice(0, slashIdx + 1) : '';
@@ -687,15 +791,24 @@
         if (isModule) {
           translated.background.type = 'module';
         }
-      } else if (Array.isArray(translated.background.scripts)) {
-        translated.background.scripts = translated.background.scripts.map(cleanManifestRelPath);
+      } else if (Array.isArray(translated.background.scripts) && translated.background.scripts.length > 0) {
+        translated.background.scripts = translated.background.scripts.map(
+          s => resolveZipAssetPath(zip, zipLowerMap, s) || cleanManifestRelPath(s)
+        );
         if (!translated.background.scripts.includes('silverfox-shim.js')) {
           translated.background.scripts.unshift('silverfox-shim.js');
         }
+      } else if (typeof translated.background.page === 'string' && translated.background.page.trim()) {
+        translated.background.page = resolveZipAssetPath(zip, zipLowerMap, translated.background.page, { allowQuery: true })
+          || cleanManifestRelPath(translated.background.page);
+      } else {
+        delete translated.background;
       }
+    } else if (translated.background !== undefined) {
+      delete translated.background;
     }
 
-    // C. Normalize incognito mode & strip Chrome-exclusive manifest keys
+    // C. Normalize incognito mode, commands.suggested_key, action popups, & strip Chrome-exclusive manifest keys
     if (translated.incognito === 'split') {
       translated.incognito = 'spanning';
     }
@@ -710,15 +823,66 @@
     for (const k of chromeExclusiveRootKeys) {
       delete translated[k];
     }
-    if (translated.manifest_version === 3) {
-      if (translated.action && typeof translated.action === 'object') {
-        delete translated.action.browser_style;
-        if (typeof translated.action.default_popup === 'string') {
-          translated.action.default_popup = cleanManifestRelPath(translated.action.default_popup);
+    for (const actKey of ['action', 'browser_action', 'page_action']) {
+      const actObj = translated[actKey];
+      if (actObj && typeof actObj === 'object') {
+        if (translated.manifest_version === 3) delete actObj.browser_style;
+        if (typeof actObj.default_popup === 'string') {
+          const resolvedPopup = resolveZipAssetPath(zip, zipLowerMap, actObj.default_popup, { allowQuery: true });
+          if (resolvedPopup) {
+            actObj.default_popup = resolvedPopup;
+          } else {
+            delete actObj.default_popup;
+          }
+        }
+        if (typeof actObj.default_icon === 'string') {
+          actObj.default_icon = resolveZipAssetPath(zip, zipLowerMap, actObj.default_icon) || cleanManifestRelPath(actObj.default_icon);
+        } else if (actObj.default_icon && typeof actObj.default_icon === 'object') {
+          for (const sz of Object.keys(actObj.default_icon)) {
+            if (typeof actObj.default_icon[sz] === 'string') {
+              actObj.default_icon[sz] = resolveZipAssetPath(zip, zipLowerMap, actObj.default_icon[sz]) || cleanManifestRelPath(actObj.default_icon[sz]);
+            }
+          }
         }
       }
-      if (translated.options_ui && typeof translated.options_ui === 'object') {
-        delete translated.options_ui.browser_style;
+    }
+    if (translated.manifest_version === 3 && translated.options_ui && typeof translated.options_ui === 'object') {
+      delete translated.options_ui.browser_style;
+    }
+    if (translated.commands && typeof translated.commands === 'object') {
+      const allowedCmdPlatforms = new Set(['default', 'mac', 'linux', 'windows', 'chromeos', 'android', 'ios']);
+      for (const [cmdName, cmdVal] of Object.entries(translated.commands)) {
+        if (!cmdVal || typeof cmdVal !== 'object') {
+          delete translated.commands[cmdName];
+          continue;
+        }
+        if (typeof cmdVal.suggested_key === 'string') {
+          const trimmedKey = cmdVal.suggested_key.trim();
+          if (trimmedKey) {
+            cmdVal.suggested_key = { default: trimmedKey };
+          } else {
+            delete cmdVal.suggested_key;
+          }
+        } else if (cmdVal.suggested_key !== undefined) {
+          if (!cmdVal.suggested_key || typeof cmdVal.suggested_key !== 'object' || Array.isArray(cmdVal.suggested_key)) {
+            delete cmdVal.suggested_key;
+          } else {
+            const cleanSk = {};
+            for (const [plat, shortcut] of Object.entries(cmdVal.suggested_key)) {
+              if (allowedCmdPlatforms.has(plat) && typeof shortcut === 'string' && shortcut.trim()) {
+                cleanSk[plat] = shortcut.trim();
+              }
+            }
+            if (Object.keys(cleanSk).length > 0) {
+              cmdVal.suggested_key = cleanSk;
+            } else {
+              delete cmdVal.suggested_key;
+            }
+          }
+        }
+      }
+      if (Object.keys(translated.commands).length === 0) {
+        delete translated.commands;
       }
     }
 
@@ -747,15 +911,17 @@
           }
           continue;
         }
-        if (translated.manifest_version === 3 && isHostMatchPattern(p)) {
+        const normPerm = normalizeMatchPattern(p);
+        if (translated.manifest_version === 3 && isHostMatchPattern(normPerm)) {
           translated.host_permissions = translated.host_permissions || [];
-          if (!translated.host_permissions.includes(p)) {
-            translated.host_permissions.push(p);
+          if (!translated.host_permissions.includes(normPerm)) {
+            translated.host_permissions.push(normPerm);
           }
           continue;
         }
-        if (!keptPerms.includes(p)) {
-          keptPerms.push(p);
+        const finalPerm = isHostMatchPattern(normPerm) ? normPerm : p;
+        if (!keptPerms.includes(finalPerm)) {
+          keptPerms.push(finalPerm);
         }
       }
       translated.permissions = keptPerms;
@@ -789,7 +955,12 @@
     }
 
     if (Array.isArray(translated.host_permissions)) {
-      translated.host_permissions = translated.host_permissions.filter(p => !isChromeInternalUrl(p));
+      translated.host_permissions = [...new Set(
+        translated.host_permissions
+          .filter(p => !isChromeInternalUrl(p))
+          .map(normalizeMatchPattern)
+          .filter(isHostMatchPattern)
+      )];
       if (translated.host_permissions.length === 0) delete translated.host_permissions;
     }
 
@@ -817,6 +988,7 @@
 
       const nextOptionalPerms = [];
       for (const p of translated.optional_permissions) {
+        const normOpt = normalizeMatchPattern(p);
         if (promoteToRequired.has(p)) {
           const targetPerm = p === 'declarativeNetRequestWithHostAccess' ? 'declarativeNetRequest' : p;
           translated.permissions = translated.permissions || [];
@@ -827,14 +999,14 @@
           if (!nextOptionalPerms.includes(p)) {
             nextOptionalPerms.push(p);
           }
-        } else if (isHostMatchPattern(p)) {
+        } else if (isHostMatchPattern(normOpt)) {
           if (translated.manifest_version === 3) {
             translated.optional_host_permissions = translated.optional_host_permissions || [];
-            if (!translated.optional_host_permissions.includes(p)) {
-              translated.optional_host_permissions.push(p);
+            if (!translated.optional_host_permissions.includes(normOpt)) {
+              translated.optional_host_permissions.push(normOpt);
             }
-          } else if (!nextOptionalPerms.includes(p)) {
-            nextOptionalPerms.push(p);
+          } else if (!nextOptionalPerms.includes(normOpt)) {
+            nextOptionalPerms.push(normOpt);
           }
         }
       }
@@ -846,28 +1018,73 @@
     }
 
     if (Array.isArray(translated.optional_host_permissions)) {
-      translated.optional_host_permissions = translated.optional_host_permissions.filter(p => !isChromeInternalUrl(p));
+      translated.optional_host_permissions = [...new Set(
+        translated.optional_host_permissions
+          .filter(p => !isChromeInternalUrl(p))
+          .map(normalizeMatchPattern)
+          .filter(isHostMatchPattern)
+      )];
       if (translated.optional_host_permissions.length === 0) delete translated.optional_host_permissions;
     }
 
-    // E. Normalize content_scripts paths & prepend shim to isolated-world scripts (never pollute MAIN world)
+    // E. Normalize content_scripts match patterns, resolve case-sensitive paths, & prepend shim to isolated world
     if (Array.isArray(translated.content_scripts)) {
+      const validContentScripts = [];
       for (const cs of translated.content_scripts) {
+        if (!cs || typeof cs !== 'object' || !Array.isArray(cs.matches)) continue;
+        cs.matches = [...new Set(
+          cs.matches
+            .filter(m => !isChromeInternalUrl(m))
+            .map(normalizeMatchPattern)
+            .filter(isHostMatchPattern)
+        )];
+        if (cs.matches.length === 0) continue;
+
+        if (Array.isArray(cs.exclude_matches)) {
+          cs.exclude_matches = [...new Set(
+            cs.exclude_matches
+              .filter(m => !isChromeInternalUrl(m))
+              .map(normalizeMatchPattern)
+              .filter(isHostMatchPattern)
+          )];
+          if (cs.exclude_matches.length === 0) delete cs.exclude_matches;
+        }
+
         if (Array.isArray(cs.js)) {
-          cs.js = cs.js.map(cleanManifestRelPath);
-          if (cs.world !== 'MAIN' && !cs.js.includes('silverfox-shim.js')) {
+          cs.js = cs.js
+            .map(s => s === 'silverfox-shim.js' ? s : resolveZipAssetPath(zip, zipLowerMap, s))
+            .filter(Boolean);
+          if (cs.js.length > 0 && cs.world !== 'MAIN' && !cs.js.includes('silverfox-shim.js')) {
             cs.js.unshift('silverfox-shim.js');
           }
+          if (cs.js.length === 0) delete cs.js;
         }
         if (Array.isArray(cs.css)) {
-          cs.css = cs.css.map(cleanManifestRelPath);
+          cs.css = cs.css
+            .map(c => resolveZipAssetPath(zip, zipLowerMap, c))
+            .filter(Boolean);
+          if (cs.css.length === 0) delete cs.css;
         }
+
+        if ((cs.js && cs.js.length > 0) || (cs.css && cs.css.length > 0)) {
+          validContentScripts.push(cs);
+        }
+      }
+      if (validContentScripts.length > 0) {
+        translated.content_scripts = validContentScripts;
+      } else {
+        delete translated.content_scripts;
       }
     }
 
     // E1b. Auto-bridge externally_connectable web-app <-> extension RPC on matching origins
     if (rawExternallyConnectable && Array.isArray(rawExternallyConnectable.matches) && extensionId) {
-      const extMatches = rawExternallyConnectable.matches.filter(m => !isChromeInternalUrl(m) && isHostMatchPattern(m));
+      const extMatches = [...new Set(
+        rawExternallyConnectable.matches
+          .filter(m => !isChromeInternalUrl(m))
+          .map(normalizeMatchPattern)
+          .filter(isHostMatchPattern)
+      )];
       if (extMatches.length > 0) {
         const mainBridgeSrc = `(function () {
   'use strict';
@@ -950,7 +1167,12 @@
         }
         if (Array.isArray(copy.matches)) {
           const hadChromeExt = copy.matches.some(isChromeInternalUrl);
-          copy.matches = copy.matches.filter(m => !isChromeInternalUrl(m) && isHostMatchPattern(m));
+          copy.matches = [...new Set(
+            copy.matches
+              .filter(m => !isChromeInternalUrl(m))
+              .map(normalizeMatchPattern)
+              .filter(isHostMatchPattern)
+          )];
           if (copy.matches.length === 0 && hadChromeExt) {
             copy.matches = ['<all_urls>'];
           }
@@ -971,7 +1193,7 @@
       }
     }
 
-    // F. WebAssembly CSP, Remote Origin Stripping, & Chrome Sandbox CSP Directive Cleanup
+    // F. Prune junk files, nested/orphan _locales/ subdirectories, & case-insensitive duplicate locale keys
     const junkFileRegex = /(?:^|\/)(?:\.DS_Store|Thumbs\.db|__MACOSX(?:\/.*)?|[^/]+\.(?:orig|rej))$/i;
     for (const fileKey of Object.keys(zip.files)) {
       if (junkFileRegex.test(fileKey)) {
@@ -979,14 +1201,67 @@
       }
     }
 
-    // Deduplicate _locales/*/messages.json keys and strip UTF-8 BOMs where needed
+    // Hoist accidental _locales/_locales/<lang>/messages.json if top-level locale is missing, then prune
+    // any _locales/<subdir>/ lacking messages.json (prevents Gecko NS_ERROR_FILE_NOT_FOUND install failure)
+    for (const fileKey of Object.keys(zip.files)) {
+      const nestedMatch = fileKey.match(/^_locales\/_locales\/([^/]+)\/messages\.json$/i);
+      if (nestedMatch && !zip.files[fileKey].dir) {
+        const targetLocalePath = `_locales/${nestedMatch[1]}/messages.json`;
+        if (!zip.file(targetLocalePath)) {
+          zip.file(targetLocalePath, await zip.files[fileKey].async('uint8array'));
+        }
+      }
+    }
+    const validLocaleDirs = new Map(); // lowerDir -> canonicalDir
+    for (const fileKey of Object.keys(zip.files)) {
+      if (zip.files[fileKey].dir) continue;
+      const locMatch = fileKey.match(/^_locales\/([^/]+)\/messages\.json$/i);
+      if (locMatch && locMatch[1].toLowerCase() !== '_locales') {
+        validLocaleDirs.set(locMatch[1].toLowerCase(), locMatch[1]);
+      }
+    }
+    for (const fileKey of Object.keys(zip.files)) {
+      if (!/^_locales(?:\/|$)/i.test(fileKey)) continue;
+      if (validLocaleDirs.size === 0) {
+        zip.remove(fileKey);
+        continue;
+      }
+      if (/^_locales\/?$/i.test(fileKey)) continue;
+      const dirOnlyMatch = fileKey.match(/^_locales\/([^/]+)\/$/i);
+      if (dirOnlyMatch && validLocaleDirs.has(dirOnlyMatch[1].toLowerCase())) continue;
+      const msgMatch = fileKey.match(/^_locales\/([^/]+)\/messages\.json$/i);
+      if (msgMatch && validLocaleDirs.has(msgMatch[1].toLowerCase())) continue;
+      zip.remove(fileKey);
+    }
+    if (validLocaleDirs.size === 0) {
+      delete translated.default_locale;
+    } else if (typeof translated.default_locale === 'string') {
+      const matchedDef = validLocaleDirs.get(translated.default_locale.toLowerCase());
+      if (matchedDef) {
+        translated.default_locale = matchedDef;
+      } else {
+        translated.default_locale = validLocaleDirs.get('en') || [...validLocaleDirs.values()][0];
+      }
+    }
+
+    // Deduplicate _locales/*/messages.json keys (exact & case-insensitive root keys) and strip UTF-8 BOMs
     for (const fileKey of Object.keys(zip.files)) {
       if (!zip.files[fileKey].dir && /^_locales\/[^/]+\/messages\.json$/i.test(fileKey)) {
         try {
           const rawLocaleText = await zip.files[fileKey].async('text');
-          if (hasDuplicateJsonKeysOrBom(rawLocaleText)) {
+          if (hasDuplicateJsonKeysOrBom(rawLocaleText, { caseInsensitiveRoot: true })) {
             const parsedLocale = JSON.parse(rawLocaleText.replace(/^\uFEFF/, ''));
-            zip.file(fileKey, JSON.stringify(parsedLocale), {
+            const dedupedLocale = {};
+            const seenLowerToKey = new Map();
+            for (const [k, v] of Object.entries(parsedLocale)) {
+              const lk = k.toLowerCase();
+              if (seenLowerToKey.has(lk)) {
+                delete dedupedLocale[seenLowerToKey.get(lk)];
+              }
+              seenLowerToKey.set(lk, k);
+              dedupedLocale[k] = v;
+            }
+            zip.file(fileKey, JSON.stringify(dedupedLocale), {
               compression: 'DEFLATE',
               compressionOptions: { level: 6 }
             });
@@ -1032,7 +1307,7 @@
     }
 
     // G. DeclarativeNetRequest ruleset validation & sanitization
-    await sanitizeDnrRulesets(zip, translated);
+    await sanitizeDnrRulesets(zip, translated, zipLowerMap);
 
     // H. Inject silverfox-shim.js into extension HTML entrypoints (popup, options, sidebar, overrides, offscreen)
     const htmlEntrypoints = new Set();

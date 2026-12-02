@@ -1,6 +1,6 @@
 # Silverfox Chrome-to-Firefox Workarounds & Closed Bug Catalog
 
-This document indexes all **38** Chrome-to-Firefox translation workarounds, runtime shims, schema sanitizers, and host extension fixes implemented in Silverfox, grouped by subsystem with links to each closed GitHub bug report.
+This document indexes all **41** Chrome-to-Firefox translation workarounds, runtime shims, schema sanitizers, and host extension fixes implemented in Silverfox, grouped by subsystem with links to each closed GitHub bug report.
 
 ---
 
@@ -25,6 +25,8 @@ This document indexes all **38** Chrome-to-Firefox translation workarounds, runt
 | **Legacy Options Page, Browser Style, & Search Provider Favicon Normalization** | Map `options_page` to `options_ui.page`, strip MV3 `browser_style` and `startup_pages`, normalize leading `/` or `./` paths, and replace remote `https://` `search_provider.favicon_url` values with local icons. | [#26](https://github.com/cwmoriarty/silverfox/issues/26) |
 | **MV3 `web_accessible_resources` Sanitization** | Strip Chrome-only `use_dynamic_url` and 32-character Chrome `extension_ids`, and normalize `chrome-extension://` match patterns in `web_accessible_resources`. | [#27](https://github.com/cwmoriarty/silverfox/issues/27) |
 | **Chrome `sandbox` Manifest Key Removal & Store Promo Banner Suppression** | Strip unsupported root `sandbox` and `content_security_policy.sandbox` keys and hide Chrome Web Store "Switch to Chrome" promotional banners. | [#2](https://github.com/cwmoriarty/silverfox/issues/2) |
+| **Orphan `_locales/` Subdirectory Pruning & Case-Insensitive i18n Deduplication** | Hoist valid nested `_locales/_locales/<lang>/messages.json` files, prune stray `_locales/` subdirectories lacking `messages.json` (fixes Gecko `NS_ERROR_FILE_NOT_FOUND`), and collapse case-insensitive duplicate root keys. | [#44](https://github.com/cwmoriarty/silverfox/issues/44) |
+| **Case-Insensitive Asset Path Resolution, String `commands.suggested_key`, & Empty `background` Cleanup** | Resolve case-mismatched ZIP paths (`sidePanel.html` vs `sidepanel.html`), prune dead popup/content-script files, coerce string `commands.suggested_key` to `{ default }`, delete empty `background: {}`, and trim `name` whitespace. | [#45](https://github.com/cwmoriarty/silverfox/issues/45) |
 
 ---
 
@@ -58,6 +60,7 @@ This document indexes all **38** Chrome-to-Firefox translation workarounds, runt
 |---|---|---|
 | **DNR Ruleset RE2 Regex Translation, Safe Broken-Rule Drop, & Unique ID Assignment** | Translate RE2 inline `(?i)` to `isUrlFilterCaseSensitive: false`, drop unparseable regex rules instead of falling back to `urlFilter: "*"`, deduplicate rule IDs, and write only modified rulesets. | [#9](https://github.com/cwmoriarty/silverfox/issues/9) |
 | **`webRequest` `'extraHeaders'` Stripping & `onAuthRequired` `'asyncBlocking'` Adapter** | Strip Chrome-only `'extraHeaders'` from `extraInfoSpec`, convert `onAuthRequired` `'asyncBlocking'` `(details, callback)` listeners into Firefox `'blocking'` Promises, and pair `webRequestAuthProvider` with `webRequestBlocking`. | [#34](https://github.com/cwmoriarty/silverfox/issues/34) |
+| **`file://*` Match Pattern Normalization & Empty `declarative_net_request` Removal** | Rewrite two-slash `file://*` to `file:///*` and bare hosts to `/*` across match-pattern fields, and remove empty `declarative_net_request: { rule_resources: [] }` blocks while retaining `"declarativeNetRequest"` permission. | [#46](https://github.com/cwmoriarty/silverfox/issues/46) |
 
 ---
 
