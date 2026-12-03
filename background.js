@@ -3,7 +3,9 @@
  * Coordinates CRX downloads, compatibility analysis, translation, and local Firefox installation.
  */
 
-/* global JSZip, CrxParser, CompatibilityEngine, Translator */
+/* global JSZip, CrxParser, CompatibilityEngine, Translator, JitHost */
+
+const NATIVE_HOST_NAME = 'com.cwmoriarty.silverfox_installer';
 
 // In-memory cache for extension evaluations to avoid duplicate downloads
 const evaluationCache = new Map();
@@ -95,11 +97,12 @@ function registerDownloadCleanup(downloadId, downloadUrl) {
 }
 
 /**
- * Retrieves a cached CRX buffer or fetches it from Google's update servers.
+ * Retrieves a cached CRX buffer or fetches it from Chrome or Edge update servers.
  */
-async function getOrFetchCrxBuffer(extensionId, progressCallback) {
+async function getOrFetchCrxBuffer(extensionId, progressCallback, store = 'auto') {
   pruneExpiredBuffers();
-  const cached = bufferCache.get(extensionId);
+  const cacheKey = `${store}:${extensionId}`;
+  const cached = bufferCache.get(cacheKey) || (store === 'auto' ? (bufferCache.get(`chrome:${extensionId}`) || bufferCache.get(`edge:${extensionId}`)) : null);
   if (cached) {
     if (progressCallback) {
       progressCallback({ status: 'cached', percent: 60, message: 'Using cached package binary' });
@@ -107,7 +110,9 @@ async function getOrFetchCrxBuffer(extensionId, progressCallback) {
     return cached.buffer;
   }
 
-  const buffer = await CrxParser.fetchCrxBuffer(extensionId, progressCallback);
+  const buffer = await CrxParser.fetchCrxBuffer(extensionId, progressCallback, { store });
+  const resolvedStore = buffer.__silverfoxStore || (store === 'edge' ? 'edge' : 'chrome');
+  const resolvedKey = `${resolvedStore}:${extensionId}`;
   const byteLength = buffer ? buffer.byteLength : 0;
 
   if (byteLength > 0 && byteLength <= MAX_BUFFER_CACHE_BYTES) {
@@ -120,7 +125,7 @@ async function getOrFetchCrxBuffer(extensionId, progressCallback) {
       if (oldest) bufferCacheBytes -= oldest.byteLength;
       bufferCache.delete(oldestKey);
     }
-    bufferCache.set(extensionId, {
+    bufferCache.set(resolvedKey, {
       timestamp: Date.now(),
       byteLength,
       buffer
@@ -159,8 +164,9 @@ function cacheResult(extensionId, data) {
 /**
  * Summarizes applied manifest fixes and shims for conversion history display.
  */
-function summarizeReportFixes(report, forced = false, signed = false) {
+function summarizeReportFixes(report, forced = false, signed = false, extraTag = '') {
   const tags = [];
+  if (extraTag) tags.push(extraTag);
   if (signed) tags.push('AMO signed');
   if (forced) tags.push('Forced build');
   if (report && Array.isArray(report.warnings) && report.warnings.length > 0) {
@@ -170,6 +176,72 @@ function summarizeReportFixes(report, forced = false, signed = false) {
     tags.push('MV3 worker');
   }
   return tags.length > 0 ? tags.join(', ') : 'Standard WebExtension';
+}
+
+function uint8ToStandardBase64(bytes) {
+  const u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(u8).toString('base64');
+  }
+  let binary = '';
+  const step = 0x8000;
+  for (let i = 0; i < u8.length; i += step) {
+    binary += String.fromCharCode.apply(null, u8.subarray(i, i + step));
+  }
+  return btoa(binary);
+}
+
+async function probeNativeInstaller() {
+  if (typeof browser === 'undefined' || !browser.runtime || typeof browser.runtime.sendNativeMessage !== 'function') {
+    return { available: false, permissionGranted: false, reason: 'sendNativeMessage unavailable' };
+  }
+  let permGranted = true;
+  if (browser.permissions && typeof browser.permissions.contains === 'function') {
+    try {
+      permGranted = await browser.permissions.contains({ permissions: ['nativeMessaging'] });
+    } catch (_) {
+      permGranted = false;
+    }
+  }
+  if (!permGranted) {
+    return { available: false, permissionGranted: false, reason: 'nativeMessaging permission not granted' };
+  }
+  try {
+    const res = await browser.runtime.sendNativeMessage(NATIVE_HOST_NAME, { action: 'ping' });
+    if (res && res.ok) {
+      return {
+        available: true,
+        permissionGranted: true,
+        version: res.version || '1.1.0',
+        profileDir: res.profileDir || null
+      };
+    }
+    return { available: false, permissionGranted: true, reason: (res && res.error) || 'Host did not acknowledge ping' };
+  } catch (err) {
+    return { available: false, permissionGranted: true, reason: err.message };
+  }
+}
+
+async function installViaNativeHost(xpiBytes, geckoId) {
+  if (typeof browser === 'undefined' || !browser.runtime || typeof browser.runtime.sendNativeMessage !== 'function') {
+    return null;
+  }
+  if (browser.permissions && typeof browser.permissions.contains === 'function') {
+    const granted = await browser.permissions.contains({ permissions: ['nativeMessaging'] }).catch(() => false);
+    if (!granted) return null;
+  }
+  const u8 = xpiBytes instanceof Blob
+    ? new Uint8Array(await xpiBytes.arrayBuffer())
+    : (xpiBytes instanceof Uint8Array ? xpiBytes : new Uint8Array(xpiBytes));
+  const resp = await browser.runtime.sendNativeMessage(NATIVE_HOST_NAME, {
+    action: 'installXpi',
+    geckoId,
+    xpiBase64: uint8ToStandardBase64(u8)
+  });
+  if (!resp || !resp.ok) {
+    throw new Error((resp && resp.error) || 'Native profile installation failed');
+  }
+  return resp;
 }
 
 /**
@@ -348,9 +420,9 @@ function syncUpdateBadge(updates) {
 }
 
 /**
- * Handles checking compatibility of a Chrome extension.
+ * Handles checking compatibility of a Chrome or Edge extension.
  */
-async function handleCheckCompatibility(extensionId) {
+async function handleCheckCompatibility(extensionId, store = 'auto') {
   const cachedData = getCachedEvaluation(extensionId);
   if (cachedData) {
     return { success: true, ...cachedData };
@@ -358,7 +430,8 @@ async function handleCheckCompatibility(extensionId) {
 
   const stopKeepAlive = createKeepAlive();
   try {
-    const crxBuffer = await getOrFetchCrxBuffer(extensionId);
+    const crxBuffer = await getOrFetchCrxBuffer(extensionId, null, store);
+    const resolvedStore = crxBuffer.__silverfoxStore || (store === 'edge' ? 'edge' : 'chrome');
     const zipBytes = CrxParser.extractZipFromCrx(crxBuffer);
     const zip = await JSZip.loadAsync(zipBytes);
 
@@ -366,7 +439,7 @@ async function handleCheckCompatibility(extensionId) {
     if (!manifestFile) {
       return {
         success: false,
-        error: 'manifest.json missing from Chrome CRX package.'
+        error: 'manifest.json missing from CRX package.'
       };
     }
 
@@ -383,6 +456,7 @@ async function handleCheckCompatibility(extensionId) {
 
     const result = {
       extensionId,
+      store: resolvedStore,
       name: humanName,
       version: manifest.version || '1.0',
       compatible: report.compatible,
@@ -405,11 +479,109 @@ async function handleCheckCompatibility(extensionId) {
 }
 
 /**
+ * Installs a Chrome/Edge extension into Silverfox's in-browser JIT Virtual Extension Host
+ * (zero .xpi signing and zero browser restart required).
+ */
+async function handleInstallJitExtension(extensionId, options = {}, progressCallback) {
+  const stopKeepAlive = createKeepAlive();
+  try {
+    const requestedStore = (options && options.store) || 'auto';
+    const cachedEval = getCachedEvaluation(extensionId);
+
+    if (progressCallback) {
+      progressCallback({ status: 'starting', percent: 10, message: 'Fetching package for JIT virtual host' });
+    }
+    const crxBuffer = await getOrFetchCrxBuffer(extensionId, progressCallback, requestedStore);
+    const resolvedStore = crxBuffer.__silverfoxStore || (requestedStore === 'edge' ? 'edge' : 'chrome');
+    const zipBytes = CrxParser.extractZipFromCrx(crxBuffer);
+    const zip = await JSZip.loadAsync(zipBytes);
+
+    const translation = await Translator.translateExtension(zip, extensionId, {
+      ...options,
+      force: Boolean(options && options.force),
+      cachedReport: cachedEval ? cachedEval.report : undefined,
+      resolvedName: cachedEval ? cachedEval.name : undefined
+    });
+
+    if (!translation.success) {
+      return {
+        success: false,
+        compatible: false,
+        report: translation.report,
+        name: translation.name,
+        error: translation.error
+      };
+    }
+
+    const outZip = await JSZip.loadAsync(translation.output);
+    const bundle = await JitHost.extractVirtualBundle(outZip, translation.translatedManifest, extensionId, {
+      name: translation.name,
+      store: resolvedStore,
+      enabled: true
+    });
+
+    let jitMap = {};
+    if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
+      const existing = await browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS);
+      jitMap = (existing && existing[JitHost.STORAGE_KEY_EXTENSIONS] && typeof existing[JitHost.STORAGE_KEY_EXTENSIONS] === 'object')
+        ? { ...existing[JitHost.STORAGE_KEY_EXTENSIONS] }
+        : {};
+      jitMap[bundle.extensionId] = bundle;
+      const keys = Object.keys(jitMap);
+      if (keys.length > 15) {
+        delete jitMap[keys[0]];
+      }
+      await browser.storage.local.set({ [JitHost.STORAGE_KEY_EXTENSIONS]: jitMap });
+      await JitHost.syncUserScripts(jitMap, browser);
+    }
+
+    const fixesSummary = summarizeReportFixes(translation.report, !!translation.forced, false, 'JIT host');
+    await recordConversionHistory({
+      extensionId,
+      store: resolvedStore,
+      name: translation.name,
+      version: translation.version,
+      filename: `${bundle.extensionId} (JIT)`,
+      date: new Date().toISOString(),
+      status: 'jit',
+      fixesSummary
+    });
+
+    const runnerUrl = (typeof browser !== 'undefined' && browser.runtime && browser.runtime.getURL)
+      ? browser.runtime.getURL(`jit/jit-runner.html?id=${encodeURIComponent(bundle.extensionId)}`)
+      : null;
+
+    if (options && options.openPopup !== false && runnerUrl && browser?.tabs?.create) {
+      await browser.tabs.create({ url: runnerUrl, active: true }).catch(() => {});
+    }
+
+    return {
+      success: true,
+      jitInstalled: true,
+      extensionId: bundle.extensionId,
+      name: bundle.name,
+      version: bundle.version,
+      surfaces: bundle.surfaces,
+      runnerUrl
+    };
+  } catch (err) {
+    console.error(`[Silverfox] JIT install error for ${extensionId}:`, err);
+    return {
+      success: false,
+      error: err.message || 'Failed to start JIT virtual extension.'
+    };
+  } finally {
+    stopKeepAlive();
+  }
+}
+
+/**
  * Handles converting and downloading the extension.
  */
 async function handleConvertAndDownload(extensionId, options = {}, progressCallback) {
   const stopKeepAlive = createKeepAlive();
   try {
+    const requestedStore = (options && options.store) || 'auto';
     const cachedEval = getCachedEvaluation(extensionId);
     if (cachedEval && !cachedEval.compatible && !options.force) {
       return {
@@ -425,11 +597,12 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       progressCallback({
         status: 'starting',
         percent: 5,
-        message: 'Connecting to Chrome update server'
+        message: `Connecting to ${requestedStore === 'edge' ? 'Microsoft Edge' : 'Chrome'} update server`
       });
     }
 
-    const crxBuffer = await getOrFetchCrxBuffer(extensionId, progressCallback);
+    const crxBuffer = await getOrFetchCrxBuffer(extensionId, progressCallback, requestedStore);
+    const resolvedStore = crxBuffer.__silverfoxStore || (requestedStore === 'edge' ? 'edge' : 'chrome');
 
     if (progressCallback) {
       progressCallback({
@@ -459,6 +632,7 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
     if (translation.report && !cachedEval) {
       cacheResult(extensionId, {
         extensionId,
+        store: resolvedStore,
         name: translation.name,
         version: translation.version || '1.0',
         compatible: !!translation.compatible,
@@ -477,10 +651,12 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
     }
 
     // Evict large raw CRX buffer once successfully converted to reclaim memory promptly
-    const bufEntry = bufferCache.get(extensionId);
-    if (bufEntry) {
-      bufferCacheBytes = Math.max(0, bufferCacheBytes - bufEntry.byteLength);
-      bufferCache.delete(extensionId);
+    for (const k of [`${resolvedStore}:${extensionId}`, `auto:${extensionId}`]) {
+      const bufEntry = bufferCache.get(k);
+      if (bufEntry) {
+        bufferCacheBytes = Math.max(0, bufferCacheBytes - bufEntry.byteLength);
+        bufferCache.delete(k);
+      }
     }
 
     if (progressCallback) {
@@ -491,11 +667,17 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       });
     }
 
-    // Read optional AMO signing & direct-install preferences
+    // Read optional AMO signing, native profile installer, & direct-install preferences
     let prefs = {};
     if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
       try {
-        prefs = await browser.storage.local.get(['directInstallMode', 'amoAutoSign', 'amoApiKey', 'amoApiSecret']);
+        prefs = await browser.storage.local.get([
+          'directInstallMode',
+          'nativeAutoInstall',
+          'amoAutoSign',
+          'amoApiKey',
+          'amoApiSecret'
+        ]);
       } catch (_) {}
     }
 
@@ -519,10 +701,19 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       }
     }
 
+    let nativeInstallRes = null;
+    if (!signedInstallUrl && prefs.nativeAutoInstall) {
+      try {
+        nativeInstallRes = await installViaNativeHost(translation.output, translation.id);
+      } catch (natErr) {
+        console.warn('[Silverfox] Native profile install fell back to Downloads:', natErr.message);
+      }
+    }
+
     let downloadId = null;
     if (signedInstallUrl && typeof browser !== 'undefined' && browser.tabs && browser.tabs.create) {
       await browser.tabs.create({ url: signedInstallUrl, active: true });
-    } else {
+    } else if (!nativeInstallRes) {
       const downloadUrl = URL.createObjectURL(blob);
       if (typeof browser !== 'undefined' && browser.downloads && browser.downloads.download) {
         try {
@@ -538,9 +729,9 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       registerDownloadCleanup(downloadId, downloadUrl);
     }
 
-    // Open Firefox add-on loader tab unless skipped by preference or signed install
+    // Open Firefox add-on loader tab unless skipped by preference, native profile install, or signed install
     let loaderTabOpened = false;
-    const skipLoader = Boolean(signedInstallUrl || options.skipLoaderTab || prefs.directInstallMode);
+    const skipLoader = Boolean(signedInstallUrl || nativeInstallRes || options.skipLoaderTab || prefs.directInstallMode);
     if (!skipLoader && typeof browser !== 'undefined' && browser.tabs && browser.tabs.create) {
       try {
         const loaderUrl = browser.runtime.getURL(
@@ -556,16 +747,18 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       }
     }
 
-    const fixesSummary = summarizeReportFixes(translation.report, !!translation.forced, !!signedInstallUrl);
+    const extraTag = nativeInstallRes ? 'Profile installed' : (resolvedStore === 'edge' ? 'Edge store' : '');
+    const fixesSummary = summarizeReportFixes(translation.report, !!translation.forced, !!signedInstallUrl, extraTag);
 
     // Save to history in storage
     await recordConversionHistory({
       extensionId,
+      store: resolvedStore,
       name: translation.name,
       version: translation.version,
       filename: translation.filename,
       date: new Date().toISOString(),
-      status: signedInstallUrl ? 'signed' : 'converted',
+      status: signedInstallUrl ? 'signed' : (nativeInstallRes ? 'profile-installed' : 'converted'),
       fixesSummary
     });
 
@@ -574,6 +767,9 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
       compatible: translation.compatible,
       forced: !!translation.forced,
       signed: !!signedInstallUrl,
+      nativeInstalled: Boolean(nativeInstallRes),
+      nativeInstallPath: nativeInstallRes ? nativeInstallRes.installedPath : null,
+      store: resolvedStore,
       downloadId,
       filename: translation.filename,
       name: translation.name,
@@ -595,11 +791,24 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
 }
 
 /**
- * Checks Chrome Web Store for the latest published version of an extension.
- * Performs a zero-download HEAD request against Google's update endpoint.
+ * Checks Chrome Web Store or Microsoft Edge Add-ons for the latest published version of an extension.
  */
-async function checkLatestVersion(extensionId) {
+async function checkLatestVersion(extensionId, store = 'chrome') {
   try {
+    if (store === 'edge') {
+      const edgeOpts = { method: 'GET', headers: { Accept: 'application/json' } };
+      if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+        edgeOpts.signal = AbortSignal.timeout(5000);
+      }
+      const edgeRes = await fetch(
+        `https://microsoftedge.microsoft.com/addons/getproductdetailsbycrxid/${encodeURIComponent(extensionId)}`,
+        edgeOpts
+      );
+      if (!edgeRes.ok) return null;
+      const edgeJson = await edgeRes.json();
+      return (edgeJson && typeof edgeJson.version === 'string' && edgeJson.version.trim()) || null;
+    }
+
     const url = CrxParser.buildCrxDownloadUrl(extensionId);
     const fetchOpts = { method: 'HEAD', redirect: 'manual' };
     if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
@@ -658,10 +867,11 @@ async function checkForHistoryUpdates() {
 
     const settled = await Promise.allSettled(
       candidates.map(async (item) => {
-        const latest = await checkLatestVersion(item.extensionId);
+        const latest = await checkLatestVersion(item.extensionId, item.store || 'chrome');
         if (latest && isNewerVersion(latest, item.version)) {
           return {
             extensionId: item.extensionId,
+            store: item.store || 'chrome',
             name: item.name,
             currentVersion: item.version,
             latestVersion: latest
@@ -698,7 +908,7 @@ async function handleUpdateAll() {
 
   for (const u of updates) {
     if (!u || !u.extensionId) continue;
-    const res = await handleConvertAndDownload(u.extensionId, { name: u.name, skipLoaderTab: true });
+    const res = await handleConvertAndDownload(u.extensionId, { name: u.name, store: u.store || 'chrome', skipLoaderTab: true });
     if (res && res.success) updatedCount++;
     else failedCount++;
   }
@@ -778,7 +988,7 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
   switch (message.action) {
     case 'checkCompatibility':
-      handleCheckCompatibility(message.extensionId)
+      handleCheckCompatibility(message.extensionId, message.store || 'auto')
         .then(sendResponse)
         .catch(err => sendResponse({ success: false, error: err.message }));
       return true; // Keep message channel open for async response
@@ -787,6 +997,92 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
       handleConvertAndDownload(message.extensionId, message.options)
         .then(sendResponse)
         .catch(err => sendResponse({ success: false, error: err.message }));
+      return true;
+
+    case 'installJitExtension':
+      handleInstallJitExtension(message.extensionId, message.options)
+        .then(sendResponse)
+        .catch(err => sendResponse({ success: false, error: err.message }));
+      return true;
+
+    case 'listJitExtensions':
+      if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
+        browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
+          .then(data => {
+            const map = (data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {};
+            const items = Object.values(map).map(b => ({
+              extensionId: b.extensionId,
+              name: b.name,
+              version: b.version,
+              store: b.store,
+              enabled: b.enabled !== false,
+              surfaces: b.surfaces || {},
+              installedAt: b.installedAt
+            }));
+            sendResponse({ success: true, items });
+          })
+          .catch(err => sendResponse({ success: false, error: err.message }));
+        return true;
+      }
+      sendResponse({ success: true, items: [] });
+      return false;
+
+    case 'setJitEnabled':
+      if (typeof browser !== 'undefined' && browser.storage && browser.storage.local && message.extensionId) {
+        browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
+          .then(async (data) => {
+            const map = { ...((data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {}) };
+            const id = String(message.extensionId).toLowerCase();
+            if (map[id]) {
+              map[id] = { ...map[id], enabled: Boolean(message.enabled) };
+              await browser.storage.local.set({ [JitHost.STORAGE_KEY_EXTENSIONS]: map });
+              await JitHost.syncUserScripts(map, browser);
+            }
+            sendResponse({ success: true });
+          })
+          .catch(err => sendResponse({ success: false, error: err.message }));
+        return true;
+      }
+      sendResponse({ success: false, error: 'Missing extensionId' });
+      return false;
+
+    case 'removeJitExtension':
+      if (typeof browser !== 'undefined' && browser.storage && browser.storage.local && message.extensionId) {
+        browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
+          .then(async (data) => {
+            const map = { ...((data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {}) };
+            const id = String(message.extensionId).toLowerCase();
+            delete map[id];
+            await browser.storage.local.set({ [JitHost.STORAGE_KEY_EXTENSIONS]: map });
+            await browser.storage.local.remove([
+              `${JitHost.STORAGE_KEY_DATA_PREFIX}${id}:local`,
+              `${JitHost.STORAGE_KEY_DATA_PREFIX}${id}:sync`,
+              `${JitHost.STORAGE_KEY_DATA_PREFIX}${id}:session`
+            ]);
+            await JitHost.syncUserScripts(map, browser);
+            sendResponse({ success: true });
+          })
+          .catch(err => sendResponse({ success: false, error: err.message }));
+        return true;
+      }
+      sendResponse({ success: false, error: 'Missing extensionId' });
+      return false;
+
+    case 'syncJitScripts':
+      if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
+        browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
+          .then(data => JitHost.syncUserScripts((data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {}, browser))
+          .then(res => sendResponse({ success: true, ...res }))
+          .catch(err => sendResponse({ success: false, error: err.message }));
+        return true;
+      }
+      sendResponse({ success: true, registered: 0 });
+      return false;
+
+    case 'probeNativeInstaller':
+      probeNativeInstaller()
+        .then(res => sendResponse({ success: true, ...res }))
+        .catch(err => sendResponse({ success: false, available: false, error: err.message }));
       return true;
 
     case 'recordHistory':
@@ -864,7 +1160,51 @@ if (typeof browser !== 'undefined' && browser.alarms) {
 }
 
 // ============================================================================
-// Section 7: Context Menu Integration
+// JIT Virtual Extension Host Tab Stylesheet & Script Sync
+// ============================================================================
+
+if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
+  browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
+    .then(data => {
+      const map = (data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {};
+      if (Object.keys(map).length > 0) {
+        JitHost.syncUserScripts(map, browser).catch(() => {});
+      }
+    })
+    .catch(() => {});
+}
+
+if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.onUserScriptMessage) {
+  browser.runtime.onUserScriptMessage.addListener((msg) => {
+    if (!msg || msg.__sfJitUserScriptRpc !== true || !msg.extId) return undefined;
+    const id = String(msg.extId).toLowerCase();
+    return browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS).then((data) => {
+      const map = (data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {};
+      const bundle = map[id];
+      if (!bundle || !bundle.enabled) return undefined;
+      return JitHost.handleJitRpc(id, bundle, msg.method, msg.args, browser);
+    });
+  });
+}
+
+if (typeof browser !== 'undefined' && browser.tabs && browser.tabs.onUpdated) {
+  browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (changeInfo.status !== 'complete' || !tab || !tab.url || !/^https?:\/\//i.test(tab.url)) return;
+    if (!browser.storage || !browser.storage.local) return;
+    browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
+      .then(data => {
+        const map = (data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {};
+        if (Object.keys(map).length > 0) {
+          return JitHost.injectMatchingTabCss(tabId, tab.url, map, browser);
+        }
+        return 0;
+      })
+      .catch(() => {});
+  });
+}
+
+// ============================================================================
+// Section 7: Context Menu Integration (Chrome Web Store & Microsoft Edge Add-ons)
 // ============================================================================
 
 const menusApi = (typeof browser !== 'undefined' && (browser.menus || browser.contextMenus)) || null;
@@ -876,11 +1216,12 @@ function setupContextMenu() {
     menusApi.removeAll().then(() => {
       menusApi.create({
         id: 'silverfox-convert-context-menu',
-        title: 'Convert Chrome extension with Silverfox',
+        title: 'Convert extension with Silverfox',
         contexts: ['link'],
         targetUrlPatterns: [
           '*://chromewebstore.google.com/detail/*',
-          '*://chrome.google.com/webstore/detail/*'
+          '*://chrome.google.com/webstore/detail/*',
+          '*://microsoftedge.microsoft.com/addons/detail/*'
         ]
       }, () => {
         if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.lastError) {
@@ -900,12 +1241,12 @@ setupContextMenu();
 if (menusApi && menusApi.onClicked) {
   menusApi.onClicked.addListener(async (info) => {
     if (info.menuItemId === 'silverfox-convert-context-menu' && info.linkUrl) {
-      const match = info.linkUrl.match(/(?:detail\/)(?:[^\/\?\#]+\/)?([a-p]{32})/i);
-      if (match && match[1]) {
-        const extensionId = match[1].toLowerCase();
-        console.info(`[Silverfox] Context menu initiated conversion for ID: ${extensionId}`);
+      const parsed = CrxParser.parseExtensionSource(info.linkUrl);
+      if (parsed && parsed.extensionId) {
+        const { extensionId, store } = parsed;
+        console.info(`[Silverfox] Context menu initiated conversion for ID: ${extensionId} (${store})`);
         try {
-          const result = await handleConvertAndDownload(extensionId);
+          const result = await handleConvertAndDownload(extensionId, { store });
           if (!result || !result.success) {
             const blockerMsg = result?.report?.blockers?.length
               ? `${result.error || 'Incompatible'}: ${result.report.blockers.map(b => b.title).join(', ')}`

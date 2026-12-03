@@ -8,6 +8,9 @@
 (function () {
   'use strict';
 
+  const IS_EDGE_STORE = /(?:^|\.)microsoftedge\.microsoft\.com$/i.test(window.location.hostname || '');
+  const STORE_KIND = IS_EDGE_STORE ? 'edge' : 'chrome';
+
   let currentExtensionId = null;
   let isChecking = false;
   let checkRequestSeq = 0;
@@ -57,15 +60,18 @@
   }
 
   /**
-   * Locates the "Overview" section element on the Chrome Web Store page.
+   * Locates the "Overview" or "Description" section element on Chrome or Edge store pages.
    */
   function findOverviewElement() {
-    const direct = document.querySelector('.MHH2Z, section.qG8Q4d, section[aria-label="Overview"]');
+    const direct = document.querySelector(
+      '.MHH2Z, section.qG8Q4d, section[aria-label="Overview"], #description, section[aria-label="Description"]'
+    );
     if (direct) return direct;
 
     const headings = document.querySelectorAll('h2, h3, .p9xg1, .SmeJW');
     for (const h of headings) {
-      if ((h.textContent || '').trim().toLowerCase() === 'overview') {
+      const label = (h.textContent || '').trim().toLowerCase();
+      if (label === 'overview' || (IS_EDGE_STORE && label === 'description')) {
         return h.closest('.MHH2Z') || h.closest('section') || h.parentElement || h;
       }
     }
@@ -140,6 +146,35 @@
               openAddonLoader();
             }
           }, ['Open add-on loader']),
+          el('button', {
+            className: 'silverfox-btn-secondary',
+            id: 'sf-conv-run-jit-btn',
+            onclick: async () => {
+              const id = (lastConversionDetails && lastConversionDetails.id) || currentExtensionId;
+              if (!id) return;
+              const jitBtn = document.getElementById('sf-conv-run-jit-btn');
+              if (jitBtn) {
+                jitBtn.disabled = true;
+                jitBtn.textContent = 'Starting JIT...';
+              }
+              try {
+                const res = await browser.runtime.sendMessage({
+                  action: 'installJitExtension',
+                  extensionId: id,
+                  options: { store: STORE_KIND, openPopup: true }
+                });
+                if (jitBtn) {
+                  jitBtn.textContent = res && res.success ? 'Running in Silverfox' : 'JIT failed';
+                  jitBtn.disabled = false;
+                }
+              } catch (_) {
+                if (jitBtn) {
+                  jitBtn.textContent = 'Run instantly (JIT)';
+                  jitBtn.disabled = false;
+                }
+              }
+            }
+          }, ['Run instantly (JIT)']),
           el('span', { className: 'silverfox-conversion-guide-text', id: 'sf-conv-guide-text' })
         ])
       ]);
@@ -324,9 +359,9 @@
    * Searches the DOM for the install button and applies transformation.
    */
   function scanAndApply(extensionId) {
-    // 1. Query primary install container buttons first (fast targeted selector)
+    // 1. Query primary install container buttons first (Chrome Web Store & Microsoft Edge Add-ons)
     const primaryButtons = document.querySelectorAll(
-      '.kgmDH button, .OdjmDb button, button[jscontroller="O626Fe"]'
+      '.kgmDH button, .OdjmDb button, button[jscontroller="O626Fe"], button[id^="getOrRemoveButton"]'
     );
     for (const btn of primaryButtons) {
       if (isShareButton(btn)) continue;
@@ -336,14 +371,22 @@
       }
     }
 
-    // 2. Fallback text-based search for "Add to Chrome" or "Available on Chrome"
-    const allButtons = document.querySelectorAll('button, [role="button"]');
+    // 2. Fallback text-based search for Chrome or Edge store install buttons
+    const searchScope = IS_EDGE_STORE ? (document.querySelector('main') || document) : document;
+    const allButtons = searchScope.querySelectorAll('button, [role="button"]');
     for (const b of allButtons) {
       if (isShareButton(b)) continue;
       const text = (b.textContent || '').trim();
       const aria = (b.getAttribute('aria-label') || '').trim();
-      if (text.includes('Add to Chrome') || text.includes('Available on Chrome') ||
-          aria.includes('Add to Chrome') || aria.includes('Available on Chrome')) {
+      const matchesChrome = (
+        text.includes('Add to Chrome') || text.includes('Available on Chrome') ||
+        aria.includes('Add to Chrome') || aria.includes('Available on Chrome')
+      );
+      const matchesEdge = IS_EDGE_STORE && (
+        text === 'Get' ||
+        /^Get\s+/i.test(aria) && !/microsoft edge/i.test(aria)
+      );
+      if (matchesChrome || matchesEdge) {
         if (transformButton(b, extensionId)) {
           managedButton = b;
           return;
@@ -428,7 +471,8 @@
     try {
       const response = await browser.runtime.sendMessage({
         action: 'checkCompatibility',
-        extensionId
+        extensionId,
+        store: STORE_KIND
       });
 
       if (reqSeq !== checkRequestSeq || extensionId !== currentExtensionId) {
@@ -467,10 +511,14 @@
     const convSection = getOrCreateConversionSection();
     convSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
-    updateConversionProgress(5, 'Connecting to Chrome update server', `Initiated fetch for extension ID: ${extensionId}`);
+    updateConversionProgress(
+      5,
+      `Connecting to ${IS_EDGE_STORE ? 'Microsoft Edge' : 'Chrome'} update server`,
+      `Initiated fetch for extension ID: ${extensionId}`
+    );
 
     const pageTitle = document.querySelector('h1')?.textContent?.trim() || '';
-    const reqOptions = { name: pageTitle, ...extraOptions };
+    const reqOptions = { name: pageTitle, store: STORE_KIND, ...extraOptions };
 
     // Communicate via long-lived Port to stream real progress and keep the background script alive
     const executeConversion = () => {
@@ -556,13 +604,25 @@
       const guideText = document.getElementById('sf-conv-guide-text');
       if (nextSteps && guideText) {
         guideText.textContent = '';
-        guideText.append(
-          document.createTextNode('Package downloaded to '),
-          el('code', {}, ['Downloads/' + (response.filename || 'extension.xpi')]),
-          document.createTextNode('. Click '),
-          el('strong', {}, ['Open add-on loader']),
-          document.createTextNode(' to view instructions and load into Firefox.')
-        );
+        if (response.nativeInstalled) {
+          guideText.append(
+            document.createTextNode('Installed directly into Firefox profile ('),
+            el('code', {}, [response.nativeInstallPath || response.geckoId || 'extensions']),
+            document.createTextNode('). Restart Firefox to activate permanently, or click '),
+            el('strong', {}, ['Run instantly (JIT)']),
+            document.createTextNode(' to use now.')
+          );
+        } else {
+          guideText.append(
+            document.createTextNode('Package downloaded to '),
+            el('code', {}, ['Downloads/' + (response.filename || 'extension.xpi')]),
+            document.createTextNode('. Click '),
+            el('strong', {}, ['Open add-on loader']),
+            document.createTextNode(' or '),
+            el('strong', {}, ['Run instantly (JIT)']),
+            document.createTextNode(' to start without restarting.')
+          );
+        }
         nextSteps.style.display = 'flex';
       }
 
@@ -735,6 +795,8 @@
         text.includes('switch to chrome') ||
         text.includes('use chrome to install') ||
         text.includes('to install extensions, switch to chrome') ||
+        text.includes("to install add-ons, you'll need the new microsoft edge") ||
+        text.includes('switch to microsoft edge') ||
         (text.includes('chrome') && text.includes('install extensions') && text.includes('themes'))
       ) {
         const container = node.closest('[role="dialog"], [role="alert"], [aria-label="Info"], aside') || node;

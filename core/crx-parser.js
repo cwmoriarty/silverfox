@@ -26,19 +26,54 @@
   }
 
   /**
-   * Fetches the CRX binary data from the Chrome Web Store update server.
-   * Streams chunks when available to report live download progress for large extensions.
-   * @param {string} extensionId
-   * @param {function} [progressCallback]
-   * @returns {Promise<ArrayBuffer>}
+   * Constructs the official Microsoft Edge Add-ons update service URL for downloading .crx files.
+   * @param {string} extensionId - 32-character Edge extension ID.
+   * @returns {string} Download URL.
    */
-  async function fetchCrxBuffer(extensionId, progressCallback) {
-    const url = buildCrxDownloadUrl(extensionId);
+  function buildEdgeCrxDownloadUrl(extensionId) {
+    if (!/^[a-p]{32}$/i.test(extensionId)) {
+      throw new Error(`Invalid Edge extension ID: "${extensionId}". Must be 32 lowercase letters (a-p).`);
+    }
+    const cleanId = extensionId.toLowerCase();
+    const encodedPayload = encodeURIComponent(`id=${cleanId}&installsource=ondemand&uc`);
+    return `https://edge.microsoft.com/extensionwebstorebase/v1/crx?response=redirect&acceptformat=crx3&x=${encodedPayload}`;
+  }
+
+  /**
+   * Parses a Chrome Web Store URL, Microsoft Edge Add-ons URL, or bare 32-character extension ID.
+   * @param {string} input
+   * @returns {{ extensionId: string, store: 'chrome'|'edge'|'auto' } | null}
+   */
+  function parseExtensionSource(input) {
+    if (typeof input !== 'string') return null;
+    const trimmed = input.trim();
+    if (!trimmed) return null;
+
+    let store = 'auto';
+    if (/(?:^|\/\/|\.)(?:microsoftedge|edge)\.microsoft\.com\//i.test(trimmed)) {
+      store = 'edge';
+    } else if (/(?:^|\/\/|\.)(?:chromewebstore\.google\.com|chrome\.google\.com)\//i.test(trimmed)) {
+      store = 'chrome';
+    }
+
+    const detailMatch = trimmed.match(/(?:detail\/)(?:[^/?#]+\/)?([a-p]{32})/i);
+    if (detailMatch) {
+      return { extensionId: detailMatch[1].toLowerCase(), store };
+    }
+    const bareMatch = trimmed.match(/^(?:[a-p]{32})$/i) || (store !== 'auto' ? trimmed.match(/\b([a-p]{32})\b/i) : null);
+    if (bareMatch) {
+      const id = (bareMatch[1] || bareMatch[0]).toLowerCase();
+      return { extensionId: id, store };
+    }
+    return null;
+  }
+
+  async function downloadStreamedCrx(url, extensionId, storeLabel, progressCallback) {
     if (progressCallback) {
       progressCallback({
         status: 'connecting',
         percent: 5,
-        message: 'Connecting to Chrome update server'
+        message: `Connecting to ${storeLabel} update server`
       });
     }
 
@@ -50,17 +85,20 @@
     });
 
     if (response.status === 204) {
-      throw new Error(`Chrome Web Store returned 204 (No Content) for extension "${extensionId}". The extension may be discontinued, restricted to specific platforms, or delisted.`);
+      const err = new Error(`${storeLabel} returned 204 (No Content) for extension "${extensionId}". The extension may be discontinued, restricted to specific platforms, or delisted.`);
+      err.httpStatus = 204;
+      throw err;
     }
 
     if (!response.ok) {
-      throw new Error(`Failed to download CRX for "${extensionId}": HTTP ${response.status} ${response.statusText}`);
+      const err = new Error(`Failed to download CRX for "${extensionId}" from ${storeLabel}: HTTP ${response.status} ${response.statusText}`);
+      err.httpStatus = response.status;
+      throw err;
     }
 
     const contentLengthHeader = response.headers.get('content-length');
     const totalBytes = contentLengthHeader ? parseInt(contentLengthHeader, 10) : 0;
 
-    // Stream chunks if body reader is available to provide live progress
     if (response.body && typeof response.body.getReader === 'function') {
       const reader = response.body.getReader();
       const chunks = [];
@@ -82,7 +120,6 @@
           if (totalBytes > 0) {
             const mbTotal = (totalBytes / (1024 * 1024)).toFixed(1);
             const downloadPct = Math.min(100, Math.round((receivedBytes / totalBytes) * 100));
-            // Map download 0-100% to progress bar 10-60%
             percent = Math.round(10 + (downloadPct * 0.5));
             message = `Downloading package: ${mbReceived} MB / ${mbTotal} MB (${downloadPct}%)`;
           }
@@ -115,7 +152,6 @@
         });
       }
 
-      // Assemble chunks into a single Uint8Array
       const assembled = new Uint8Array(receivedBytes);
       let offset = 0;
       for (const chunk of chunks) {
@@ -129,8 +165,57 @@
     if (!arrayBuffer || arrayBuffer.byteLength === 0) {
       throw new Error(`Received empty package for extension "${extensionId}".`);
     }
-
     return arrayBuffer;
+  }
+
+  /**
+   * Fetches the CRX binary data from Chrome Web Store or Microsoft Edge Add-ons update servers.
+   * When options.store is 'auto' (default), tries Chrome Web Store first and falls back to Edge Add-ons on 204/404.
+   * @param {string} extensionId
+   * @param {function} [progressCallback]
+   * @param {{ store?: 'chrome'|'edge'|'auto' }} [options]
+   * @returns {Promise<ArrayBuffer>}
+   */
+  async function fetchCrxBuffer(extensionId, progressCallback, options = {}) {
+    const requestedStore = (options && options.store) || 'auto';
+
+    if (requestedStore === 'edge') {
+      const buf = await downloadStreamedCrx(
+        buildEdgeCrxDownloadUrl(extensionId),
+        extensionId,
+        'Microsoft Edge Add-ons',
+        progressCallback
+      );
+      Object.defineProperty(buf, '__silverfoxStore', { value: 'edge', configurable: true });
+      return buf;
+    }
+
+    try {
+      const buf = await downloadStreamedCrx(
+        buildCrxDownloadUrl(extensionId),
+        extensionId,
+        'Chrome Web Store',
+        progressCallback
+      );
+      Object.defineProperty(buf, '__silverfoxStore', { value: 'chrome', configurable: true });
+      return buf;
+    } catch (chromeErr) {
+      if (requestedStore === 'auto' && (chromeErr.httpStatus === 204 || chromeErr.httpStatus === 404)) {
+        try {
+          const edgeBuf = await downloadStreamedCrx(
+            buildEdgeCrxDownloadUrl(extensionId),
+            extensionId,
+            'Microsoft Edge Add-ons',
+            progressCallback
+          );
+          Object.defineProperty(edgeBuf, '__silverfoxStore', { value: 'edge', configurable: true });
+          return edgeBuf;
+        } catch (_) {
+          throw chromeErr;
+        }
+      }
+      throw chromeErr;
+    }
   }
 
   /**
@@ -220,6 +305,8 @@
   const CrxParser = {
     CHROME_VERSION,
     buildCrxDownloadUrl,
+    buildEdgeCrxDownloadUrl,
+    parseExtensionSource,
     fetchCrxBuffer,
     extractZipFromCrx,
     findZipSignature

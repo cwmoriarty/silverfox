@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Silverfox JIT Host</title>
+  <link rel="stylesheet" href="jit-runner.css">
+</head>
+<body>
+  <header class="jit-header">
+    <div class="jit-brand">
+      <img src="../icons/icon-32.png" alt="" class="jit-logo">
+      <div class="jit-meta">
+        <div class="jit-title-row">
+          <h1 class="jit-title" id="jit-ext-name">Virtual Extension</h1>
+          <span class="jit-badge" id="jit-ext-ver">v1.0</span>
+          <span class="jit-mode-pill">JIT Sandboxed</span>
+        </div>
+        <p class="jit-subtitle" id="jit-status-line">Running inside Silverfox without .xpi signing</p>
+      </div>
+    </div>
+
+    <div class="jit-controls">
+      <div class="jit-surface-tabs" id="jit-surface-tabs" role="tablist" aria-label="Extension views"></div>
+      <button type="button" class="jit-btn jit-btn-accent" id="btn-grant-userscripts" style="display: none;">
+        Enable content scripts
+      </button>
+      <button type="button" class="jit-btn" id="btn-toggle-enabled">Disable</button>
+      <button type="button" class="jit-btn jit-btn-danger" id="btn-remove-jit">Remove</button>
+    </div>
+  </header>
+
+  <main class="jit-stage">
+    <div id="jit-empty" class="jit-empty" style="display: none;"></div>
+    <iframe
+      id="jit-sandbox"
+      class="jit-frame"
+      src="jit-frame.html"
+      title="Virtual extension surface"
+    ></iframe>
+  </main>
+
+  <script src="../core/jit-host.js"></script>
+  <script src="jit-runner.js"></script>
+</body>
+</html>
