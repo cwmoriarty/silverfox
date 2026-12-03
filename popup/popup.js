@@ -6,10 +6,15 @@ document.addEventListener('DOMContentLoaded', () => {
   const manualForm = document.getElementById('manual-convert-form');
   const inputUrl = document.getElementById('input-url');
   const btnManualConvert = document.getElementById('btn-manual-convert');
+  const btnManualJit = document.getElementById('btn-manual-jit');
   const manualStatus = document.getElementById('manual-status');
   const historyContainer = document.getElementById('history-container');
+  const jitSection = document.getElementById('jit-section');
+  const jitContainer = document.getElementById('jit-container');
   const chkDirectInstall = document.getElementById('chk-direct-install');
   const btnUpdateAll = document.getElementById('btn-update-all');
+  const btnConnectNative = document.getElementById('btn-connect-native');
+  const nativeHostStatus = document.getElementById('native-host-status');
 
   function showStatus(msg, type) {
     manualStatus.textContent = msg;
@@ -60,6 +65,47 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  async function refreshNativeStatus() {
+    if (!btnConnectNative || !nativeHostStatus) return;
+    try {
+      const [probe, prefs] = await Promise.all([
+        browser.runtime.sendMessage({ action: 'probeNativeInstaller' }),
+        browser.storage.local.get(['nativeAutoInstall'])
+      ]);
+      if (probe && probe.available) {
+        const active = Boolean(prefs && prefs.nativeAutoInstall);
+        btnConnectNative.textContent = active ? 'Disable auto-install' : 'Enable auto-install';
+        nativeHostStatus.textContent = active ? 'Connected' : 'Host ready';
+      } else {
+        btnConnectNative.textContent = 'Connect native installer';
+        nativeHostStatus.textContent = '';
+      }
+    } catch (_) {}
+  }
+
+  if (btnConnectNative) {
+    btnConnectNative.onclick = async () => {
+      try {
+        if (browser.permissions && browser.permissions.request) {
+          await browser.permissions.request({ permissions: ['nativeMessaging'] });
+        }
+        const probe = await browser.runtime.sendMessage({ action: 'probeNativeInstaller' });
+        if (probe && probe.available) {
+          const cur = await browser.storage.local.get(['nativeAutoInstall']);
+          const next = !cur.nativeAutoInstall;
+          await browser.storage.local.set({ nativeAutoInstall: next });
+          showStatus(next ? 'One-click profile installer enabled' : 'One-click profile installer paused', 'success');
+        } else {
+          showStatus('Run ./scripts/install-native-host.sh in terminal first', 'error');
+        }
+        await refreshNativeStatus();
+      } catch (e) {
+        showStatus(`Native host error: ${e.message}`, 'error');
+      }
+    };
+    refreshNativeStatus();
+  }
+
   if (chkDirectInstall && typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
     browser.storage.local.get(['directInstallMode']).then((res) => {
       chkDirectInstall.checked = Boolean(res && res.directInstallMode);
@@ -106,18 +152,26 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  function parsePopupInput() {
+    const rawVal = inputUrl.value.trim();
+    if (!rawVal) return null;
+    if (typeof CrxParser !== 'undefined' && CrxParser.parseExtensionSource) {
+      return CrxParser.parseExtensionSource(rawVal);
+    }
+    const match = rawVal.match(/([a-p]{32})/i);
+    return match ? { extensionId: match[1].toLowerCase(), store: 'auto' } : null;
+  }
+
   // Manual URL / ID conversion
   async function runManualConversion() {
-    const rawVal = inputUrl.value.trim();
-    if (!rawVal) return;
-
-    const match = rawVal.match(/([a-p]{32})/i);
-    if (!match) {
-      showStatus('Invalid Chrome extension URL or ID', 'error');
+    if (!inputUrl.value.trim()) return;
+    const parsed = parsePopupInput();
+    if (!parsed) {
+      showStatus('Invalid Chrome or Edge extension URL or ID', 'error');
       return;
     }
 
-    const extensionId = match[1].toLowerCase();
+    const { extensionId, store } = parsed;
     btnManualConvert.disabled = true;
     showStatus('Fetching package', 'loading');
 
@@ -149,9 +203,9 @@ document.addEventListener('DOMContentLoaded', () => {
               reject(new Error(err?.message || 'Connection lost'));
             }
           });
-          port.postMessage({ action: 'convertAndDownload', extensionId });
+          port.postMessage({ action: 'convertAndDownload', extensionId, options: { store } });
         } else {
-          browser.runtime.sendMessage({ action: 'convertAndDownload', extensionId })
+          browser.runtime.sendMessage({ action: 'convertAndDownload', extensionId, options: { store } })
             .then(resolve)
             .catch(reject);
         }
@@ -165,7 +219,10 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error(resp.error || 'Conversion failed');
       }
 
-      showStatus(`Converted: ${resp.filename}`, 'success');
+      showStatus(
+        resp.nativeInstalled ? `Installed to profile: ${resp.name}` : `Converted: ${resp.filename}`,
+        'success'
+      );
       inputUrl.value = '';
       loadHistory();
     } catch (e) {
@@ -173,6 +230,39 @@ document.addEventListener('DOMContentLoaded', () => {
     } finally {
       btnManualConvert.disabled = false;
     }
+  }
+
+  async function runManualJit() {
+    if (!inputUrl.value.trim()) return;
+    const parsed = parsePopupInput();
+    if (!parsed) {
+      showStatus('Invalid Chrome or Edge extension URL or ID', 'error');
+      return;
+    }
+    if (btnManualJit) btnManualJit.disabled = true;
+    showStatus('Starting JIT virtual host', 'loading');
+    try {
+      const resp = await browser.runtime.sendMessage({
+        action: 'installJitExtension',
+        extensionId: parsed.extensionId,
+        options: { store: parsed.store, openPopup: true }
+      });
+      if (!resp || !resp.success) {
+        throw new Error((resp && resp.error) || 'JIT installation failed');
+      }
+      showStatus(`Running in JIT: ${resp.name}`, 'success');
+      inputUrl.value = '';
+      await loadJitList();
+      await loadHistory();
+    } catch (e) {
+      showStatus(`Error: ${e.message}`, 'error');
+    } finally {
+      if (btnManualJit) btnManualJit.disabled = false;
+    }
+  }
+
+  if (btnManualJit) {
+    btnManualJit.onclick = runManualJit;
   }
 
   if (manualForm) {
@@ -245,7 +335,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const badge = document.createElement('span');
         badge.className = 'history-badge';
-        badge.textContent = '.xpi';
+        badge.textContent = item.status === 'jit' ? 'JIT' : '.xpi';
         rightCol.appendChild(badge);
 
         itemDiv.appendChild(leftCol);
@@ -257,5 +347,54 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  async function loadJitList() {
+    if (!jitSection || !jitContainer) return;
+    try {
+      const resp = await browser.runtime.sendMessage({ action: 'listJitExtensions' });
+      const items = (resp && resp.items) || [];
+      if (items.length === 0) {
+        jitSection.style.display = 'none';
+        jitContainer.textContent = '';
+        return;
+      }
+      jitSection.style.display = 'block';
+      jitContainer.textContent = '';
+
+      for (const item of items) {
+        const row = document.createElement('div');
+        row.className = 'history-item';
+
+        const left = document.createElement('div');
+        const nm = document.createElement('div');
+        nm.className = 'history-item-name';
+        nm.textContent = item.name || item.extensionId;
+        const sub = document.createElement('div');
+        sub.className = 'history-item-date';
+        sub.textContent = `v${item.version} (${item.enabled ? 'active' : 'paused'})`;
+        left.appendChild(nm);
+        left.appendChild(sub);
+
+        const right = document.createElement('div');
+        right.className = 'history-item-right';
+
+        const openBtn = document.createElement('button');
+        openBtn.type = 'button';
+        openBtn.className = 'btn-update';
+        openBtn.textContent = 'Open';
+        openBtn.onclick = () => {
+          browser.tabs.create({
+            url: browser.runtime.getURL(`jit/jit-runner.html?id=${encodeURIComponent(item.extensionId)}`)
+          });
+        };
+        right.appendChild(openBtn);
+
+        row.appendChild(left);
+        row.appendChild(right);
+        jitContainer.appendChild(row);
+      }
+    } catch (_) {}
+  }
+
+  loadJitList();
   loadHistory();
 });

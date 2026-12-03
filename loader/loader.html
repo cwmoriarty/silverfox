@@ -38,6 +38,10 @@
             <span class="detail-label">Extension ID</span>
             <code class="detail-value" id="package-id"></code>
           </div>
+          <div class="detail-row" id="package-jit-row" style="display: none;">
+            <span class="detail-label">Instant mode</span>
+            <button type="button" class="btn btn-secondary" id="btn-launch-jit">Run instantly in JIT host</button>
+          </div>
         </div>
       </section>
 
@@ -230,6 +234,7 @@
   <script src="../core/extension-recipes.js"></script>
   <script src="../core/compatibility-engine.js"></script>
   <script src="../core/translator.js"></script>
+  <script src="../core/jit-host.js"></script>
   <script src="loader.js"></script>
 </body>
 </html>

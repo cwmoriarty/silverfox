@@ -16,6 +16,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   const packageFilenameEl = document.getElementById('package-filename');
   const packageIdRow = document.getElementById('package-id-row');
   const packageIdEl = document.getElementById('package-id');
+  const packageJitRow = document.getElementById('package-jit-row');
+  const btnLaunchJit = document.getElementById('btn-launch-jit');
   const stepFilenameEl = document.getElementById('step-filename');
   const dragFilenameEl = document.getElementById('drag-filename');
   const profileInstallCmdEl = document.getElementById('profile-install-cmd');
@@ -120,9 +122,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (id) {
       packageIdEl.textContent = id;
       packageIdRow.style.display = 'flex';
+      if (packageJitRow && /^[a-p]{32}$/i.test(id)) {
+        packageJitRow.style.display = 'flex';
+      }
     } else if (packageIdRow) {
       packageIdEl.textContent = '';
       packageIdRow.style.display = 'none';
+      if (packageJitRow) packageJitRow.style.display = 'none';
     }
 
     if (profileInstallCmdEl) {
@@ -164,6 +170,27 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (btnCopyInstallCmd && profileInstallCmdEl) {
     btnCopyInstallCmd.addEventListener('click', () => {
       copyToClipboard(profileInstallCmdEl.textContent.trim(), btnCopyInstallCmd, 'Copy command');
+    });
+  }
+
+  if (btnLaunchJit) {
+    btnLaunchJit.addEventListener('click', async () => {
+      const id = packageIdEl ? packageIdEl.textContent.trim() : '';
+      if (!/^[a-p]{32}$/i.test(id)) return;
+      btnLaunchJit.disabled = true;
+      btnLaunchJit.textContent = 'Starting JIT...';
+      try {
+        const res = await browser.runtime.sendMessage({
+          action: 'installJitExtension',
+          extensionId: id.toLowerCase(),
+          options: { openPopup: true }
+        });
+        btnLaunchJit.textContent = res && res.success ? 'Opened JIT host' : 'JIT failed';
+      } catch (_) {
+        btnLaunchJit.textContent = 'Run instantly in JIT host';
+      } finally {
+        btnLaunchJit.disabled = false;
+      }
     });
   }
 
