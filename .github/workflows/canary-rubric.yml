@@ -1,0 +1,73 @@
+name: Firefox Canary Rubric
+
+on:
+  schedule:
+    # Weekly every Monday at 06:00 UTC against upcoming Firefox Beta & Nightly
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Number of extensions from corpus-1000.json to evaluate'
+        required: false
+        default: '100'
+
+jobs:
+  canary-rubric:
+    name: Rubric (${{ matrix.firefox-channel }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        firefox-channel: [beta, latest-nightly]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.x
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Set up Firefox (${{ matrix.firefox-channel }})
+        id: setup-firefox
+        uses: browser-actions/setup-firefox@v1
+        with:
+          firefox-version: ${{ matrix.firefox-channel }}
+
+      - name: Run Silverfox live Firefox rubric
+        env:
+          FIREFOX_BINARY: ${{ steps.setup-firefox.outputs.firefox-path }}
+        run: |
+          LIMIT="${{ inputs.limit || '100' }}"
+          OUT_FILE=".rubric-cache/canary-${{ matrix.firefox-channel }}-summary.json"
+          node test/rubric/run-rubric.js \
+            --limit "${LIMIT}" \
+            --workers 4 \
+            --reset \
+            --firefox "${FIREFOX_BINARY}" \
+            --out "${OUT_FILE}"
+          node -e '
+            const fs = require("fs");
+            const s = JSON.parse(fs.readFileSync(process.argv[1], "utf8")).summary;
+            console.log("Canary summary:", JSON.stringify(s, null, 2));
+            if (s.translation.translatorCrashes > 0) {
+              throw new Error(`Translator crashes detected: ${s.translation.translatorCrashes}`);
+            }
+            if (s.firefoxRuntime.installedOfTestedPct < 95) {
+              throw new Error(`Firefox install rate dropped below 95%: ${s.firefoxRuntime.installedOfTestedPct}%`);
+            }
+          ' "${OUT_FILE}"
+
+      - name: Upload canary summary artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rubric-summary-${{ matrix.firefox-channel }}
+          path: .rubric-cache/canary-${{ matrix.firefox-channel }}-summary.json
+          retention-days: 30
