@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Silverfox: Chrome to Firefox Bridge",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Enables Firefox users to install Chrome extensions directly from the Chrome Web Store with real-time compatibility checks and translation.",
   "author": "cwmoriarty",
   "homepage_url": "https://github.com/cwmoriarty/silverfox",
@@ -26,13 +26,24 @@
     "storage",
     "tabs",
     "menus",
-    "alarms"
+    "alarms",
+    "scripting"
+  ],
+  "optional_permissions": [
+    "nativeMessaging",
+    "userScripts"
+  ],
+  "optional_host_permissions": [
+    "<all_urls>"
   ],
   "host_permissions": [
     "*://chromewebstore.google.com/*",
     "*://chrome.google.com/webstore/*",
     "*://clients2.google.com/*",
     "*://clients2.googleusercontent.com/*",
+    "*://microsoftedge.microsoft.com/*",
+    "*://edge.microsoft.com/*",
+    "*://*.delivery.mp.microsoft.com/*",
     "*://addons.mozilla.org/*"
   ],
   "background": {
@@ -43,6 +54,7 @@
       "core/extension-recipes.js",
       "core/compatibility-engine.js",
       "core/translator.js",
+      "core/jit-host.js",
       "background.js"
     ]
   },
@@ -50,7 +62,8 @@
     {
       "matches": [
         "*://chromewebstore.google.com/*",
-        "*://chrome.google.com/webstore/*"
+        "*://chrome.google.com/webstore/*",
+        "*://microsoftedge.microsoft.com/addons/*"
       ],
       "js": [
         "content.js"
