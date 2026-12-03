@@ -48,20 +48,24 @@ def find_profile_dir():
         roots = [
             (os.path.join(home, 'Library', 'Application Support', 'Firefox'), os.path.join(home, 'Library', 'Application Support', 'Firefox', 'Profiles')),
             (os.path.join(home, 'Library', 'Application Support', 'LibreWolf'), os.path.join(home, 'Library', 'Application Support', 'LibreWolf', 'Profiles')),
+            (os.path.join(home, 'Library', 'Application Support', 'Waterfox'), os.path.join(home, 'Library', 'Application Support', 'Waterfox', 'Profiles')),
         ]
     elif system == 'Windows':
         appdata = os.environ.get('APPDATA', '')
         roots = [
             (os.path.join(appdata, 'Mozilla', 'Firefox'), os.path.join(appdata, 'Mozilla', 'Firefox', 'Profiles')),
             (os.path.join(appdata, 'LibreWolf'), os.path.join(appdata, 'LibreWolf', 'Profiles')),
+            (os.path.join(appdata, 'Waterfox'), os.path.join(appdata, 'Waterfox', 'Profiles')),
         ]
-    else:  # Linux / BSD (native, LibreWolf, Snap, Flatpak)
+    else:  # Linux / BSD (native, LibreWolf, Waterfox, Snap, Flatpak)
         roots = [
             (os.path.join(home, '.mozilla', 'firefox'), os.path.join(home, '.mozilla', 'firefox')),
             (os.path.join(home, '.librewolf'), os.path.join(home, '.librewolf')),
+            (os.path.join(home, '.waterfox'), os.path.join(home, '.waterfox')),
             (os.path.join(home, 'snap', 'firefox', 'common', '.mozilla', 'firefox'), os.path.join(home, 'snap', 'firefox', 'common', '.mozilla', 'firefox')),
             (os.path.join(home, '.var', 'app', 'org.mozilla.firefox', '.mozilla', 'firefox'), os.path.join(home, '.var', 'app', 'org.mozilla.firefox', '.mozilla', 'firefox')),
             (os.path.join(home, '.var', 'app', 'io.gitlab.librewolf-community', '.librewolf'), os.path.join(home, '.var', 'app', 'io.gitlab.librewolf-community', '.librewolf')),
+            (os.path.join(home, '.var', 'app', 'net.waterfox.waterfox', '.waterfox'), os.path.join(home, '.var', 'app', 'net.waterfox.waterfox', '.waterfox')),
         ]
 
     for app_root, profiles_base in roots:
