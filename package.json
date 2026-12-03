@@ -1,10 +1,12 @@
 {
   "name": "silverfox",
-  "version": "1.0.0",
-  "description": "Firefox extension that extracts, translates, and installs Chrome extensions directly from the Chrome Web Store.",
+  "version": "1.1.0",
+  "description": "Firefox extension that extracts, translates, and installs Chrome and Edge extensions directly in Firefox.",
   "scripts": {
     "start": "npx web-ext run",
     "build": "npx web-ext build --overwrite-dest && node scripts/package-xpi.js",
+    "build:amo": "npm run build && node scripts/package-amo-source.js",
+    "install:native-host": "python3 scripts/install-native-host.py",
     "test": "node test/test-all.js",
     "test:live": "node test/test-live-conversion.js",
     "test:e2e": "node test/test-headless.js",

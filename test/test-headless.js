@@ -12,6 +12,8 @@ const os = require('os');
 const path = require('path');
 const JSZip = require('../lib/jszip.min.js');
 const Translator = require('../core/translator.js');
+const JitHost = require('../core/jit-host.js');
+const { FirefoxRuntimeWorker, startLocalContentServer } = require('./rubric/firefox-runtime-harness.js');
 
 const rootDir = path.resolve(__dirname, '..');
 
@@ -166,6 +168,187 @@ async function buildTranslatedSmokeDir(baseTmpDir) {
   return res.geckoId;
 }
 
+async function verifyLiveJitVirtualHost(firefoxBin) {
+  // Package Silverfox itself into a temporary .xpi and exercise jit/jit-runner.html + postMessage storage RPC in real Firefox
+  const hostZip = new JSZip();
+  const includePaths = [
+    'manifest.json',
+    'background.js',
+    'content.js',
+    'content.css',
+    'lib/jszip.min.js',
+    'core/silverfox-shim.js',
+    'core/crx-parser.js',
+    'core/extension-recipes.js',
+    'core/compatibility-engine.js',
+    'core/translator.js',
+    'core/jit-host.js',
+    'popup/popup.html',
+    'popup/popup.css',
+    'popup/popup.js',
+    'loader/loader.html',
+    'loader/loader.css',
+    'loader/loader.js',
+    'jit/jit-runner.html',
+    'jit/jit-runner.css',
+    'jit/jit-runner.js',
+    'jit/jit-frame.html',
+    'jit/jit-frame.js',
+    'icons/icon-16.png',
+    'icons/icon-32.png',
+    'icons/icon-48.png',
+    'icons/icon-64.png',
+    'icons/icon-128.png'
+  ];
+  for (const rel of includePaths) {
+    hostZip.file(rel, fs.readFileSync(path.join(rootDir, rel)));
+  }
+
+  const snapSafeTmpBase = path.join(os.homedir(), '.cache');
+  fs.mkdirSync(snapSafeTmpBase, { recursive: true });
+  const tmpDir = fs.mkdtempSync(path.join(snapSafeTmpBase, 'silverfox-jit-e2e-'));
+  const hostXpiPath = path.join(tmpDir, 'silverfox-host.xpi');
+  fs.writeFileSync(hostXpiPath, await hostZip.generateAsync({ type: 'nodebuffer' }));
+
+  // Build a synthetic Chrome MV3 virtual bundle exercising UI rendering + live content script + storage RPC
+  const virtId = 'eimadpbcbfnmbkopoojfekhnkhdbieeh';
+  const virtSrc = new JSZip();
+  virtSrc.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: '__MSG_title__',
+    default_locale: 'en',
+    version: '1.5.0',
+    action: { default_popup: 'popup.html' },
+    content_scripts: [
+      {
+        matches: ['<all_urls>'],
+        run_at: 'document_end',
+        css: ['inject.css'],
+        js: ['content.js']
+      }
+    ]
+  }));
+  virtSrc.file('_locales/en/messages.json', JSON.stringify({
+    title: { message: 'JIT Live Test' },
+    hello: { message: 'Hello JIT' }
+  }));
+  virtSrc.file('popup.html', '<!DOCTYPE html><html><head><link rel="stylesheet" href="popup.css"></head><body><div id="jit-out">__MSG_hello__</div></body></html>');
+  virtSrc.file('popup.css', '#jit-out { font-weight: 700; }');
+  virtSrc.file('inject.css', 'body { border-top: 4px solid rgb(45, 106, 79); }');
+  virtSrc.file('content.js', [
+    '(async () => {',
+    '  await chrome.storage.local.set({ roundtrip: "ok-from-userscript" });',
+    '  const got = await chrome.storage.local.get("roundtrip");',
+    '  document.documentElement.setAttribute("data-sf-jit-live", chrome.i18n.getMessage("hello") + ":" + got.roundtrip);',
+    '})();'
+  ].join('\n'));
+  const virtTrans = await Translator.translateExtension(virtSrc, virtId);
+  const virtBundle = await JitHost.extractVirtualBundle(
+    await JSZip.loadAsync(virtTrans.output),
+    virtTrans.translatedManifest,
+    virtId,
+    { name: virtTrans.name }
+  );
+
+  const srv = await startLocalContentServer();
+  const worker = new FirefoxRuntimeWorker(firefoxBin, 0, srv.url);
+  try {
+    await worker.start();
+    await worker.client.send('Marionette:SetContext', { value: 'chrome' });
+
+    await worker.client.send('WebDriver:ExecuteAsyncScript', {
+      script: `
+        const [xpiPath, done] = arguments;
+        (async () => {
+          const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs");
+          const { ExtensionPermissions } = ChromeUtils.importESModule("resource://gre/modules/ExtensionPermissions.sys.mjs");
+          const { FileUtils } = ChromeUtils.importESModule("resource://gre/modules/FileUtils.sys.mjs");
+          const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+          await ExtensionPermissions.add("silverfox@cwmoriarty.github.com", {
+            permissions: ["userScripts"],
+            origins: ["<all_urls>"]
+          });
+          const addon = await AddonManager.installTemporaryAddon(new FileUtils.File(xpiPath));
+          const policy = WebExtensionPolicy.getByID(addon.id);
+          if (policy && policy.readyPromise) await policy.readyPromise;
+          const uuid = policy.mozExtensionHostname;
+          const win = Services.wm.getMostRecentWindow("navigator:browser");
+          const tab = win.gBrowser.addTrustedTab("moz-extension://" + uuid + "/jit/jit-runner.html");
+          win.gBrowser.selectedTab = tab;
+          await sleep(400);
+          done({ addonId: addon.id, uuid });
+        })();
+      `,
+      args: [hostXpiPath]
+    }, 15000);
+
+    const handlesRaw = await worker.client.send('WebDriver:GetWindowHandles', {});
+    const handles = Array.isArray(handlesRaw) ? handlesRaw : handlesRaw.value;
+    const baseHandle = handles[0];
+    const jitHandle = handles[handles.length - 1];
+    await worker.client.send('WebDriver:SwitchToWindow', { handle: jitHandle, name: jitHandle, focus: true });
+    await worker.client.send('Marionette:SetContext', { value: 'content' });
+
+    const syncResult = await worker.client.send('WebDriver:ExecuteAsyncScript', {
+      script: `
+        const [bundle, virtId, done] = arguments;
+        browser.storage.local.set({ jitVirtualExtensions: { [virtId]: bundle } })
+          .then(() => browser.runtime.sendMessage({ action: "syncJitScripts" }))
+          .then((syncRes) => {
+            location.href = browser.runtime.getURL("jit/jit-runner.html?id=" + virtId);
+            done(syncRes);
+          });
+      `,
+      args: [virtBundle, virtId]
+    }, 10000);
+
+    // 1. Verify CSP-clean JIT surface viewer mounted localized popup DOM + CSS
+    let iframeText = '';
+    for (let i = 0; i < 15; i++) {
+      await new Promise(r => setTimeout(r, 150));
+      const checkRaw = await worker.client.send('WebDriver:ExecuteScript', {
+        script: `
+          const frame = document.getElementById("jit-sandbox");
+          const doc = frame && frame.contentDocument;
+          const el = doc && doc.getElementById("jit-out");
+          return el ? el.textContent : "";
+        `,
+        args: []
+      });
+      iframeText = (checkRaw && checkRaw.value !== undefined) ? checkRaw.value : checkRaw;
+      if (iframeText === 'Hello JIT') break;
+    }
+    if (iframeText !== 'Hello JIT') {
+      throw new Error(`JIT Virtual Host UI frame failed to mount localized DOM, got: "${iframeText}"`);
+    }
+
+    // 2. Verify live virtual content script + onUserScriptMessage storage RPC + CSS injection on HTTP test page!
+    await worker.client.send('WebDriver:SwitchToWindow', { handle: baseHandle, name: baseHandle, focus: true });
+    await worker.client.send('Marionette:SetContext', { value: 'content' });
+    await worker.client.send('WebDriver:Navigate', { url: srv.url });
+
+    let liveAttr = '';
+    for (let i = 0; i < 15; i++) {
+      await new Promise(r => setTimeout(r, 150));
+      const attrRaw = await worker.client.send('WebDriver:ExecuteScript', {
+        script: 'return document.documentElement.getAttribute("data-sf-jit-live") || "";',
+        args: []
+      });
+      liveAttr = (attrRaw && attrRaw.value !== undefined) ? attrRaw.value : attrRaw;
+      if (liveAttr === 'Hello JIT:ok-from-userscript') break;
+    }
+    if (liveAttr !== 'Hello JIT:ok-from-userscript') {
+      throw new Error(`JIT Virtual Host userScript + storage RPC failed on live HTTP page, got: "${liveAttr}", syncResult=${JSON.stringify(syncResult)}`);
+    }
+
+    console.log('  [PASS] Silverfox JIT Virtual Host: CSP-clean UI viewer, userScripts JS, CSS injection, & storage RPC verified in headless Firefox.');
+  } finally {
+    await worker.stop();
+    srv.server.close();
+    try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch (_) {}
+  }
+}
+
 async function main() {
   const firefoxBin = findFirefoxBinary();
   if (!firefoxBin) {
@@ -185,6 +368,8 @@ async function main() {
   } finally {
     try { fs.rmSync(smokeDir, { recursive: true, force: true }); } catch (_) {}
   }
+
+  await verifyLiveJitVirtualHost(firefoxBin);
 
   console.log('[SUCCESS] All headless integration tests passed.');
 }

@@ -28,7 +28,7 @@
             id="input-url"
             name="extension_input"
             class="text-input"
-            placeholder="Chrome Web Store URL or 32-char ID"
+            placeholder="Chrome or Edge Store URL, or 32-char ID"
             autocomplete="off"
             autocorrect="off"
             autocapitalize="none"
@@ -36,6 +36,7 @@
             enterkeyhint="go"
           >
           <button type="submit" class="btn btn-primary" id="btn-manual-convert">Convert</button>
+          <button type="button" class="shortcut-btn" id="btn-manual-jit" title="Run immediately inside Silverfox without .xpi signing">JIT</button>
         </div>
         <div id="manual-status" class="status-msg" role="status" aria-live="polite" style="display: none;"></div>
       </form>
@@ -64,16 +65,28 @@
         <button type="button" class="btn-text" id="btn-toggle-permanent">View guide</button>
       </div>
       <div id="permanent-guide" class="permanent-body" style="display: none;">
-        <p class="permanent-desc">For Developer Edition, Nightly, or LibreWolf (survives restarts):</p>
+        <p class="permanent-desc">For Developer Edition, Nightly, LibreWolf, or Waterfox (survives restarts):</p>
         <ol class="permanent-list">
           <li>Set <code>xpinstall.signatures.required</code> to <code>false</code> in <code>about:config</code></li>
-          <li>Run the profile installer script:</li>
+          <li>Register the one-click native profile installer:</li>
         </ol>
         <div class="code-box">
-          <code id="install-cmd">./scripts/install-to-profile.sh</code>
+          <code id="install-cmd">./scripts/install-native-host.sh</code>
           <button type="button" class="btn-copy" id="btn-copy-cmd">Copy</button>
         </div>
+        <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+          <button type="button" class="shortcut-btn" id="btn-connect-native" style="height: 28px; flex: 1;">Connect native installer</button>
+          <span id="native-host-status" style="font-size: 11px; color: #525252;"></span>
+        </div>
       </div>
+    </div>
+
+    <!-- Active JIT Virtual Extensions -->
+    <div id="jit-section" style="display: none;">
+      <div class="section-title-row">
+        <span class="section-title">Active JIT extensions</span>
+      </div>
+      <div id="jit-container" class="history-list"></div>
     </div>
 
     <!-- Recent Conversions Section -->
@@ -92,9 +105,10 @@
   <footer class="footer">
     <a href="https://github.com/cwmoriarty/silverfox" target="_blank" class="footer-link">GitHub (cwmoriarty/silverfox)</a>
     <span class="footer-dot">•</span>
-    <span class="footer-ver">v1.0.0</span>
+    <span class="footer-ver">v1.1.0</span>
   </footer>
 
+  <script src="../core/crx-parser.js"></script>
   <script src="popup.js"></script>
 </body>
 </html>

@@ -1,11 +1,11 @@
 # Silverfox: Chrome to Firefox Extension Bridge
 
-> Install Google Chrome extensions directly from the Chrome Web Store into Mozilla Firefox with real-time compatibility checks, automated Manifest V3 translation, and local browser installation.
+> Install Google Chrome and Microsoft Edge extensions directly in Mozilla Firefox with real-time compatibility checks, automated Manifest V3 translation, instant JIT virtual execution, and one-click profile installation.
 
-[![Test Suite](https://img.shields.io/badge/tests-36%20passed-brightgreen.svg)](test/test-all.js)
+[![Test Suite](https://img.shields.io/badge/tests-42%20passed-brightgreen.svg)](test/test-all.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Firefox WebExtension](https://img.shields.io/badge/Firefox-MV3%20Compatible-orange.svg)](manifest.json)
-[![Workarounds Catalog](https://img.shields.io/badge/workarounds-38%20documented-red.svg)](docs/WORKAROUNDS.md)
+[![Workarounds Catalog](https://img.shields.io/badge/workarounds-41%20documented-red.svg)](docs/WORKAROUNDS.md)
 
 ---
 
@@ -25,7 +25,9 @@ When Firefox users browse the Google Chrome Web Store (`chromewebstore.google.co
 
 ## Key Features
 
-* **Real-time Chrome Web Store DOM Injection**: Mutates native action buttons in-place and hides adjacent share icons to avoid UI conflicts with Google Web Components.
+* **Chrome Web Store & Microsoft Edge Add-ons Support**: Injects **Add to Firefox** on both `chromewebstore.google.com` and `microsoftedge.microsoft.com/addons`, with automatic Chrome-to-Edge CRX fallback when pasting bare 32-character extension IDs.
+* **Just-in-Time (JIT) Virtual Extension Host**: Runs extension popups, sidebars, options pages, content stylesheets, and content scripts directly inside Silverfox (`jit/jit-runner.html`) using a sandboxed `<iframe srcdoc>` and scoped `postMessage` storage/tabs RPC — zero `.xpi` signing or browser restarts required.
+* **One-Click `nativeMessaging` Profile Installer**: Optional local stdio host (`./scripts/install-native-host.sh`) writes converted `.xpi` packages directly into Firefox Developer Edition, Nightly, LibreWolf, or Waterfox `extensions/` folders without visiting `about:debugging`.
 * **Persistent Port & Keepalive Architecture**: Uses `browser.runtime.connect` long-lived ports with an active keepalive loop to prevent Firefox MV3 background event pages from hitting the 30-second idle termination limit during large downloads (e.g. 60MB+ game packages).
 * **Chunked Streaming CRX Downloader**: Pure JavaScript extractor that streams chunks via `ReadableStreamDefaultReader` to report accurate byte counts and download percentages.
 * **Deep DeclarativeNetRequest (DNR) Translation**: Inspects JSON rulesets declared in `declarative_net_request.rule_resources`, sanitizes rule IDs to positive integers, strips invalid action types, repairs broken regex expressions, and validates resource types to meet Firefox Gecko limits.
@@ -46,20 +48,28 @@ When Firefox users browse the Google Chrome Web Store (`chromewebstore.google.co
 ```text
 silverfox/
 ├── .github/
-│   └── workflows/ci.yml       # GitHub Actions CI workflow (Ubuntu & macOS)
+│   └── workflows/
+│       ├── ci.yml             # GitHub Actions CI workflow (Ubuntu & macOS)
+│       └── canary-rubric.yml  # Weekly Firefox Beta & Nightly live rubric canary
 ├── manifest.json              # Firefox WebExtension Manifest V3
 ├── web-ext-config.cjs         # Web-ext build and packaging configuration
-├── background.js              # Background service script (CRX fetching, updates, keepalive, storage)
-├── content.js                 # Chrome Web Store DOM injector & conversion controller
-├── content.css                # Unslop-compliant styles for injected buttons & progress log
+├── background.js              # Background service script (CRX fetching, updates, JIT, native install)
+├── content.js                 # Chrome & Edge Web Store DOM injector & conversion controller
+├── content.css                # Styles for injected buttons & progress log
 ├── core/
-│   ├── crx-parser.js          # Streaming CRX2/CRX3 binary unpacker and ZIP extractor
+│   ├── crx-parser.js          # Streaming CRX2/CRX3 binary unpacker (Chrome & Edge stores)
 │   ├── compatibility-engine.js# Compatibility rules and deep API scanner
 │   ├── extension-recipes.js   # Per-extension manifest and permission override registry
+│   ├── jit-host.js            # JIT virtual extension bundle compiler & scoped RPC host
 │   ├── translator.js          # Manifest transformer, DNR sanitizer, and .xpi repackager
 │   └── silverfox-shim.js      # Runtime compatibility polyfill (offscreen, sidePanel, identity, SW)
 ├── docs/
+│   ├── AMO_SUBMISSION.md      # Mozilla Add-ons submission & reviewer reproduction guide
 │   └── WORKAROUNDS.md         # Catalog of Chrome-to-Firefox translation workarounds & closed bugs
+├── jit/
+│   ├── jit-runner.html        # Sandboxed virtual extension UI host (popup, sidebar, options)
+│   ├── jit-runner.css         # JIT host styles
+│   └── jit-runner.js          # JIT postMessage RPC bridge & surface controller
 ├── lib/
 │   └── jszip.min.js           # In-browser PKZip manipulation library
 ├── loader/

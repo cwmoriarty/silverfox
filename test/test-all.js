@@ -1268,6 +1268,223 @@ async function runTests() {
   console.log('  [PASS] Rubric modules, summary aggregator, and 1,000+ verified extension corpus verified');
   passed++;
 
+  console.log('Test 39: Microsoft Edge Add-ons Store URL Parsing, Download Builder, & Auto-Fallback');
+  const edgeExtId = 'odfafepnkmbhccpbejgmiehpchacaeak';
+  const edgeDlUrl = CrxParser.buildEdgeCrxDownloadUrl(edgeExtId);
+  assert.ok(edgeDlUrl.startsWith('https://edge.microsoft.com/extensionwebstorebase/v1/crx?'), 'Edge CRX URL must target official Microsoft Edge update service');
+  assert.ok(edgeDlUrl.includes(encodeURIComponent(`id=${edgeExtId}`)), 'Edge CRX URL must encode extension ID');
+
+  assert.deepStrictEqual(
+    CrxParser.parseExtensionSource(`https://microsoftedge.microsoft.com/addons/detail/ublock-origin/${edgeExtId}`),
+    { extensionId: edgeExtId, store: 'edge' },
+    'Must parse Microsoft Edge Add-ons detail URL'
+  );
+  assert.deepStrictEqual(
+    CrxParser.parseExtensionSource(`https://chromewebstore.google.com/detail/dark-reader/${testId}`),
+    { extensionId: testId, store: 'chrome' },
+    'Must parse Chrome Web Store detail URL'
+  );
+  assert.deepStrictEqual(
+    CrxParser.parseExtensionSource(edgeExtId),
+    { extensionId: edgeExtId, store: 'auto' },
+    'Bare 32-char ID must default to auto store resolution'
+  );
+  assert.strictEqual(CrxParser.parseExtensionSource('https://example.com/not-an-extension'), null, 'Non-extension URL must return null');
+
+  // Verify auto-fallback from Chrome 204 -> Microsoft Edge Add-ons
+  const origGlobalFetch = global.fetch;
+  try {
+    const fakeEdgeZip = new JSZip();
+    fakeEdgeZip.file('manifest.json', JSON.stringify({ manifest_version: 3, name: 'Edge Ext', version: '1.0' }));
+    const fakeEdgeBytes = await fakeEdgeZip.generateAsync({ type: 'uint8array' });
+    let hitChrome = false;
+    let hitEdge = false;
+    global.fetch = async (u) => {
+      if (String(u).includes('clients2.google.com')) {
+        hitChrome = true;
+        return { ok: false, status: 204, statusText: 'No Content', headers: { get: () => null } };
+      }
+      if (String(u).includes('edge.microsoft.com')) {
+        hitEdge = true;
+        return {
+          ok: true,
+          status: 200,
+          headers: { get: () => String(fakeEdgeBytes.byteLength) },
+          arrayBuffer: async () => fakeEdgeBytes.buffer.slice(fakeEdgeBytes.byteOffset, fakeEdgeBytes.byteOffset + fakeEdgeBytes.byteLength)
+        };
+      }
+      throw new Error(`Unexpected fetch URL: ${u}`);
+    };
+    const autoBuf = await CrxParser.fetchCrxBuffer(edgeExtId, null, { store: 'auto' });
+    assert.strictEqual(hitChrome && hitEdge, true, 'Auto store mode must try Chrome first and fall back to Edge on HTTP 204');
+    assert.strictEqual(autoBuf.__silverfoxStore, 'edge', 'Auto-fallback buffer must tag resolved store as edge');
+  } finally {
+    global.fetch = origGlobalFetch;
+  }
+  assert.ok(manifestRaw.host_permissions.includes('*://microsoftedge.microsoft.com/*'), 'Manifest must include microsoftedge.microsoft.com host permission');
+  assert.ok(manifestRaw.host_permissions.includes('*://*.delivery.mp.microsoft.com/*'), 'Manifest must include Edge CDN redirect host permission');
+  console.log('  [PASS] Microsoft Edge Add-ons URL parsing, CRX builder, CDN permissions, and auto-fallback verified');
+  passed++;
+
+  console.log('Test 40: Native Messaging Profile Installer Host (Binary Stdio Framing, Install, & Traversal Guard)');
+  const nativeHostScript = path.join(__dirname, '..', 'scripts', 'native-host', 'silverfox_native_host.py');
+  const nativeInstallerScript = path.join(__dirname, '..', 'scripts', 'install-native-host.py');
+  assert.ok(fs.existsSync(nativeHostScript), 'silverfox_native_host.py must exist');
+  assert.ok(fs.existsSync(nativeInstallerScript), 'install-native-host.py must exist');
+
+  const tmpNativeDir = fs.mkdtempSync(path.join(os.tmpdir(), 'sf-native-test-'));
+  try {
+    const tmpProfile = path.join(tmpNativeDir, 'mock-profile.dev-edition-default');
+    const tmpManifestDir = path.join(tmpNativeDir, 'NativeMessagingHosts');
+    fs.mkdirSync(tmpProfile, { recursive: true });
+
+    // Verify native host registration & uninstallation in isolated target dir
+    const regRun = spawnSync('python3', [nativeInstallerScript, '--target-dir', tmpManifestDir], { encoding: 'utf8' });
+    assert.strictEqual(regRun.status, 0, `install-native-host.py should succeed: ${regRun.stderr}`);
+    const hostManifestFile = path.join(tmpManifestDir, 'com.cwmoriarty.silverfox_installer.json');
+    assert.ok(fs.existsSync(hostManifestFile), 'Native messaging JSON manifest must be created');
+    const hostManifestJson = JSON.parse(fs.readFileSync(hostManifestFile, 'utf8'));
+    assert.deepStrictEqual(hostManifestJson.allowed_extensions, ['silverfox@cwmoriarty.github.com'], 'Host manifest must restrict allowed_extensions to Silverfox');
+
+    const unregRun = spawnSync('python3', [nativeInstallerScript, '--target-dir', tmpManifestDir, '--uninstall'], { encoding: 'utf8' });
+    assert.strictEqual(unregRun.status, 0, 'Uninstall flag must exit 0');
+    assert.strictEqual(fs.existsSync(hostManifestFile), false, 'Uninstall flag must remove JSON manifest');
+
+    // Build a valid test .xpi and send length-prefixed native messaging frames to silverfox_native_host.py
+    const validXpiZip = new JSZip();
+    validXpiZip.file('manifest.json', JSON.stringify({
+      manifest_version: 3,
+      name: 'Native Installed Ext',
+      version: '1.0',
+      browser_specific_settings: { gecko: { id: 'native-test@silverfox.local' } }
+    }));
+    const validXpiBuf = await validXpiZip.generateAsync({ type: 'nodebuffer' });
+
+    const encodeNativeFrame = (obj) => {
+      const body = Buffer.from(JSON.stringify(obj), 'utf8');
+      const hdr = Buffer.alloc(4);
+      hdr.writeUInt32LE(body.length, 0);
+      return Buffer.concat([hdr, body]);
+    };
+
+    const badZip = new JSZip();
+    badZip.file('manifest.json', JSON.stringify({
+      manifest_version: 3,
+      name: 'Traversal Attempt',
+      version: '1.0',
+      browser_specific_settings: { gecko: { id: '../../outside' } }
+    }));
+    const badZipBuf = await badZip.generateAsync({ type: 'nodebuffer' });
+
+    const inputFrames = Buffer.concat([
+      encodeNativeFrame({ action: 'ping', profileDir: tmpProfile }),
+      encodeNativeFrame({ action: 'installXpi', profileDir: tmpProfile, xpiBase64: validXpiBuf.toString('base64') }),
+      encodeNativeFrame({ action: 'installXpi', profileDir: tmpProfile, xpiBase64: badZipBuf.toString('base64') })
+    ]);
+
+    const hostRun = spawnSync('python3', [nativeHostScript], { input: inputFrames });
+    assert.strictEqual(hostRun.status, 0, 'Native host process should exit 0 after stdin EOF');
+
+    const replies = [];
+    let off = 0;
+    while (off + 4 <= hostRun.stdout.length) {
+      const len = hostRun.stdout.readUInt32LE(off);
+      off += 4;
+      replies.push(JSON.parse(hostRun.stdout.slice(off, off + len).toString('utf8')));
+      off += len;
+    }
+    assert.strictEqual(replies.length, 3, 'Native host must reply to all 3 framed requests');
+    assert.strictEqual(replies[0].ok, true, 'Ping request must succeed');
+    assert.strictEqual(replies[1].ok, true, 'Valid .xpi install request must succeed');
+    assert.ok(fs.existsSync(path.join(tmpProfile, 'extensions', 'native-test@silverfox.local.xpi')), 'Installed .xpi must exist in profile extensions dir');
+    assert.strictEqual(replies[2].ok, false, 'Path-traversal Gecko ID must be rejected');
+  } finally {
+    fs.rmSync(tmpNativeDir, { recursive: true, force: true });
+  }
+  console.log('  [PASS] Native messaging stdio framing, profile .xpi write, and path-traversal guard verified');
+  passed++;
+
+  console.log('Test 41: JIT Virtual Extension Host Bundle Extraction, Sandboxed srcdoc Compilation, & Isolated Storage RPC');
+  const JitHost = require('../core/jit-host.js');
+  const jitSrcZip = new JSZip();
+  jitSrcZip.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: '__MSG_extTitle__',
+    default_locale: 'en',
+    version: '2.4.0',
+    action: { default_popup: 'ui/popup.html' },
+    options_ui: { page: 'ui/options.html' },
+    content_scripts: [
+      {
+        matches: ['https://*.example.com/*'],
+        exclude_matches: ['https://admin.example.com/*'],
+        css: ['css/inject.css'],
+        js: ['js/content.js']
+      }
+    ]
+  }));
+  jitSrcZip.file('_locales/en/messages.json', JSON.stringify({
+    extTitle: { message: 'Instant Reader' }
+  }));
+  jitSrcZip.file('ui/popup.html', '<!DOCTYPE html><html><head><link rel="stylesheet" href="../css/popup.css"></head><body><img src="../img/dot.svg"><script src="popup.js"></script></body></html>');
+  jitSrcZip.file('ui/options.html', '<!DOCTYPE html><html><body><h1>Options</h1></body></html>');
+  jitSrcZip.file('ui/popup.js', 'console.log(chrome.i18n.getMessage("extTitle"));');
+  jitSrcZip.file('css/popup.css', 'body { color: #111; }');
+  jitSrcZip.file('css/inject.css', 'article { max-width: 68ch; }');
+  jitSrcZip.file('js/content.js', 'document.documentElement.dataset.jit = "1";');
+  jitSrcZip.file('img/dot.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="8"></svg>');
+
+  const jitTrans = await Translator.translateExtension(jitSrcZip, testId);
+  const jitOutZip = await JSZip.loadAsync(jitTrans.output);
+  const jitBundle = await JitHost.extractVirtualBundle(jitOutZip, jitTrans.translatedManifest, testId, { name: jitTrans.name });
+  assert.strictEqual(jitBundle.name, 'Instant Reader', 'Virtual bundle must preserve resolved localized title');
+  assert.strictEqual(jitBundle.surfaces.popup, 'ui/popup.html', 'Virtual bundle must capture popup surface');
+  assert.strictEqual(jitBundle.surfaces.options, 'ui/options.html', 'Virtual bundle must capture options surface');
+  assert.strictEqual(jitBundle.contentScripts.length, 1, 'Virtual bundle must extract content script rules');
+
+  const compiledPopup = JitHost.compileJitHtmlDocument(jitBundle, 'popup');
+  assert.ok(compiledPopup.srcdoc.includes('data-sf-jit-bridge="true"'), 'Compiled srcdoc must include scoped JIT RPC bridge');
+  assert.ok(compiledPopup.srcdoc.includes('body { color: #111; }'), 'Compiled srcdoc must inline relative CSS');
+  assert.ok(compiledPopup.srcdoc.includes('data:image/svg+xml'), 'Compiled srcdoc must inline relative SVG image as data URI');
+  assert.ok(compiledPopup.srcdoc.includes('chrome.i18n.getMessage("extTitle")'), 'Compiled srcdoc must inline relative popup script');
+  assert.ok(!compiledPopup.srcdoc.includes('src="/silverfox-shim.js"'), 'Compiled srcdoc must strip packaged shim tag');
+
+  // Verify URL pattern matching and isolated storage namespaces across two different virtual extensions
+  assert.strictEqual(JitHost.contentScriptMatchesUrl(jitBundle.contentScripts[0], 'https://blog.example.com/post'), true, 'Subdomain should match');
+  assert.strictEqual(JitHost.contentScriptMatchesUrl(jitBundle.contentScripts[0], 'https://admin.example.com/panel'), false, 'Excluded host must not match');
+
+  const memStore = {};
+  const mockBrowserApi = {
+    storage: {
+      local: {
+        get: async (k) => (k in memStore ? { [k]: memStore[k] } : {}),
+        set: async (obj) => { Object.assign(memStore, obj); },
+        remove: async (k) => { delete memStore[k]; }
+      }
+    }
+  };
+  await JitHost.handleJitRpc('a'.repeat(32), jitBundle, 'storage.set', { area: 'local', items: { secret: 'ext-A' } }, mockBrowserApi);
+  await JitHost.handleJitRpc('b'.repeat(32), jitBundle, 'storage.set', { area: 'local', items: { secret: 'ext-B' } }, mockBrowserApi);
+  const gotA = await JitHost.handleJitRpc('a'.repeat(32), jitBundle, 'storage.get', { area: 'local', keys: 'secret' }, mockBrowserApi);
+  const gotB = await JitHost.handleJitRpc('b'.repeat(32), jitBundle, 'storage.get', { area: 'local', keys: 'secret' }, mockBrowserApi);
+  assert.strictEqual(gotA.secret, 'ext-A', 'Extension A must read its own isolated storage');
+  assert.strictEqual(gotB.secret, 'ext-B', 'Extension B must read its own isolated storage without cross-extension leakage');
+
+  const jitHtmlText = fs.readFileSync(path.join(__dirname, '..', 'jit', 'jit-runner.html'), 'utf8');
+  assert.strictEqual(emojiRegex.test(jitHtmlText), false, 'jit-runner.html must contain zero emojis');
+  console.log('  [PASS] JIT virtual bundle extraction, sandboxed srcdoc compilation, URL matching, and storage isolation verified');
+  passed++;
+
+  console.log('Test 42: AMO Zero-Eval Invariant, Version Alignment, & Canary Rubric CI Workflow');
+  const jszipSrc = fs.readFileSync(path.join(__dirname, '..', 'lib', 'jszip.min.js'), 'utf8');
+  assert.strictEqual(jszipSrc.includes('new Function'), false, 'lib/jszip.min.js must contain zero Function constructor calls');
+  assert.strictEqual(manifestRaw.version, pkgJson.version, 'manifest.json and package.json versions must match');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'scripts', 'package-amo-source.js')), 'AMO source packager script must exist');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs', 'AMO_SUBMISSION.md')), 'AMO submission guide must exist');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', '.github', 'workflows', 'canary-rubric.yml')), 'Weekly Firefox canary workflow must exist');
+  console.log('  [PASS] Zero-eval AMO invariant, v' + manifestRaw.version + ' version sync, and canary CI workflow verified');
+  passed++;
+
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
 }
 
