@@ -16,6 +16,8 @@ module.exports = {
     'README.md',
     'docs/**',
     'docs',
+    'site/**',
+    'site',
     '.gitignore',
     '.rubric-cache/**',
     '.rubric-cache',

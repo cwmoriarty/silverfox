@@ -1485,6 +1485,26 @@ async function runTests() {
   console.log('  [PASS] Zero-eval AMO invariant, v' + manifestRaw.version + ' version sync, and canary CI workflow verified');
   passed++;
 
+  console.log('Test 43: GitHub Pages App Homepage Integrity & .xpi Exclusion');
+  const siteHtmlPath = path.join(__dirname, '..', 'site', 'index.html');
+  const siteCssPath = path.join(__dirname, '..', 'site', 'styles.css');
+  const siteJsPath = path.join(__dirname, '..', 'site', 'app.js');
+  assert.ok(fs.existsSync(siteHtmlPath), 'site/index.html must exist');
+  assert.ok(fs.existsSync(siteCssPath), 'site/styles.css must exist');
+  assert.ok(fs.existsSync(siteJsPath), 'site/app.js must exist');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', '.github', 'workflows', 'pages.yml')), 'GitHub Pages deploy workflow must exist');
+  const siteHtml = fs.readFileSync(siteHtmlPath, 'utf8');
+  const siteCss = fs.readFileSync(siteCssPath, 'utf8');
+  assert.strictEqual(emojiRegex.test(siteHtml), false, 'Homepage HTML must contain zero emojis');
+  assert.ok(siteCss.includes('#2d6a4f') && siteCss.includes('#74c69d'), 'Homepage CSS must use cwmoriarty ecosystem milkweed.app green palette');
+  const siteCnamePath = path.join(__dirname, '..', 'site', 'CNAME');
+  assert.ok(fs.existsSync(siteCnamePath), 'site/CNAME must exist');
+  assert.strictEqual(fs.readFileSync(siteCnamePath, 'utf8').trim(), 'silverfox.cwmoriarty.com', 'site/CNAME must point to silverfox.cwmoriarty.com');
+  const webExtCfg = require('../web-ext-config.cjs');
+  assert.ok(webExtCfg.ignoreFiles.includes('site/**'), 'web-ext-config.cjs must exclude site/** from extension .xpi');
+  console.log('  [PASS] GitHub Pages homepage assets, palette, and .xpi exclusion verified');
+  passed++;
+
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
 }
 

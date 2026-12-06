@@ -19,6 +19,7 @@ const EXCLUDED_DIRS = new Set([
   '.git',
   'node_modules',
   'dist',
+  'site',
   'web-ext-artifacts',
   '.rubric-cache',
   '.agents'

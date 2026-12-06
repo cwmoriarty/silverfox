@@ -2,10 +2,13 @@
 
 > Install Google Chrome and Microsoft Edge extensions directly in Mozilla Firefox with real-time compatibility checks, automated Manifest V3 translation, instant JIT virtual execution, and one-click profile installation.
 
-[![Test Suite](https://img.shields.io/badge/tests-42%20passed-brightgreen.svg)](test/test-all.js)
+[![Website](https://img.shields.io/badge/Website-silverfox.cwmoriarty.com-2d6a4f.svg)](https://silverfox.cwmoriarty.com/)
+[![Test Suite](https://img.shields.io/badge/tests-43%20passed-brightgreen.svg)](test/test-all.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Firefox WebExtension](https://img.shields.io/badge/Firefox-MV3%20Compatible-orange.svg)](manifest.json)
 [![Workarounds Catalog](https://img.shields.io/badge/workarounds-41%20documented-red.svg)](docs/WORKAROUNDS.md)
+
+**Live Homepage & Interactive Preview:** [https://silverfox.cwmoriarty.com/](https://silverfox.cwmoriarty.com/)
 
 ---
 
@@ -50,7 +53,8 @@ silverfox/
 ├── .github/
 │   └── workflows/
 │       ├── ci.yml             # GitHub Actions CI workflow (Ubuntu & macOS)
-│       └── canary-rubric.yml  # Weekly Firefox Beta & Nightly live rubric canary
+│       ├── canary-rubric.yml  # Weekly Firefox Beta & Nightly live rubric canary
+│       └── pages.yml          # GitHub Pages static site deployment workflow
 ├── manifest.json              # Firefox WebExtension Manifest V3
 ├── web-ext-config.cjs         # Web-ext build and packaging configuration
 ├── background.js              # Background service script (CRX fetching, updates, JIT, native install)
@@ -86,6 +90,7 @@ silverfox/
 │   ├── package-xpi.js         # Production .xpi packaging script
 │   └── sign-addon.js          # Mozilla AMO unlisted self-signing automation script
 ├── icons/                     # Extension icons (16-128px)
+├── site/                      # GitHub Pages app homepage & interactive translator preview
 ├── test/
 │   ├── test-all.js            # Automated unit and integration test suite
 │   ├── test-live-conversion.js# Live download and translation test against Google servers
