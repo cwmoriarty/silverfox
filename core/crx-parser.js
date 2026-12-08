@@ -7,6 +7,7 @@
   'use strict';
 
   const CHROME_VERSION = '145.0.0.0';
+  const MAX_CRX_BYTES = 150 * 1024 * 1024; // 150 MB safety cap against memory exhaustion
 
   /**
    * Constructs the official Google Update service URL for downloading .crx files.
@@ -98,6 +99,9 @@
 
     const contentLengthHeader = response.headers.get('content-length');
     const totalBytes = contentLengthHeader ? parseInt(contentLengthHeader, 10) : 0;
+    if (totalBytes > MAX_CRX_BYTES) {
+      throw new Error(`Extension package exceeds the 150 MB safety limit (${(totalBytes / (1024 * 1024)).toFixed(1)} MB).`);
+    }
 
     if (response.body && typeof response.body.getReader === 'function') {
       const reader = response.body.getReader();
@@ -108,8 +112,12 @@
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        chunks.push(value);
         receivedBytes += value.length;
+        if (receivedBytes > MAX_CRX_BYTES) {
+          try { await reader.cancel(); } catch (_) {}
+          throw new Error('Extension package exceeded the 150 MB safety limit during download.');
+        }
+        chunks.push(value);
 
         const now = Date.now();
         if (progressCallback && (now - lastReportTime > 250)) {
@@ -164,6 +172,9 @@
     const arrayBuffer = await response.arrayBuffer();
     if (!arrayBuffer || arrayBuffer.byteLength === 0) {
       throw new Error(`Received empty package for extension "${extensionId}".`);
+    }
+    if (arrayBuffer.byteLength > MAX_CRX_BYTES) {
+      throw new Error(`Extension package exceeds the 150 MB safety limit (${(arrayBuffer.byteLength / (1024 * 1024)).toFixed(1)} MB).`);
     }
     return arrayBuffer;
   }

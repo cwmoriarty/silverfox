@@ -241,8 +241,8 @@
       BATTERY_STATUS: 'BATTERY_STATUS', MATCH_MEDIA: 'MATCH_MEDIA', GEOLOCATION: 'GEOLOCATION'
     },
     createDocument: (params, cb) => {
-      const p = Promise.resolve().then(() => {
-        if (typeof document === 'undefined') return;
+      const p = new Promise((resolve) => {
+        if (typeof document === 'undefined') { resolve(); return; }
         let frame = document.getElementById('__silverfox_offscreen__');
         if (!frame) {
           frame = document.createElement('iframe');
@@ -250,6 +250,10 @@
           frame.style.display = 'none';
           (document.body || document.documentElement).appendChild(frame);
         }
+        let settled = false;
+        const done = () => { if (!settled) { settled = true; resolve(); } };
+        const timer = setTimeout(done, 3000);
+        frame.addEventListener('load', () => { clearTimeout(timer); done(); }, { once: true });
         const rawUrl = String((params && params.url) || '').replace(/(?:^[.]?[/])+/, '');
         frame.src = (typeof g.browser !== 'undefined' && g.browser.runtime && g.browser.runtime.getURL && !/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl))
           ? g.browser.runtime.getURL(rawUrl)
@@ -710,9 +714,13 @@
           }
           const listeners = c.runtime.onMessageExternal && c.runtime.onMessageExternal.__sfListeners;
           if (!listeners || listeners.size === 0) return undefined;
+          let verifiedOrigin = (rawSender && rawSender.origin) || '';
+          if (!verifiedOrigin && rawSender && rawSender.url) {
+            try { verifiedOrigin = new URL(rawSender.url).origin; } catch (_) {}
+          }
           const extSender = {
-            url: msg.url || (rawSender && rawSender.url) || '',
-            origin: msg.origin || (rawSender && rawSender.origin) || '',
+            url: (rawSender && rawSender.url) || msg.url || '',
+            origin: verifiedOrigin || msg.origin || '',
             tab: rawSender && rawSender.tab,
             frameId: rawSender && rawSender.frameId
           };
@@ -927,7 +935,16 @@
           const cb = typeof args[args.length - 1] === 'function' ? args[args.length - 1] : null;
           try {
             if (cb) {
-              return origSyncFn(...args);
+              const wrappedArgs = args.slice(0, -1);
+              wrappedArgs.push((...res) => {
+                if (c.runtime && c.runtime.lastError) {
+                  void c.runtime.lastError;
+                  try { origLocalFn(...args); } catch (_) { cb(...res); }
+                  return;
+                }
+                cb(...res);
+              });
+              return origSyncFn(...wrappedArgs);
             }
             return Promise.resolve(origSyncFn(...args)).catch(() => origLocalFn(...args));
           } catch (_) {

@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
   "name": "Silverfox: Chrome to Firefox Bridge",
-  "version": "1.1.0",
-  "description": "Enables Firefox users to install Chrome extensions directly from the Chrome Web Store with real-time compatibility checks and translation.",
+  "version": "1.1.1",
+  "description": "Enables Firefox users to install Chrome and Edge extensions directly from their web stores with real-time compatibility checks and local translation.",
   "author": "cwmoriarty",
-  "homepage_url": "https://github.com/cwmoriarty/silverfox",
+  "homepage_url": "https://silverfox.cwmoriarty.com/",
   "browser_specific_settings": {
     "gecko": {
       "id": "silverfox@cwmoriarty.github.com",

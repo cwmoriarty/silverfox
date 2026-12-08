@@ -16,7 +16,7 @@
           <span class="jit-badge" id="jit-ext-ver">v1.0</span>
           <span class="jit-mode-pill">JIT Sandboxed</span>
         </div>
-        <p class="jit-subtitle" id="jit-status-line">Running inside Silverfox without .xpi signing</p>
+        <p class="jit-subtitle" id="jit-status-line">Previews static UI and runs content scripts without .xpi signing (load the .xpi for full popup JS)</p>
       </div>
     </div>
 
@@ -36,6 +36,7 @@
       id="jit-sandbox"
       class="jit-frame"
       src="jit-frame.html"
+      sandbox="allow-scripts allow-forms"
       title="Virtual extension surface"
     ></iframe>
   </main>

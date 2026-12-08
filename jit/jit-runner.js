@@ -49,12 +49,16 @@ document.addEventListener('DOMContentLoaded', async () => {
   let frameReady = false;
   let pendingMountPayload = null;
 
-  iframe.addEventListener('load', () => {
-    frameReady = true;
-    if (pendingMountPayload && iframe.contentWindow) {
+  function flushPendingMount() {
+    if (frameReady && pendingMountPayload && iframe.contentWindow) {
       iframe.contentWindow.postMessage(pendingMountPayload, '*');
       pendingMountPayload = null;
     }
+  }
+
+  iframe.addEventListener('load', () => {
+    frameReady = true;
+    flushPendingMount();
   });
 
   function renderSurface(surfaceOrPath) {
@@ -123,11 +127,24 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // Listen for scoped postMessage RPC calls strictly from the sandboxed iframe
+  // Listen for scoped postMessage RPC & mount acknowledgements strictly from the sandboxed iframe
   window.addEventListener('message', async (ev) => {
-    if (!activeBundle || ev.source !== iframe.contentWindow) return;
+    if (ev.source !== iframe.contentWindow) return;
     const d = ev && ev.data;
-    if (!d || d.__sfJitRpc !== true || d.extId !== activeBundle.extensionId) return;
+    if (!d) return;
+    if (d.__sfJitReady === true) {
+      frameReady = true;
+      flushPendingMount();
+      return;
+    }
+    if (!activeBundle) return;
+    if (d.__sfJitMounted === true && d.extId === activeBundle.extensionId) {
+      iframe.dataset.sfJitMounted = 'true';
+      iframe.dataset.sfJitElemCount = String(d.elemCount || 0);
+      iframe.dataset.sfJitMountedText = String(d.textPreview || '');
+      return;
+    }
+    if (d.__sfJitRpc !== true || d.extId !== activeBundle.extensionId) return;
 
     try {
       const result = await JitHost.handleJitRpc(activeBundle.extensionId, activeBundle, d.method, d.args, browser);

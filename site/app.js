@@ -161,8 +161,9 @@
 
   // Detect Firefox visitor for contextual install guidance
   const detectText = document.getElementById('browser-detect-text');
-  if (detectText && /Firefox\/(\d+)/i.test(navigator.userAgent || '')) {
-    const major = parseInt(RegExp.$1, 10) || 0;
+  const ffMatch = (navigator.userAgent || '').match(/Firefox\/(\d+)/i);
+  if (detectText && ffMatch) {
+    const major = parseInt(ffMatch[1], 10) || 0;
     if (major >= 142) {
       detectText.textContent = `Firefox ${major} detected · Ready to install`;
     } else if (major > 0) {

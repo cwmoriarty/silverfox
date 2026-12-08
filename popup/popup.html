@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>Silverfox</title>
   <link rel="stylesheet" href="popup.css">
 </head>
@@ -36,7 +37,7 @@
             enterkeyhint="go"
           >
           <button type="submit" class="btn btn-primary" id="btn-manual-convert">Convert</button>
-          <button type="button" class="shortcut-btn" id="btn-manual-jit" title="Run immediately inside Silverfox without .xpi signing">JIT</button>
+          <button type="button" class="shortcut-btn" id="btn-manual-jit" title="Preview static UI and run content scripts inside Silverfox without .xpi signing">JIT</button>
         </div>
         <div id="manual-status" class="status-msg" role="status" aria-live="polite" style="display: none;"></div>
       </form>
@@ -74,9 +75,9 @@
           <code id="install-cmd">./scripts/install-native-host.sh</code>
           <button type="button" class="btn-copy" id="btn-copy-cmd">Copy</button>
         </div>
-        <div style="margin-top: 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-          <button type="button" class="shortcut-btn" id="btn-connect-native" style="height: 28px; flex: 1;">Connect native installer</button>
-          <span id="native-host-status" style="font-size: 11px; color: #525252;"></span>
+        <div class="native-host-row">
+          <button type="button" class="shortcut-btn native-connect-btn" id="btn-connect-native">Connect native installer</button>
+          <span id="native-host-status" class="native-host-status"></span>
         </div>
       </div>
     </div>
@@ -103,9 +104,11 @@
   </main>
 
   <footer class="footer">
-    <a href="https://github.com/cwmoriarty/silverfox" target="_blank" class="footer-link">GitHub (cwmoriarty/silverfox)</a>
+    <a href="https://silverfox.cwmoriarty.com/" target="_blank" rel="noopener noreferrer" class="footer-link">silverfox.cwmoriarty.com</a>
     <span class="footer-dot">•</span>
-    <span class="footer-ver">v1.1.0</span>
+    <a href="https://github.com/cwmoriarty/silverfox" target="_blank" rel="noopener noreferrer" class="footer-link">GitHub</a>
+    <span class="footer-dot">•</span>
+    <span class="footer-ver">v1.1.1</span>
   </footer>
 
   <script src="../core/crx-parser.js"></script>

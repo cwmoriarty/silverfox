@@ -5,6 +5,54 @@
 
 /* global JSZip, CrxParser, CompatibilityEngine, Translator, JitHost */
 
+// Serialized storage mutation queue to prevent read-modify-write races
+let storageQueue = Promise.resolve();
+function enqueueStorageOp(fn) {
+  const next = storageQueue.then(fn, fn);
+  storageQueue = next.catch(() => {});
+  return next;
+}
+
+// Lightweight in-memory JIT cache so tabs.onUpdated does zero storage I/O when no JIT CSS rules exist
+let jitMapCache = null;
+let hasJitCssRules = false;
+
+function refreshJitCssFlag(map) {
+  hasJitCssRules = false;
+  if (!map || typeof map !== 'object') return;
+  for (const b of Object.values(map)) {
+    if (b && b.enabled && Array.isArray(b.contentScripts) && b.contentScripts.some(cs => Array.isArray(cs.cssCodes) && cs.cssCodes.length > 0)) {
+      hasJitCssRules = true;
+      return;
+    }
+  }
+}
+
+async function getJitMapCached() {
+  if (jitMapCache !== null) return jitMapCache;
+  if (typeof browser === 'undefined' || !browser.storage || !browser.storage.local) {
+    jitMapCache = {};
+    hasJitCssRules = false;
+    return jitMapCache;
+  }
+  const data = await browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS);
+  jitMapCache = (data && data[JitHost.STORAGE_KEY_EXTENSIONS] && typeof data[JitHost.STORAGE_KEY_EXTENSIONS] === 'object')
+    ? data[JitHost.STORAGE_KEY_EXTENSIONS]
+    : {};
+  refreshJitCssFlag(jitMapCache);
+  return jitMapCache;
+}
+
+if (typeof browser !== 'undefined' && browser.storage && browser.storage.onChanged) {
+  browser.storage.onChanged.addListener((changes, area) => {
+    if (area === 'local' && changes && changes[JitHost.STORAGE_KEY_EXTENSIONS]) {
+      const next = changes[JitHost.STORAGE_KEY_EXTENSIONS].newValue;
+      jitMapCache = (next && typeof next === 'object') ? next : {};
+      refreshJitCssFlag(jitMapCache);
+    }
+  });
+}
+
 const NATIVE_HOST_NAME = 'com.cwmoriarty.silverfox_installer';
 
 // In-memory cache for extension evaluations to avoid duplicate downloads
@@ -414,7 +462,7 @@ function syncUpdateBadge(updates) {
   try {
     browser.action.setBadgeText({ text: count > 0 ? String(count) : '' }).catch(() => {});
     if (count > 0 && browser.action.setBadgeBackgroundColor) {
-      browser.action.setBadgeBackgroundColor({ color: '#DC2626' }).catch(() => {});
+      browser.action.setBadgeBackgroundColor({ color: '#2d6a4f' }).catch(() => {});
     }
   } catch (_) {}
 }
@@ -499,6 +547,7 @@ async function handleInstallJitExtension(extensionId, options = {}, progressCall
     const translation = await Translator.translateExtension(zip, extensionId, {
       ...options,
       force: Boolean(options && options.force),
+      returnZipOnly: true,
       cachedReport: cachedEval ? cachedEval.report : undefined,
       resolvedName: cachedEval ? cachedEval.name : undefined
     });
@@ -513,26 +562,37 @@ async function handleInstallJitExtension(extensionId, options = {}, progressCall
       };
     }
 
-    const outZip = await JSZip.loadAsync(translation.output);
+    const outZip = translation.outputZip || await JSZip.loadAsync(translation.output);
     const bundle = await JitHost.extractVirtualBundle(outZip, translation.translatedManifest, extensionId, {
       name: translation.name,
       store: resolvedStore,
       enabled: true
     });
 
-    let jitMap = {};
     if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
-      const existing = await browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS);
-      jitMap = (existing && existing[JitHost.STORAGE_KEY_EXTENSIONS] && typeof existing[JitHost.STORAGE_KEY_EXTENSIONS] === 'object')
-        ? { ...existing[JitHost.STORAGE_KEY_EXTENSIONS] }
-        : {};
-      jitMap[bundle.extensionId] = bundle;
-      const keys = Object.keys(jitMap);
-      if (keys.length > 15) {
-        delete jitMap[keys[0]];
-      }
-      await browser.storage.local.set({ [JitHost.STORAGE_KEY_EXTENSIONS]: jitMap });
-      await JitHost.syncUserScripts(jitMap, browser);
+      await enqueueStorageOp(async () => {
+        const existing = await browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS);
+        const jitMap = (existing && existing[JitHost.STORAGE_KEY_EXTENSIONS] && typeof existing[JitHost.STORAGE_KEY_EXTENSIONS] === 'object')
+          ? { ...existing[JitHost.STORAGE_KEY_EXTENSIONS] }
+          : {};
+        jitMap[bundle.extensionId] = bundle;
+        const keys = Object.keys(jitMap);
+        const evictedDataKeys = [];
+        if (keys.length > 15) {
+          const evictedId = keys[0];
+          delete jitMap[evictedId];
+          for (const area of ['local', 'sync', 'session', 'managed']) {
+            evictedDataKeys.push(`${JitHost.STORAGE_KEY_DATA_PREFIX}${evictedId}:${area}`);
+          }
+        }
+        await browser.storage.local.set({ [JitHost.STORAGE_KEY_EXTENSIONS]: jitMap });
+        if (evictedDataKeys.length > 0) {
+          await browser.storage.local.remove(evictedDataKeys);
+        }
+        jitMapCache = jitMap;
+        refreshJitCssFlag(jitMap);
+        await JitHost.syncUserScripts(jitMap, browser);
+      });
     }
 
     const fixesSummary = summarizeReportFixes(translation.report, !!translation.forced, false, 'JIT host');
@@ -921,29 +981,63 @@ async function handleUpdateAll() {
  */
 async function recordConversionHistory(item) {
   if (typeof browser === 'undefined' || !browser.storage) return;
-  try {
-    const data = await browser.storage.local.get(['conversionHistory', 'availableUpdates']);
-    const rawHistory = Array.isArray(data.conversionHistory) ? data.conversionHistory : [];
-    const history = rawHistory.filter(existing => {
-      if (item.extensionId && existing.extensionId === item.extensionId) return false;
-      if (!item.extensionId && item.filename && existing.filename === item.filename) return false;
-      return true;
-    });
-    history.unshift(item);
-    if (history.length > 50) history.length = 50;
+  return enqueueStorageOp(async () => {
+    try {
+      const data = await browser.storage.local.get(['conversionHistory', 'availableUpdates']);
+      const rawHistory = Array.isArray(data.conversionHistory) ? data.conversionHistory : [];
+      const history = rawHistory.filter(existing => {
+        if (item.extensionId && existing.extensionId === item.extensionId) return false;
+        if (!item.extensionId && item.filename && existing.filename === item.filename) return false;
+        return true;
+      });
+      history.unshift(item);
+      if (history.length > 50) history.length = 50;
 
-    const updates = Array.isArray(data.availableUpdates)
-      ? data.availableUpdates.filter(u => u.extensionId !== item.extensionId)
-      : [];
+      const updates = Array.isArray(data.availableUpdates)
+        ? data.availableUpdates.filter(u => u.extensionId !== item.extensionId)
+        : [];
 
-    await browser.storage.local.set({
-      conversionHistory: history,
-      availableUpdates: updates
-    });
-    syncUpdateBadge(updates);
-  } catch (e) {
-    console.error('[Silverfox] Error saving conversion history:', e);
+      await browser.storage.local.set({
+        conversionHistory: history,
+        availableUpdates: updates
+      });
+      syncUpdateBadge(updates);
+    } catch (e) {
+      console.error('[Silverfox] Error saving conversion history:', e);
+    }
+  });
+}
+
+const ALLOWED_STORE_CONTENT_RE = /^https?:\/\/(?:chromewebstore\.google\.com\/|chrome\.google\.com\/webstore\/|microsoftedge\.microsoft\.com\/addons\/)/i;
+const CONTENT_ALLOWED_ACTIONS = new Set([
+  'checkCompatibility',
+  'convertAndDownload',
+  'installJitExtension',
+  'openLoader',
+  'openDebugger'
+]);
+
+function isOwnExtensionSender(sender) {
+  if (!sender) return false;
+  if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.id && sender.id && sender.id !== browser.runtime.id) {
+    return false;
   }
+  return true;
+}
+
+function isPrivilegedExtensionSender(sender) {
+  if (!isOwnExtensionSender(sender)) return false;
+  if (!sender.tab) return true;
+  const extOrigin = (typeof browser !== 'undefined' && browser.runtime && typeof browser.runtime.getURL === 'function')
+    ? browser.runtime.getURL('')
+    : '';
+  return Boolean(extOrigin && typeof sender.url === 'string' && sender.url.startsWith(extOrigin));
+}
+
+function isAllowedStoreContentSender(sender) {
+  if (!isOwnExtensionSender(sender) || !sender.tab) return false;
+  const senderUrl = String(sender.url || (sender.tab && sender.tab.url) || '');
+  return ALLOWED_STORE_CONTENT_RE.test(senderUrl);
 }
 
 /**
@@ -953,6 +1047,10 @@ async function recordConversionHistory(item) {
 if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.onConnect) {
   browser.runtime.onConnect.addListener((port) => {
     if (port.name !== 'silverfox-convert') return;
+    if (!isPrivilegedExtensionSender(port.sender) && !isAllowedStoreContentSender(port.sender)) {
+      try { port.disconnect(); } catch (_) {}
+      return;
+    }
 
     port.onMessage.addListener(async (msg) => {
       if (msg && msg.action === 'convertAndDownload') {
@@ -985,6 +1083,13 @@ if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.onConne
  */
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || !message.action) return false;
+
+  const isPrivileged = isPrivilegedExtensionSender(sender);
+  const isAllowedStore = !isPrivileged && isAllowedStoreContentSender(sender);
+  if (!isPrivileged && !(isAllowedStore && CONTENT_ALLOWED_ACTIONS.has(message.action))) {
+    sendResponse({ success: false, error: 'Unauthorized sender for action' });
+    return false;
+  }
 
   switch (message.action) {
     case 'checkCompatibility':
@@ -1029,17 +1134,19 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     case 'setJitEnabled':
       if (typeof browser !== 'undefined' && browser.storage && browser.storage.local && message.extensionId) {
-        browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
-          .then(async (data) => {
-            const map = { ...((data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {}) };
-            const id = String(message.extensionId).toLowerCase();
-            if (map[id]) {
-              map[id] = { ...map[id], enabled: Boolean(message.enabled) };
-              await browser.storage.local.set({ [JitHost.STORAGE_KEY_EXTENSIONS]: map });
-              await JitHost.syncUserScripts(map, browser);
-            }
-            sendResponse({ success: true });
-          })
+        enqueueStorageOp(async () => {
+          const data = await browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS);
+          const map = { ...((data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {}) };
+          const id = String(message.extensionId).toLowerCase();
+          if (map[id]) {
+            map[id] = { ...map[id], enabled: Boolean(message.enabled) };
+            await browser.storage.local.set({ [JitHost.STORAGE_KEY_EXTENSIONS]: map });
+            jitMapCache = map;
+            refreshJitCssFlag(map);
+            await JitHost.syncUserScripts(map, browser);
+          }
+        })
+          .then(() => sendResponse({ success: true }))
           .catch(err => sendResponse({ success: false, error: err.message }));
         return true;
       }
@@ -1048,20 +1155,23 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     case 'removeJitExtension':
       if (typeof browser !== 'undefined' && browser.storage && browser.storage.local && message.extensionId) {
-        browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
-          .then(async (data) => {
-            const map = { ...((data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {}) };
-            const id = String(message.extensionId).toLowerCase();
-            delete map[id];
-            await browser.storage.local.set({ [JitHost.STORAGE_KEY_EXTENSIONS]: map });
-            await browser.storage.local.remove([
-              `${JitHost.STORAGE_KEY_DATA_PREFIX}${id}:local`,
-              `${JitHost.STORAGE_KEY_DATA_PREFIX}${id}:sync`,
-              `${JitHost.STORAGE_KEY_DATA_PREFIX}${id}:session`
-            ]);
-            await JitHost.syncUserScripts(map, browser);
-            sendResponse({ success: true });
-          })
+        enqueueStorageOp(async () => {
+          const data = await browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS);
+          const map = { ...((data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {}) };
+          const id = String(message.extensionId).toLowerCase();
+          delete map[id];
+          await browser.storage.local.set({ [JitHost.STORAGE_KEY_EXTENSIONS]: map });
+          await browser.storage.local.remove([
+            `${JitHost.STORAGE_KEY_DATA_PREFIX}${id}:local`,
+            `${JitHost.STORAGE_KEY_DATA_PREFIX}${id}:sync`,
+            `${JitHost.STORAGE_KEY_DATA_PREFIX}${id}:session`,
+            `${JitHost.STORAGE_KEY_DATA_PREFIX}${id}:managed`
+          ]);
+          jitMapCache = map;
+          refreshJitCssFlag(map);
+          await JitHost.syncUserScripts(map, browser);
+        })
+          .then(() => sendResponse({ success: true }))
           .catch(err => sendResponse({ success: false, error: err.message }));
         return true;
       }
@@ -1071,7 +1181,14 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case 'syncJitScripts':
       if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
         browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
-          .then(data => JitHost.syncUserScripts((data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {}, browser))
+          .then(data => {
+            const map = (data && data[JitHost.STORAGE_KEY_EXTENSIONS] && typeof data[JitHost.STORAGE_KEY_EXTENSIONS] === 'object')
+              ? data[JitHost.STORAGE_KEY_EXTENSIONS]
+              : {};
+            jitMapCache = map;
+            refreshJitCssFlag(map);
+            return JitHost.syncUserScripts(map, browser);
+          })
           .then(res => sendResponse({ success: true, ...res }))
           .catch(err => sendResponse({ success: false, error: err.message }));
         return true;
@@ -1164,9 +1281,8 @@ if (typeof browser !== 'undefined' && browser.alarms) {
 // ============================================================================
 
 if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) {
-  browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
-    .then(data => {
-      const map = (data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {};
+  getJitMapCached()
+    .then(map => {
       if (Object.keys(map).length > 0) {
         JitHost.syncUserScripts(map, browser).catch(() => {});
       }
@@ -1175,14 +1291,16 @@ if (typeof browser !== 'undefined' && browser.storage && browser.storage.local) 
 }
 
 if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.onUserScriptMessage) {
-  browser.runtime.onUserScriptMessage.addListener((msg) => {
+  browser.runtime.onUserScriptMessage.addListener((msg, sender) => {
     if (!msg || msg.__sfJitUserScriptRpc !== true || !msg.extId) return undefined;
     const id = String(msg.extId).toLowerCase();
-    return browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS).then((data) => {
-      const map = (data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {};
+    if (sender && typeof sender.userScriptId === 'string' && !sender.userScriptId.startsWith(`sf_jit_${id}_`)) {
+      return undefined;
+    }
+    return getJitMapCached().then((map) => {
       const bundle = map[id];
       if (!bundle || !bundle.enabled) return undefined;
-      return JitHost.handleJitRpc(id, bundle, msg.method, msg.args, browser);
+      return JitHost.handleJitRpc(id, bundle, msg.method, msg.args, browser, { fromUserScript: true });
     });
   });
 }
@@ -1190,11 +1308,10 @@ if (typeof browser !== 'undefined' && browser.runtime && browser.runtime.onUserS
 if (typeof browser !== 'undefined' && browser.tabs && browser.tabs.onUpdated) {
   browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (changeInfo.status !== 'complete' || !tab || !tab.url || !/^https?:\/\//i.test(tab.url)) return;
-    if (!browser.storage || !browser.storage.local) return;
-    browser.storage.local.get(JitHost.STORAGE_KEY_EXTENSIONS)
-      .then(data => {
-        const map = (data && data[JitHost.STORAGE_KEY_EXTENSIONS]) || {};
-        if (Object.keys(map).length > 0) {
+    if (jitMapCache !== null && !hasJitCssRules) return;
+    getJitMapCached()
+      .then(map => {
+        if (hasJitCssRules) {
           return JitHost.injectMatchingTabCss(tabId, tab.url, map, browser);
         }
         return 0;

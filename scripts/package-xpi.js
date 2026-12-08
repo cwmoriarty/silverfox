@@ -23,10 +23,11 @@ if (!fs.existsSync(distDir)) {
   fs.mkdirSync(distDir, { recursive: true });
 }
 
-// Locate the latest zip artifact
-const zipFiles = fs.readdirSync(artifactsDir).filter(f => f.endsWith('.zip'));
+// Locate the zip artifact matching manifest.json version
+const expectedSuffix = `-${version}.zip`;
+const zipFiles = fs.readdirSync(artifactsDir).filter(f => f.endsWith(expectedSuffix));
 if (zipFiles.length === 0) {
-  console.error('[ERROR] No .zip artifact found in web-ext-artifacts.');
+  console.error(`[ERROR] No *${expectedSuffix} artifact found in web-ext-artifacts.`);
   process.exit(1);
 }
 

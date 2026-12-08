@@ -87,7 +87,10 @@
           else break;
         }
         if (i < len && text.charCodeAt(i) === 58 && keyStack.length > 0) { // ':'
-          const unescaped = hasEscape ? JSON.parse(`"${rawKey}"`) : rawKey;
+          let unescaped = rawKey;
+          if (hasEscape) {
+            try { unescaped = JSON.parse(`"${rawKey}"`); } catch (_) { unescaped = rawKey; }
+          }
           const cmpKey = (caseInsensitiveRoot && keyStack.length === 1)
             ? unescaped.toLowerCase()
             : unescaped;
@@ -450,11 +453,11 @@
       const file = zip.file(resolvedPath);
       if (!file) continue;
       res.path = file.name;
-      validResources.push(res);
 
       try {
         const raw = JSON.parse(await file.async('text'));
         if (!Array.isArray(raw)) continue;
+        validResources.push(res);
 
         let modified = false;
         const sanitized = [];
@@ -1107,14 +1110,20 @@
         resolve(undefined);
       }, 10000);
       function onReply(ev) {
-        if (ev.source !== window || !ev.data || ev.data.__sfExtReply !== reqId) return;
+        if (ev.source !== window || ev.origin !== window.location.origin || !ev.data || ev.data.__sfExtReply !== reqId) return;
         clearTimeout(timer);
         window.removeEventListener('message', onReply);
         if (typeof cb === 'function') cb(ev.data.response);
         resolve(ev.data.response);
       }
+      if (!window.location.origin || window.location.origin === 'null') {
+        clearTimeout(timer);
+        if (typeof cb === 'function') cb(undefined);
+        resolve(undefined);
+        return;
+      }
       window.addEventListener('message', onReply);
-      window.postMessage({ __sfExtReq: reqId, payload: message }, '*');
+      window.postMessage({ __sfExtReq: reqId, payload: message }, window.location.origin);
     });
   };
 })();\n`;
@@ -1123,16 +1132,17 @@
   const rt = (typeof browser !== 'undefined' && browser.runtime) ? browser.runtime : (typeof chrome !== 'undefined' && chrome.runtime);
   if (!rt || typeof rt.sendMessage !== 'function') return;
   window.addEventListener('message', (ev) => {
-    if (ev.source !== window || !ev.data || !ev.data.__sfExtReq) return;
+    if (ev.source !== window || !window.location.origin || window.location.origin === 'null' || ev.origin !== window.location.origin || !ev.data || !ev.data.__sfExtReq) return;
     const reqId = ev.data.__sfExtReq;
+    const targetOrigin = window.location.origin;
     Promise.resolve(rt.sendMessage({
       __silverfoxExternalBridge: true,
       payload: ev.data.payload,
-      origin: location.origin,
+      origin: targetOrigin,
       url: location.href
     })).then(
-      (response) => window.postMessage({ __sfExtReply: reqId, response }, '*'),
-      () => window.postMessage({ __sfExtReply: reqId, response: undefined }, '*')
+      (response) => window.postMessage({ __sfExtReply: reqId, response }, targetOrigin),
+      () => window.postMessage({ __sfExtReply: reqId, response: undefined }, targetOrigin)
     );
   });
 })();\n`;
@@ -1163,7 +1173,10 @@
         const copy = { ...entry };
         delete copy.use_dynamic_url;
         if (Array.isArray(copy.resources)) {
-          copy.resources = copy.resources.map(cleanManifestRelPath);
+          copy.resources = copy.resources
+            .filter(r => typeof r === 'string' && r.trim().length > 0)
+            .map(cleanManifestRelPath)
+            .filter(Boolean);
         }
         if (Array.isArray(copy.matches)) {
           const hadChromeExt = copy.matches.some(isChromeInternalUrl);
@@ -1271,7 +1284,7 @@
     }
 
     const hasWasm = Object.keys(zip.files).some(
-      f => !zip.files[f].dir && (/\.wasm$/i.test(f) || /(?:^|[/._-])wasm(?:[/._-]|$)/i.test(f))
+      f => !zip.files[f].dir && /\.wasm$/i.test(f)
     );
 
     if (translated.manifest_version === 2) {
@@ -1400,14 +1413,32 @@
     zip.file('silverfox-shim.js', shimContent, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
     zip.file('manifest.json', JSON.stringify(translated, null, 2), { compression: 'DEFLATE', compressionOptions: { level: 6 } });
 
-    // 7. Repackage into .xpi
+    // 7. Repackage into .xpi (or return in-memory JSZip directly for JIT host)
     const exportFormat = options.format || 'xpi';
     const filename = `${safeName}-${translated.version || '1.0'}-firefox.${exportFormat}`;
+    const geckoId = translated.browser_specific_settings.gecko.id;
+    if (options.returnZipOnly) {
+      return {
+        success: true,
+        compatible: report.compatible,
+        forced: !!(options.force && !report.compatible),
+        report,
+        filename,
+        format: exportFormat,
+        output: null,
+        outputZip: zip,
+        translatedManifest: translated,
+        name: humanName,
+        version: translated.version,
+        id: geckoId,
+        geckoId
+      };
+    }
+
     const output = await zip.generateAsync({
       type: typeof window !== 'undefined' ? 'blob' : 'uint8array'
     });
 
-    const geckoId = translated.browser_specific_settings.gecko.id;
     return {
       success: true,
       compatible: report.compatible,

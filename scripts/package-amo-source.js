@@ -22,7 +22,8 @@ const EXCLUDED_DIRS = new Set([
   'site',
   'web-ext-artifacts',
   '.rubric-cache',
-  '.agents'
+  '.agents',
+  '__pycache__'
 ]);
 
 const EXCLUDED_FILES = new Set([
@@ -33,7 +34,7 @@ const EXCLUDED_FILES = new Set([
 function walkFiles(dir, relBase = '') {
   const results = [];
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (EXCLUDED_FILES.has(ent.name)) continue;
+    if (EXCLUDED_FILES.has(ent.name) || /\.(?:pyc|pyo)$/i.test(ent.name)) continue;
     const full = path.join(dir, ent.name);
     const rel = relBase ? `${relBase}/${ent.name}` : ent.name;
     if (ent.isDirectory()) {

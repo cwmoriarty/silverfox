@@ -5,25 +5,49 @@
    ========================================================================== */
 
 :root {
-  --color-bg: #FAFAFA;
-  --color-card-bg: #FFFFFF;
-  --color-border: #E5E7EB;
-  --color-border-subtle: #F4F4F5;
+  color-scheme: light dark;
+  --color-bg: #fafafa;
+  --color-card-bg: #ffffff;
+  --color-border: #e5e7eb;
+  --color-border-subtle: #f4f4f5;
   --color-text-main: #171717;
   --color-text-muted: #525252;
   --color-text-subtle: #737373;
 
-  --color-accent-red: #DC2626;
-  --color-accent-red-hover: #B91C1C;
-  --color-accent-red-active: #991B1B;
-  --brand-color: #DC2626;
+  --brand-color: #2d6a4f;
+  --brand-hover: #23533d;
+  --brand-tint: rgba(45, 106, 79, 0.11);
+  --on-brand: #ffffff;
+  --color-danger: #b91c1c;
 
-  --color-badge-bg: #F0FDF4;
-  --color-badge-text: #166534;
-  --color-badge-border: #DCFCE7;
+  --color-badge-bg: rgba(45, 106, 79, 0.11);
+  --color-badge-text: #2d6a4f;
+  --color-badge-border: rgba(45, 106, 79, 0.24);
 
   --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #141415;
+    --color-card-bg: #1b1b1d;
+    --color-border: #2a2a2e;
+    --color-border-subtle: #232326;
+    --color-text-main: #f4f4f5;
+    --color-text-muted: #a1a1aa;
+    --color-text-subtle: #8b8b94;
+
+    --brand-color: #74c69d;
+    --brand-hover: #8fd4b2;
+    --brand-tint: rgba(116, 198, 157, 0.14);
+    --on-brand: #0c1f17;
+    --color-danger: #f87171;
+
+    --color-badge-bg: rgba(116, 198, 157, 0.14);
+    --color-badge-text: #74c69d;
+    --color-badge-border: rgba(116, 198, 157, 0.28);
+  }
 }
 
 *, *::before, *::after {
@@ -42,16 +66,15 @@ body {
   padding: 32px 16px;
 }
 
-/* Strict cursor invariance rule */
-button, a, input, select, textarea, summary, label, [role="button"], kbd, .drop-zone {
-  cursor: default !important;
+button, a, summary, [role="button"], .drop-zone {
+  cursor: pointer;
 }
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 summary:focus-visible {
-  outline: 2px solid var(--color-accent-red);
+  outline: 2px solid var(--brand-color);
   outline-offset: 2px;
 }
 
@@ -137,7 +160,7 @@ summary:focus-visible {
 
 /* Active Package Card */
 .package-card {
-  border-left: 4px solid var(--color-accent-red);
+  border-left: 4px solid var(--brand-color);
 }
 
 /* Local Package Converter Drop Zone */
@@ -157,8 +180,8 @@ summary:focus-visible {
 }
 
 .drop-zone.dragover {
-  border-color: var(--color-accent-red);
-  background-color: #FEF2F2;
+  border-color: var(--brand-color);
+  background-color: var(--brand-tint);
 }
 
 .drop-zone-title {
@@ -197,7 +220,7 @@ summary:focus-visible {
 
 .local-status-bar {
   height: 100%;
-  background-color: var(--color-accent-red);
+  background-color: var(--brand-color);
   transition: width 200ms ease;
 }
 
@@ -294,8 +317,8 @@ kbd {
   width: 24px;
   height: 24px;
   border-radius: 4px;
-  background-color: var(--color-text-main);
-  color: #FFFFFF;
+  background-color: var(--brand-color);
+  color: var(--on-brand);
   font-size: 12px;
   font-weight: 600;
   flex-shrink: 0;
@@ -383,13 +406,13 @@ kbd {
 }
 
 .btn-primary {
-  background-color: var(--color-accent-red);
-  border-color: var(--color-accent-red);
-  color: #FFFFFF;
+  background-color: var(--brand-color);
+  border-color: var(--brand-color);
+  color: var(--on-brand);
 }
 
 .btn-primary:hover {
-  background-color: var(--color-accent-red-hover);
+  background-color: var(--brand-hover);
 }
 
 /* AMO Unlisted Signing Accordion & Form */
@@ -512,7 +535,7 @@ kbd {
 
 .amo-save-status {
   font-size: 12px;
-  color: #166534;
+  color: var(--brand-color);
   font-weight: 500;
 }
 
@@ -616,6 +639,10 @@ kbd {
 
 .history-table tbody tr:hover {
   background-color: var(--color-bg);
+}
+
+.notes-cell {
+  color: var(--color-text-muted);
 }
 
 .empty-cell {

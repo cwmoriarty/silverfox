@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>Silverfox: Add-on Loader</title>
   <link rel="stylesheet" href="loader.css">
 </head>
@@ -39,8 +40,8 @@
             <code class="detail-value" id="package-id"></code>
           </div>
           <div class="detail-row" id="package-jit-row" style="display: none;">
-            <span class="detail-label">Instant mode</span>
-            <button type="button" class="btn btn-secondary" id="btn-launch-jit">Run instantly in JIT host</button>
+            <span class="detail-label">Instant preview (JIT)</span>
+            <button type="button" class="btn btn-secondary" id="btn-launch-jit">Preview UI &amp; run content scripts</button>
           </div>
         </div>
       </section>
@@ -53,7 +54,7 @@
             <p class="card-desc">Translate a local .crx or unpacked .zip extension directly into an installable Firefox .xpi</p>
           </div>
         </div>
-        <div class="drop-zone" id="drop-zone">
+        <div class="drop-zone" id="drop-zone" role="button" tabindex="0" aria-label="Drop a local .crx or .zip extension file or press Enter to browse">
           <input type="file" id="local-file-input" class="file-input-hidden" accept=".crx,.zip">
           <div class="drop-zone-content">
             <span class="drop-zone-title">Drag and drop .crx or .zip file here</span>

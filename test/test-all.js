@@ -1376,13 +1376,27 @@ async function runTests() {
     }));
     const badZipBuf = await badZip.generateAsync({ type: 'nodebuffer' });
 
+    const selfZip = new JSZip();
+    selfZip.file('manifest.json', JSON.stringify({
+      manifest_version: 3,
+      name: 'Self Overwrite Attempt',
+      version: '1.0',
+      browser_specific_settings: { gecko: { id: 'silverfox@cwmoriarty.github.com' } }
+    }));
+    const selfZipBuf = await selfZip.generateAsync({ type: 'nodebuffer' });
+
     const inputFrames = Buffer.concat([
-      encodeNativeFrame({ action: 'ping', profileDir: tmpProfile }),
+      encodeNativeFrame({ action: 'ping' }),
+      encodeNativeFrame({ action: 'installXpi', xpiBase64: validXpiBuf.toString('base64') }),
+      encodeNativeFrame({ action: 'installXpi', xpiBase64: badZipBuf.toString('base64') }),
       encodeNativeFrame({ action: 'installXpi', profileDir: tmpProfile, xpiBase64: validXpiBuf.toString('base64') }),
-      encodeNativeFrame({ action: 'installXpi', profileDir: tmpProfile, xpiBase64: badZipBuf.toString('base64') })
+      encodeNativeFrame({ action: 'installXpi', xpiBase64: selfZipBuf.toString('base64') })
     ]);
 
-    const hostRun = spawnSync('python3', [nativeHostScript], { input: inputFrames });
+    const hostRun = spawnSync('python3', [nativeHostScript], {
+      input: inputFrames,
+      env: { ...process.env, SILVERFOX_TEST_PROFILE_DIR: tmpProfile }
+    });
     assert.strictEqual(hostRun.status, 0, 'Native host process should exit 0 after stdin EOF');
 
     const replies = [];
@@ -1393,11 +1407,13 @@ async function runTests() {
       replies.push(JSON.parse(hostRun.stdout.slice(off, off + len).toString('utf8')));
       off += len;
     }
-    assert.strictEqual(replies.length, 3, 'Native host must reply to all 3 framed requests');
+    assert.strictEqual(replies.length, 5, 'Native host must reply to all 5 framed requests');
     assert.strictEqual(replies[0].ok, true, 'Ping request must succeed');
     assert.strictEqual(replies[1].ok, true, 'Valid .xpi install request must succeed');
     assert.ok(fs.existsSync(path.join(tmpProfile, 'extensions', 'native-test@silverfox.local.xpi')), 'Installed .xpi must exist in profile extensions dir');
     assert.strictEqual(replies[2].ok, false, 'Path-traversal Gecko ID must be rejected');
+    assert.strictEqual(replies[3].ok, false, 'Caller-supplied profileDir override must be rejected');
+    assert.strictEqual(replies[4].ok, false, 'Protected Silverfox self-overwrite must be rejected');
   } finally {
     fs.rmSync(tmpNativeDir, { recursive: true, force: true });
   }
@@ -1503,6 +1519,68 @@ async function runTests() {
   const webExtCfg = require('../web-ext-config.cjs');
   assert.ok(webExtCfg.ignoreFiles.includes('site/**'), 'web-ext-config.cjs must exclude site/** from extension .xpi');
   console.log('  [PASS] GitHub Pages homepage assets, palette, and .xpi exclusion verified');
+  passed++;
+
+  console.log('Test 44: Security Hardening, Unified UI Palette, & User Documentation');
+  const jitRunnerHtmlSrc = fs.readFileSync(path.join(__dirname, '..', 'jit', 'jit-runner.html'), 'utf8');
+  const jitFrameJsSrc = fs.readFileSync(path.join(__dirname, '..', 'jit', 'jit-frame.js'), 'utf8');
+  const bgSrc = fs.readFileSync(path.join(__dirname, '..', 'background.js'), 'utf8');
+  const popupCssSrc = fs.readFileSync(path.join(__dirname, '..', 'popup', 'popup.css'), 'utf8');
+  const loaderCssSrc = fs.readFileSync(path.join(__dirname, '..', 'loader', 'loader.css'), 'utf8');
+  const contentCssSrc = fs.readFileSync(path.join(__dirname, '..', 'content.css'), 'utf8');
+  const contentJsSrc = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert.ok(jitRunnerHtmlSrc.includes('sandbox="allow-scripts allow-forms"'), 'jit-runner.html iframe must enforce opaque sandbox without allow-same-origin');
+  assert.ok(jitFrameJsSrc.includes("startsWith('on')") && jitFrameJsSrc.includes('UNSAFE_URL_RE'), 'jit-frame.js must strip inline event handlers and unsafe URLs');
+  assert.ok(bgSrc.includes('isPrivilegedExtensionSender') && bgSrc.includes('isAllowedStoreContentSender'), 'background.js must enforce sender privilege boundaries');
+  assert.strictEqual(contentJsSrc.includes('alert('), false, 'content.js must not use blocking window.alert()');
+  for (const [label, css] of [['popup.css', popupCssSrc], ['loader.css', loaderCssSrc], ['content.css', contentCssSrc]]) {
+    assert.ok(css.includes('#2d6a4f') && css.includes('#74c69d'), `${label} must use unified milkweed.app green light/dark palette`);
+    assert.ok(css.includes('prefers-color-scheme: dark'), `${label} must support dark mode`);
+  }
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs', 'USER_GUIDE.md')), 'docs/USER_GUIDE.md must exist');
+  console.log('  [PASS] Security boundaries, unified green/dark UI, and user documentation verified');
+  passed++;
+
+  console.log('Test 45: Deep Audit Hardening (JIT RPC Gating, Bash Wrapper, Storage & Packaging Guards)');
+  // 1. JIT RPC: tabs.query gated by manifest permissions, fromUserScript blocks tabs.*, tabs.create blocks non-http/unknown paths
+  const mockTabsBrowser = {
+    ...mockBrowserApi,
+    tabs: {
+      query: async () => [{ id: 1, active: true, title: 'Secret', url: 'https://bank.example/' }],
+      create: async (p) => ({ id: 2, url: p.url })
+    },
+    runtime: { getURL: (p) => `moz-extension://test/${p}` }
+  };
+  const noPermTabs = await JitHost.handleJitRpc('a'.repeat(32), { manifest: { permissions: [] }, files: {} }, 'tabs.query', {}, mockTabsBrowser);
+  assert.strictEqual(noPermTabs.length, 0, 'tabs.query must return [] when bundle lacks tabs permission');
+  const usTabs = await JitHost.handleJitRpc('a'.repeat(32), { manifest: { permissions: ['tabs'] }, files: {} }, 'tabs.query', {}, mockTabsBrowser, { fromUserScript: true });
+  assert.strictEqual(usTabs, null, 'USER_SCRIPT callers must not invoke tabs.query');
+  let blockedBlobScheme = false;
+  try {
+    await JitHost.handleJitRpc('a'.repeat(32), { manifest: {}, files: {} }, 'tabs.create', { createProps: { url: 'blob:https://example.com/1' } }, mockTabsBrowser);
+  } catch (_) {
+    blockedBlobScheme = true;
+  }
+  assert.strictEqual(blockedBlobScheme, true, 'tabs.create must reject blob: and other non-http schemes');
+  await JitHost.handleJitRpc('a'.repeat(32), jitBundle, 'storage.set', { area: '../evil', items: { __proto__: { polluted: true }, safe: 'ok' } }, mockTabsBrowser);
+  assert.strictEqual(({}).polluted, undefined, 'storage.set must ignore prototype-polluting keys');
+  const safeVal = await JitHost.handleJitRpc('a'.repeat(32), jitBundle, 'storage.get', { area: 'local', keys: 'safe' }, mockTabsBrowser);
+  assert.strictEqual(safeVal.safe, 'ok', 'Unlisted storage area must normalize to local');
+
+  // 2. Bash profile installer delegates cleanly to hardened Python installer
+  const shSrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'install-to-profile.sh'), 'utf8');
+  assert.ok(shSrc.includes('exec python3') && shSrc.includes('install-to-profile.py'), 'install-to-profile.sh must delegate to hardened install-to-profile.py');
+
+  // 3. AMO source packager excludes __pycache__ and .pyc binaries
+  const amoPkgSrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'package-amo-source.js'), 'utf8');
+  assert.ok(amoPkgSrc.includes('__pycache__') && amoPkgSrc.includes('pyc'), 'package-amo-source.js must exclude __pycache__ and .pyc files');
+
+  // 4. returnZipOnly skips .xpi compression overhead for JIT installs
+  const zipOnlyRes = await Translator.translateExtension(jitSrcZip, 'c'.repeat(32), { returnZipOnly: true });
+  assert.strictEqual(zipOnlyRes.success, true, 'returnZipOnly translation must succeed');
+  assert.strictEqual(zipOnlyRes.output, null, 'returnZipOnly must skip binary archive generation');
+  assert.ok(zipOnlyRes.outputZip && zipOnlyRes.outputZip.file('manifest.json'), 'returnZipOnly must expose translated JSZip');
+  console.log('  [PASS] JIT RPC gating, Bash wrapper delegation, packaging hygiene, and returnZipOnly fast path verified');
   passed++;
 
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);

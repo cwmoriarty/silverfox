@@ -149,6 +149,7 @@
           el('button', {
             className: 'silverfox-btn-secondary',
             id: 'sf-conv-run-jit-btn',
+            title: 'Preview static UI and run content scripts inside Silverfox (interactive popups require loading the .xpi)',
             onclick: async () => {
               const id = (lastConversionDetails && lastConversionDetails.id) || currentExtensionId;
               if (!id) return;
@@ -164,17 +165,17 @@
                   options: { store: STORE_KIND, openPopup: true }
                 });
                 if (jitBtn) {
-                  jitBtn.textContent = res && res.success ? 'Running in Silverfox' : 'JIT failed';
+                  jitBtn.textContent = res && res.success ? 'Opened JIT preview' : 'JIT failed';
                   jitBtn.disabled = false;
                 }
               } catch (_) {
                 if (jitBtn) {
-                  jitBtn.textContent = 'Run instantly (JIT)';
+                  jitBtn.textContent = 'Instant preview (JIT)';
                   jitBtn.disabled = false;
                 }
               }
             }
-          }, ['Run instantly (JIT)']),
+          }, ['Instant preview (JIT)']),
           el('span', { className: 'silverfox-conversion-guide-text', id: 'sf-conv-guide-text' })
         ])
       ]);
@@ -648,10 +649,9 @@
       if (errMsg.includes('Receiving end does not exist') || errMsg.includes('closed unexpectedly')) {
         errMsg = 'Extension background service disconnected. Please reload this store page and try again.';
       }
-      updateConversionProgress(0, 'Conversion failed', errMsg, 'error');
+      updateConversionProgress(0, `Conversion failed: ${errMsg}`, errMsg, 'error');
       button.classList.remove('silverfox-loading-btn');
       labelSpan.textContent = originalLabel || 'Add to Firefox';
-      alert(`Silverfox Conversion Error: ${errMsg}`);
     }
   }
 
@@ -748,7 +748,7 @@
           document.createTextNode(' relies on Chrome APIs without a direct Firefox equivalent:')
         ]),
         el('div', { className: 'silverfox-blocker-list' }, blockerNodes),
-        el('p', { style: { fontSize: '13px', color: '#525252', marginTop: '16px' } }, [
+        el('p', { className: 'silverfox-modal-note' }, [
           document.createTextNode('Media capture and low-level debugging features will not work in Firefox. You can check Mozilla Add-ons or convert anyway with unsupported permissions stripped.')
         ])
       ],
@@ -774,11 +774,17 @@
     dismissBtn.onclick = closeModal;
   }
 
+  let lastPromoSweepMs = 0;
+
   /**
    * Removes any "Switch to Chrome to install extensions and themes" promo banners, dialogs, and notices.
-   * Carefully bounds candidate nodes so ancestor page containers or site headers are never hidden.
+   * Throttled so frequent hover/scroll DOM mutations do not repeatedly serialize page subtrees.
    */
-  function suppressSwitchToChromeBanners() {
+  function suppressSwitchToChromeBanners(force = false) {
+    const now = Date.now();
+    if (!force && now - lastPromoSweepMs < 500) return;
+    lastPromoSweepMs = now;
+
     const candidates = document.querySelectorAll(
       '[aria-label*="Switch to Chrome" i], [aria-label*="Install Chrome" i], [aria-label="Info"], [role="dialog"], [role="alert"], aside'
     );
@@ -906,5 +912,5 @@
     observer.disconnect();
   });
 
-  console.info('[Silverfox] Content script active on Chrome Web Store.');
+  console.info(`[Silverfox] Content script active on ${IS_EDGE_STORE ? 'Microsoft Edge Add-ons' : 'Chrome Web Store'}.`);
 })();

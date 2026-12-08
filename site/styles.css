@@ -348,6 +348,12 @@ code {
   color: var(--secondary);
 }
 
+.hero-install-note {
+  margin-block-start: 0.625rem;
+  line-height: 1.5;
+  max-inline-size: 56ch;
+}
+
 /* Interactive Browser Frame */
 .browser-frame {
   background-color: var(--surface);

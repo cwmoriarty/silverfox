@@ -529,11 +529,14 @@
     const fileKeys = Object.keys(zip.files);
     const jsFiles = [];
 
+    const MAX_SCAN_JS_BYTES = 5 * 1024 * 1024;
     for (const filename of fileKeys) {
       if (NATIVE_BINARY_REGEX.test(filename)) {
         results.__hasNativeBinaries = true;
       }
-      if (!options.skipJsScan && !zip.files[filename].dir && (filename.endsWith('.js') || filename.endsWith('.mjs'))) {
+      const entry = zip.files[filename];
+      if (!options.skipJsScan && !entry.dir && (filename.endsWith('.js') || filename.endsWith('.mjs'))) {
+        if (entry._data && entry._data.uncompressedSize > MAX_SCAN_JS_BYTES) continue;
         jsFiles.push(filename);
       }
     }

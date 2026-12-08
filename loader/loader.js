@@ -199,7 +199,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!historyTbody) return;
 
     if (historyList.length > 0) {
-      historyTbody.innerHTML = '';
+      historyTbody.textContent = '';
       if (historyCountEl) {
         historyCountEl.textContent = `${historyList.length} item${historyList.length === 1 ? '' : 's'}`;
       }
@@ -221,7 +221,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         const tdNotes = document.createElement('td');
         tdNotes.textContent = item.fixesSummary || 'Standard WebExtension';
-        tdNotes.style.color = '#525252';
+        tdNotes.className = 'notes-cell';
 
         const tdDate = document.createElement('td');
         if (item.date) {
@@ -268,7 +268,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const clamped = Math.min(100, Math.max(0, percent));
     if (localStatusBar) {
       localStatusBar.style.width = `${clamped}%`;
-      localStatusBar.style.backgroundColor = isError ? '#DC2626' : 'var(--color-accent-red)';
+      localStatusBar.style.backgroundColor = isError ? 'var(--color-danger)' : 'var(--brand-color)';
     }
     if (localStatusPercent) localStatusPercent.textContent = `${clamped}%`;
     if (localStatusMsg) localStatusMsg.textContent = msg;
@@ -293,6 +293,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     const lowerName = file.name.toLowerCase();
     if (!lowerName.endsWith('.crx') && !lowerName.endsWith('.zip')) {
       updateLocalProgress(0, 'Unsupported file format', 'Selected file must have a .crx or .zip extension', true);
+      return;
+    }
+
+    const MAX_LOCAL_FILE_BYTES = 150 * 1024 * 1024;
+    if (file.size > MAX_LOCAL_FILE_BYTES) {
+      updateLocalProgress(0, 'File too large', `Selected file exceeds the 150 MB safety limit (${(file.size / (1024 * 1024)).toFixed(1)} MB)`, true);
       return;
     }
 
@@ -432,9 +438,18 @@ document.addEventListener('DOMContentLoaded', async () => {
       localFileInput.click();
     });
 
+    dropZone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        localFileInput.click();
+      }
+    });
+
     localFileInput.addEventListener('change', () => {
       if (localFileInput.files && localFileInput.files.length > 0) {
-        handleLocalFile(localFileInput.files[0]);
+        const picked = localFileInput.files[0];
+        localFileInput.value = '';
+        handleLocalFile(picked);
       }
     });
   }

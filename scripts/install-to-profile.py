@@ -6,11 +6,15 @@ Installs a converted .xpi package directly into a Firefox profile's extensions d
 
 import sys
 import os
+import re
 import glob
 import json
 import zipfile
 import platform
 import configparser
+
+SAFE_GECKO_ID_RE = re.compile(r'^[A-Za-z0-9._@-]{3,100}$')
+PROTECTED_GECKO_IDS = {'silverfox@cwmoriarty.github.com'}
 
 def resolve_profile_from_ini(app_root):
     ini_path = os.path.join(app_root, 'profiles.ini')
@@ -119,14 +123,36 @@ def main():
     gecko_id = get_gecko_id(xpi_path)
     if not gecko_id:
         gecko_id = os.path.splitext(os.path.basename(xpi_path))[0]
+    if not isinstance(gecko_id, str) or '..' in gecko_id or not SAFE_GECKO_ID_RE.match(gecko_id):
+        print(f'[ERROR] Unsafe or invalid Gecko extension ID: {gecko_id!r}')
+        sys.exit(1)
+    if gecko_id.lower() in PROTECTED_GECKO_IDS:
+        print(f'[ERROR] Refusing to overwrite protected add-on ID: {gecko_id!r}')
+        sys.exit(1)
     print(f'[INFO] Extension ID: {gecko_id}')
     
     ext_dir = os.path.join(profile_dir, 'extensions')
+    if os.path.islink(ext_dir):
+        print('[ERROR] Refusing to write into symlinked extensions directory.')
+        sys.exit(1)
     os.makedirs(ext_dir, exist_ok=True)
     
+    real_ext_dir = os.path.realpath(ext_dir)
     dest_path = os.path.join(ext_dir, f'{gecko_id}.xpi')
-    with open(xpi_path, 'rb') as src, open(dest_path, 'wb') as dst:
-        dst.write(src.read())
+    if os.path.islink(dest_path) or os.path.dirname(os.path.realpath(dest_path)) != real_ext_dir:
+        print('[ERROR] Resolved destination path escapes profile extensions directory.')
+        sys.exit(1)
+    tmp_path = f'{dest_path}.tmp.{os.getpid()}'
+    try:
+        with open(xpi_path, 'rb') as src, open(tmp_path, 'wb') as dst:
+            dst.write(src.read())
+        os.replace(tmp_path, dest_path)
+    finally:
+        if os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except OSError:
+                pass
         
     print(f'[SUCCESS] Installed extension to: {dest_path}')
     print('\nFor permanent installation without signature checks:')

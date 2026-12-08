@@ -32,6 +32,8 @@
 
     const localizedHtml = resolveI18nTokens(d.bodyHtml || '', d.messages || {}, d.extId || '');
 
+    const stripCssImports = (css) => String(css || '').replace(/@import\b[^;]*;?/gi, '');
+
     // Inject extracted stylesheets into <head>
     for (const oldStyle of document.head.querySelectorAll('style[data-sf-jit-style]')) {
       oldStyle.remove();
@@ -39,21 +41,35 @@
     for (const cssText of (d.styles || [])) {
       const styleEl = document.createElement('style');
       styleEl.setAttribute('data-sf-jit-style', 'true');
-      styleEl.textContent = cssText;
+      styleEl.textContent = stripCssImports(cssText);
       document.head.appendChild(styleEl);
     }
 
-    // Parse HTML safely with DOMParser, strip <script> elements (MV3 extension CSP), and mount body
+    // Parse HTML safely with DOMParser, strip active/embedded elements & inline event handlers
     const parsed = new DOMParser().parseFromString(localizedHtml, 'text/html');
-    for (const sc of parsed.querySelectorAll('script')) {
-      sc.remove();
+    for (const forbidden of parsed.querySelectorAll('script, iframe, object, embed, applet, base, meta, link')) {
+      forbidden.remove();
     }
     for (const inlineStyle of parsed.querySelectorAll('style')) {
       const copyStyle = document.createElement('style');
       copyStyle.setAttribute('data-sf-jit-style', 'true');
-      copyStyle.textContent = inlineStyle.textContent;
+      copyStyle.textContent = stripCssImports(inlineStyle.textContent);
       document.head.appendChild(copyStyle);
       inlineStyle.remove();
+    }
+    const UNSAFE_URL_RE = /^\s*(?:javascript|vbscript|data\s*:\s*text\/html|file|about)\s*:/i;
+    for (const el of parsed.body.querySelectorAll('*')) {
+      for (const attr of Array.from(el.attributes)) {
+        const lowerName = attr.name.toLowerCase();
+        if (lowerName.startsWith('on') || lowerName === 'srcdoc') {
+          el.removeAttribute(attr.name);
+        } else if (
+          (lowerName === 'href' || lowerName === 'src' || lowerName === 'action' || lowerName === 'formaction' || lowerName === 'xlink:href') &&
+          UNSAFE_URL_RE.test(attr.value || '')
+        ) {
+          el.removeAttribute(attr.name);
+        }
+      }
     }
 
     const mount = document.getElementById('sf-jit-mount');
@@ -65,7 +81,11 @@
     window.parent.postMessage({
       __sfJitMounted: true,
       extId: d.extId,
-      elemCount: mount.querySelectorAll('*').length
+      elemCount: mount.querySelectorAll('*').length,
+      textPreview: (mount.textContent || '').trim().slice(0, 200)
     }, '*');
   });
+
+  // Notify parent immediately so fast loads never miss the mount handshake
+  window.parent.postMessage({ __sfJitReady: true }, '*');
 })();

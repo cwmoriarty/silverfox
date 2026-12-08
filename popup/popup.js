@@ -162,17 +162,29 @@ document.addEventListener('DOMContentLoaded', () => {
     return match ? { extensionId: match[1].toLowerCase(), store: 'auto' } : null;
   }
 
+  // Hydrate footer version from manifest
+  const footerVerEl = document.querySelector('.footer-ver');
+  if (footerVerEl && typeof browser !== 'undefined' && browser.runtime && typeof browser.runtime.getManifest === 'function') {
+    const ver = browser.runtime.getManifest()?.version;
+    if (ver) footerVerEl.textContent = `v${ver}`;
+  }
+
+  function setBusy(busy) {
+    if (btnManualConvert) btnManualConvert.disabled = busy;
+    if (btnManualJit) btnManualJit.disabled = busy;
+  }
+
   // Manual URL / ID conversion
-  async function runManualConversion() {
-    if (!inputUrl.value.trim()) return;
-    const parsed = parsePopupInput();
+  async function runManualConversion(explicitTarget = null) {
+    const parsed = explicitTarget || parsePopupInput();
     if (!parsed) {
+      if (!explicitTarget && !inputUrl.value.trim()) return;
       showStatus('Invalid Chrome or Edge extension URL or ID', 'error');
       return;
     }
 
-    const { extensionId, store } = parsed;
-    btnManualConvert.disabled = true;
+    const { extensionId, store = 'auto' } = parsed;
+    setBusy(true);
     showStatus('Fetching package', 'loading');
 
     try {
@@ -228,7 +240,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } catch (e) {
       showStatus(`Error: ${e.message}`, 'error');
     } finally {
-      btnManualConvert.disabled = false;
+      setBusy(false);
     }
   }
 
@@ -239,8 +251,8 @@ document.addEventListener('DOMContentLoaded', () => {
       showStatus('Invalid Chrome or Edge extension URL or ID', 'error');
       return;
     }
-    if (btnManualJit) btnManualJit.disabled = true;
-    showStatus('Starting JIT virtual host', 'loading');
+    setBusy(true);
+    showStatus('Starting JIT preview host', 'loading');
     try {
       const resp = await browser.runtime.sendMessage({
         action: 'installJitExtension',
@@ -250,14 +262,14 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!resp || !resp.success) {
         throw new Error((resp && resp.error) || 'JIT installation failed');
       }
-      showStatus(`Running in JIT: ${resp.name}`, 'success');
+      showStatus(`Opened JIT preview: ${resp.name}`, 'success');
       inputUrl.value = '';
       await loadJitList();
       await loadHistory();
     } catch (e) {
       showStatus(`Error: ${e.message}`, 'error');
     } finally {
-      if (btnManualJit) btnManualJit.disabled = false;
+      setBusy(false);
     }
   }
 
@@ -327,8 +339,7 @@ document.addEventListener('DOMContentLoaded', () => {
           updateBtn.className = 'btn-update';
           updateBtn.textContent = `Update v${availUpdate.latestVersion}`;
           updateBtn.onclick = () => {
-            inputUrl.value = item.extensionId;
-            runManualConversion();
+            runManualConversion({ extensionId: item.extensionId, store: item.store || 'auto' });
           };
           rightCol.appendChild(updateBtn);
         }

@@ -302,24 +302,27 @@ async function verifyLiveJitVirtualHost(firefoxBin) {
       args: [virtBundle, virtId]
     }, 10000);
 
-    // 1. Verify CSP-clean JIT surface viewer mounted localized popup DOM + CSS
-    let iframeText = '';
+    // 1. Verify sandboxed CSP-clean JIT surface viewer mounted localized popup DOM with opaque origin isolation
+    let mountCheck = { text: '', opaque: false };
     for (let i = 0; i < 15; i++) {
       await new Promise(r => setTimeout(r, 150));
       const checkRaw = await worker.client.send('WebDriver:ExecuteScript', {
         script: `
           const frame = document.getElementById("jit-sandbox");
-          const doc = frame && frame.contentDocument;
-          const el = doc && doc.getElementById("jit-out");
-          return el ? el.textContent : "";
+          let doc = null;
+          try { doc = frame && frame.contentDocument; } catch (_) { doc = null; }
+          return {
+            text: (frame && frame.dataset && frame.dataset.sfJitMountedText) || "",
+            opaque: doc === null
+          };
         `,
         args: []
       });
-      iframeText = (checkRaw && checkRaw.value !== undefined) ? checkRaw.value : checkRaw;
-      if (iframeText === 'Hello JIT') break;
+      mountCheck = (checkRaw && checkRaw.value !== undefined) ? checkRaw.value : checkRaw;
+      if (mountCheck && mountCheck.text === 'Hello JIT' && mountCheck.opaque) break;
     }
-    if (iframeText !== 'Hello JIT') {
-      throw new Error(`JIT Virtual Host UI frame failed to mount localized DOM, got: "${iframeText}"`);
+    if (!mountCheck || mountCheck.text !== 'Hello JIT' || !mountCheck.opaque) {
+      throw new Error(`JIT Virtual Host sandbox verification failed: ${JSON.stringify(mountCheck)}`);
     }
 
     // 2. Verify live virtual content script + onUserScriptMessage storage RPC + CSS injection on HTTP test page!

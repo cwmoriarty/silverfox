@@ -616,12 +616,18 @@
     return { htmlPath: baseFile, cleanHtml, styles, srcdoc };
   }
 
+  const ALLOWED_STORAGE_AREAS = new Set(['local', 'sync', 'session', 'managed']);
+  const FORBIDDEN_STORAGE_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+  const MAX_JIT_STORAGE_BYTES = 512 * 1024; // 512 KB per virtual extension area
+
   /**
    * Executes a scoped RPC call on behalf of a sandboxed JIT extension UI or content script.
    */
-  async function handleJitRpc(extId, bundle, method, args = {}, browserApi = global.browser) {
+  async function handleJitRpc(extId, bundle, method, args = {}, browserApi = global.browser, opts = {}) {
     const cleanId = String(extId || '').toLowerCase();
-    const storageKey = `${STORAGE_KEY_DATA_PREFIX}${cleanId}:${args?.area || 'local'}`;
+    const requestedArea = typeof args?.area === 'string' && ALLOWED_STORAGE_AREAS.has(args.area) ? args.area : 'local';
+    const storageKey = `${STORAGE_KEY_DATA_PREFIX}${cleanId}:${requestedArea}`;
+    const isUserScriptCaller = Boolean(opts && opts.fromUserScript);
 
     if (method === 'storage.get') {
       if (!browserApi?.storage?.local) return {};
@@ -630,19 +636,24 @@
       const keys = args.keys;
       if (keys === null || keys === undefined) return { ...bucket };
       if (typeof keys === 'string') {
-        return keys in bucket ? { [keys]: bucket[keys] } : {};
+        return (!FORBIDDEN_STORAGE_KEYS.has(keys) && Object.prototype.hasOwnProperty.call(bucket, keys))
+          ? { [keys]: bucket[keys] }
+          : {};
       }
       if (Array.isArray(keys)) {
         const out = {};
         for (const k of keys) {
-          if (k in bucket) out[k] = bucket[k];
+          if (typeof k === 'string' && !FORBIDDEN_STORAGE_KEYS.has(k) && Object.prototype.hasOwnProperty.call(bucket, k)) {
+            out[k] = bucket[k];
+          }
         }
         return out;
       }
       if (typeof keys === 'object') {
         const out = {};
         for (const [k, defVal] of Object.entries(keys)) {
-          out[k] = k in bucket ? bucket[k] : defVal;
+          if (FORBIDDEN_STORAGE_KEYS.has(k)) continue;
+          out[k] = Object.prototype.hasOwnProperty.call(bucket, k) ? bucket[k] : defVal;
         }
         return out;
       }
@@ -653,7 +664,14 @@
       if (!browserApi?.storage?.local) return null;
       const raw = await browserApi.storage.local.get(storageKey);
       const bucket = (raw && raw[storageKey] && typeof raw[storageKey] === 'object') ? { ...raw[storageKey] } : {};
-      Object.assign(bucket, args.items || {});
+      const items = (args && args.items && typeof args.items === 'object') ? args.items : {};
+      for (const [k, v] of Object.entries(items)) {
+        if (FORBIDDEN_STORAGE_KEYS.has(k)) continue;
+        bucket[k] = v;
+      }
+      if (JSON.stringify(bucket).length > MAX_JIT_STORAGE_BYTES) {
+        throw new Error('JIT extension storage quota exceeded (512 KB limit)');
+      }
       await browserApi.storage.local.set({ [storageKey]: bucket });
       return null;
     }
@@ -663,7 +681,9 @@
       const raw = await browserApi.storage.local.get(storageKey);
       const bucket = (raw && raw[storageKey] && typeof raw[storageKey] === 'object') ? { ...raw[storageKey] } : {};
       const list = Array.isArray(args.keys) ? args.keys : [args.keys];
-      for (const k of list) delete bucket[k];
+      for (const k of list) {
+        if (typeof k === 'string' && !FORBIDDEN_STORAGE_KEYS.has(k)) delete bucket[k];
+      }
       await browserApi.storage.local.set({ [storageKey]: bucket });
       return null;
     }
@@ -675,8 +695,14 @@
       return null;
     }
 
+    if (isUserScriptCaller) {
+      // Content scripts in USER_SCRIPT world may only access scoped storage & runtime.sendMessage
+      return null;
+    }
+
     if (method === 'tabs.query') {
-      if (!browserApi?.tabs?.query) return [];
+      const perms = Array.isArray(bundle?.manifest?.permissions) ? bundle.manifest.permissions : [];
+      if (!perms.includes('tabs') || !browserApi?.tabs?.query) return [];
       const tabs = await browserApi.tabs.query({});
       return tabs
         .filter(t => t && t.url && !t.url.startsWith('moz-extension://'))
@@ -685,15 +711,21 @@
     }
 
     if (method === 'tabs.create') {
-      const rawUrl = String(args?.createProps?.url || '');
+      const rawUrl = String(args?.createProps?.url || '').trim();
       if (!rawUrl) return null;
-      if (/^(?:javascript|data|file|about):/i.test(rawUrl)) {
+      const isHttp = /^https?:\/\//i.test(rawUrl);
+      let targetUrl = null;
+      if (isHttp) {
+        targetUrl = rawUrl;
+      } else if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(rawUrl)) {
+        const cleanRel = rawUrl.split(/[?#]/)[0].replace(/^(?:\.\/|\/)+/, '');
+        if (!findBundleFile(bundle?.files, cleanRel)) {
+          throw new Error('Blocked unknown relative path in JIT tabs.create');
+        }
+        targetUrl = browserApi.runtime.getURL(`jit/jit-runner.html?id=${encodeURIComponent(cleanId)}&path=${encodeURIComponent(cleanRel)}`);
+      } else {
         throw new Error('Blocked unsafe URL scheme in JIT tabs.create');
       }
-      const isHttp = /^https?:\/\//i.test(rawUrl);
-      const targetUrl = isHttp
-        ? rawUrl
-        : browserApi.runtime.getURL(`jit/jit-runner.html?id=${encodeURIComponent(cleanId)}&path=${encodeURIComponent(rawUrl)}`);
       if (browserApi?.tabs?.create) {
         const t = await browserApi.tabs.create({ url: targetUrl, active: true });
         return { id: t.id, url: targetUrl };

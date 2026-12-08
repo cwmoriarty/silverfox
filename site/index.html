@@ -21,7 +21,7 @@
       <a class="brand" href="#top" aria-current="page">
         <img src="icons/icon-32.png" alt="" width="24" height="24" class="brand-mark">
         <span class="brand-name">Silverfox</span>
-        <span class="version-tag" id="nav-version">v1.1.0</span>
+        <span class="version-tag" id="nav-version">v1.1.1</span>
       </a>
 
       <nav class="site-nav" aria-label="Primary">
@@ -35,7 +35,7 @@
       <a
         class="btn btn-primary btn-nav"
         id="nav-download-btn"
-        href="https://github.com/cwmoriarty/silverfox/releases/latest/download/silverfox-1.1.0.xpi"
+        href="https://github.com/cwmoriarty/silverfox/releases/latest/download/silverfox-1.1.1.xpi"
       >
         Download .xpi
       </a>
@@ -62,10 +62,10 @@
             <a
               class="btn btn-primary btn-lg"
               id="hero-download-btn"
-              href="https://github.com/cwmoriarty/silverfox/releases/latest/download/silverfox-1.1.0.xpi"
+              href="https://github.com/cwmoriarty/silverfox/releases/latest/download/silverfox-1.1.1.xpi"
             >
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0-4-4m4 4 4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-              <span id="hero-download-label">Download Silverfox v1.1.0</span>
+              <span id="hero-download-label">Download Silverfox v1.1.1</span>
             </a>
             <a
               class="btn btn-secondary btn-lg"
@@ -79,6 +79,9 @@
 
           <p class="hero-meta">
             MIT License · 146 KB package · Zero external servers · <a href="#install-modes">4 ways to load</a>
+          </p>
+          <p class="hero-meta hero-install-note">
+            To load in standard Firefox: save the <code>.xpi</code>, open <code>about:debugging#/runtime/this-firefox</code>, and click <strong>Load Temporary Add-on</strong> (or use Developer Edition / LibreWolf for permanent install).
           </p>
         </div>
 
@@ -343,10 +346,10 @@
             </thead>
             <tbody>
               <tr>
-                <th scope="row">Instant JIT Host</th>
+                <th scope="row">Instant JIT Preview</th>
                 <td>Standard Firefox Release</td>
                 <td>Yes (inside Silverfox)</td>
-                <td>None — click <strong>Run instantly (JIT)</strong></td>
+                <td>None — runs content scripts &amp; previews static UI (load <code>.xpi</code> for popup JS)</td>
               </tr>
               <tr>
                 <th scope="row">Unlisted AMO Signing</th>
@@ -375,9 +378,9 @@
             <span class="step-num">1</span>
             <div>
               <h3>Load Silverfox into Firefox</h3>
-              <p>Download <code>silverfox-1.1.0.xpi</code>, or clone the repo and register the one-click profile helper on Developer Edition, Nightly, LibreWolf, or Waterfox:</p>
+              <p>Download <code>silverfox-1.1.1.xpi</code>, or clone the repo and register the one-click native profile helper on Developer Edition, Nightly, LibreWolf, or Waterfox:</p>
               <div class="cmd-bar">
-                <code id="clone-cmd">git clone https://github.com/cwmoriarty/silverfox.git &amp;&amp; ./silverfox/scripts/install-to-profile.sh</code>
+                <code id="clone-cmd">git clone https://github.com/cwmoriarty/silverfox.git &amp;&amp; ./silverfox/scripts/install-native-host.sh</code>
                 <button type="button" class="btn-copy" id="copy-clone-btn" aria-label="Copy terminal install command">Copy</button>
               </div>
             </div>
@@ -453,9 +456,9 @@
           <a
             class="btn btn-primary btn-lg"
             id="bottom-download-btn"
-            href="https://github.com/cwmoriarty/silverfox/releases/latest/download/silverfox-1.1.0.xpi"
+            href="https://github.com/cwmoriarty/silverfox/releases/latest/download/silverfox-1.1.1.xpi"
           >
-            Download Silverfox v1.1.0
+            Download Silverfox v1.1.1
           </a>
           <a
             class="btn btn-secondary btn-lg"

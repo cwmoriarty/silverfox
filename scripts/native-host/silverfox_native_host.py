@@ -17,8 +17,9 @@ import struct
 import sys
 import zipfile
 
-HOST_VERSION = '1.1.0'
+HOST_VERSION = '1.1.1'
 SAFE_GECKO_ID_RE = re.compile(r'^[A-Za-z0-9._@-]{3,100}$')
+PROTECTED_GECKO_IDS = {'silverfox@cwmoriarty.github.com'}
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 INSTALLER_PATH = os.path.normpath(os.path.join(SCRIPT_DIR, '..', 'install-to-profile.py'))
@@ -61,7 +62,8 @@ def handle_request(req):
     action = req.get('action')
 
     if action == 'ping':
-        profile_dir = req.get('profileDir') or installer.find_profile_dir()
+        env_profile = os.environ.get('SILVERFOX_TEST_PROFILE_DIR')
+        profile_dir = env_profile if (env_profile and os.path.isdir(env_profile)) else installer.find_profile_dir()
         return {
             'ok': True,
             'version': HOST_VERSION,
@@ -69,6 +71,9 @@ def handle_request(req):
         }
 
     if action == 'installXpi':
+        if req.get('profileDir'):
+            return {'ok': False, 'error': 'Caller-supplied profileDir override is not permitted'}
+
         raw_b64 = req.get('xpiBase64', '')
         if not isinstance(raw_b64, str) or not raw_b64:
             return {'ok': False, 'error': 'Missing xpiBase64 payload'}
@@ -99,15 +104,25 @@ def handle_request(req):
             or not SAFE_GECKO_ID_RE.match(gecko_id)
         ):
             return {'ok': False, 'error': f'Invalid Gecko add-on ID: {gecko_id!r}'}
+        if gecko_id.lower() in PROTECTED_GECKO_IDS:
+            return {'ok': False, 'error': f'Refusing to overwrite protected add-on ID: {gecko_id!r}'}
 
-        profile_dir = req.get('profileDir') or installer.find_profile_dir()
-        if not profile_dir or not os.path.isdir(profile_dir):
+        env_profile = os.environ.get('SILVERFOX_TEST_PROFILE_DIR')
+        profile_dir = env_profile if (env_profile and os.path.isdir(env_profile)) else installer.find_profile_dir()
+        if not profile_dir or not os.path.isdir(profile_dir) or os.path.islink(profile_dir):
             return {'ok': False, 'error': 'No active Firefox/LibreWolf/Waterfox profile directory found'}
 
         ext_dir = os.path.join(profile_dir, 'extensions')
+        if os.path.islink(ext_dir):
+            return {'ok': False, 'error': 'Refusing to write into symlinked extensions directory'}
         os.makedirs(ext_dir, exist_ok=True)
 
+        real_ext_dir = os.path.realpath(ext_dir)
         dest_path = os.path.join(ext_dir, f'{gecko_id}.xpi')
+        if os.path.islink(dest_path):
+            return {'ok': False, 'error': 'Refusing to overwrite symlinked extension package'}
+        if os.path.dirname(os.path.realpath(dest_path)) != real_ext_dir:
+            return {'ok': False, 'error': 'Resolved package path escapes profile extensions directory'}
         tmp_path = f'{dest_path}.tmp.{os.getpid()}'
         try:
             with open(tmp_path, 'wb') as out_f:

@@ -1,6 +1,6 @@
 {
   "name": "silverfox",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Firefox extension that extracts, translates, and installs Chrome and Edge extensions directly in Firefox.",
   "scripts": {
     "start": "npx web-ext run",
