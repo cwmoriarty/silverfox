@@ -14,13 +14,10 @@ Install Google Chrome and Microsoft Edge extensions directly in Mozilla Firefox.
 
 ---
 
-## Quick Start (3 Steps)
+## Quick Start (2 Steps)
 
-1. **Download Silverfox:** Grab `silverfox-*.xpi` from [silverfox.cwmoriarty.com](https://silverfox.cwmoriarty.com/) or [GitHub Releases](https://github.com/cwmoriarty/silverfox/releases/latest).
-2. **Load it in Firefox:**
-   - **Standard Firefox:** Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on...**, and select the downloaded `.xpi` file.
-   - **Firefox Developer Edition, Nightly, LibreWolf, or Waterfox (permanent):** Set `xpinstall.signatures.required` to `false` in `about:config`, then drag the `.xpi` file onto any Firefox window.
-3. **Install Chrome or Edge extensions:** Visit any extension on the [Chrome Web Store](https://chromewebstore.google.com/) or [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons) and click the green **Add to Firefox** button.
+1. **Install Silverfox in Firefox (1-click, Mozilla-signed):** Open [silverfox.cwmoriarty.com](https://silverfox.cwmoriarty.com/) (or [GitHub Releases](https://github.com/cwmoriarty/silverfox/releases/latest)) in Firefox, click **Download Silverfox**, and click **Add** when Firefox prompts. It stays installed permanently across restarts.
+2. **Install Chrome or Edge extensions:** Visit any extension on the [Chrome Web Store](https://chromewebstore.google.com/) or [Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons) and click the green **Add to Firefox** button.
 
 Silverfox translates the extension locally, saves the `.xpi` to Downloads, and opens the **Add-on Loader** tab with one-click copy and loading instructions.
 

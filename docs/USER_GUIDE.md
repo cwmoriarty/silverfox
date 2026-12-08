@@ -4,28 +4,15 @@ Silverfox lets you install extensions from the Chrome Web Store and Microsoft Ed
 
 ---
 
-## 1. Install Silverfox in Firefox
+## 1. Install Silverfox in Firefox (One-Click, Permanent)
 
-### Option A: Standard Firefox (Quickest — 15 seconds)
+Silverfox releases are signed by Mozilla Add-ons (`META-INF/mozilla.rsa`), so standard release Firefox installs Silverfox directly:
 
-1. Download the latest `silverfox-*.xpi` from [silverfox.cwmoriarty.com](https://silverfox.cwmoriarty.com/) (or [GitHub Releases](https://github.com/cwmoriarty/silverfox/releases/latest)).
-2. Open a new Firefox tab and go to:
-   ```text
-   about:debugging#/runtime/this-firefox
-   ```
-3. Click **Load Temporary Add-on...** and choose the downloaded `silverfox-*.xpi` file.
+1. Open [silverfox.cwmoriarty.com](https://silverfox.cwmoriarty.com/) (or [GitHub Releases](https://github.com/cwmoriarty/silverfox/releases/latest)) in Firefox.
+2. Click **Download Silverfox** (`silverfox-*.xpi`).
+3. Click **Add** when Firefox asks to install Silverfox. It stays installed permanently across browser restarts.
 
-> Temporary add-ons stay active until you quit Firefox. To keep Silverfox permanently across restarts, use Option B or Option C below.
-
-### Option B: Permanent Install on Firefox Developer Edition, Nightly, LibreWolf, or Waterfox
-
-1. Open `about:config` in Firefox and set `xpinstall.signatures.required` to `false`.
-2. Drag the downloaded `silverfox-*.xpi` file onto any Firefox window and click **Add**.
-
-### Option C: Permanent Install on Standard Release Firefox (Self-Signed)
-
-Standard Firefox requires permanent add-ons to be signed by Mozilla. You can sign Silverfox (or any converted extension) for free using your own Mozilla developer key:
-- See [AMO Submission & Self-Signing](AMO_SUBMISSION.md) or configure your key once inside Silverfox's **Add-on Loader** tab.
+> If you downloaded the `.xpi` with another browser, drag `silverfox-*.xpi` onto any Firefox window and click **Add**.
 
 ---
 

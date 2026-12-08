@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Silverfox",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "Enables Firefox users to install Chrome and Edge extensions directly from their web stores with real-time compatibility checks and local translation.",
   "author": "cwmoriarty",
   "homepage_url": "https://silverfox.cwmoriarty.com/",
