@@ -6,3 +6,4 @@ web-ext-artifacts/
 *.xpi
 __pycache__/
 .rubric-cache/
+.amo-upload-uuid
