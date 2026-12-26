@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="text-scale" content="scale">
+  <title>Privacy Policy &amp; Legal Notice — Silverfox</title>
+  <meta name="description" content="Silverfox privacy policy, data collection disclosure (none), and independent interoperability legal notice.">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/icon-32.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="index.html">
+        <img src="icons/icon-32.png" alt="" width="24" height="24" class="brand-mark">
+        <span class="brand-name">Silverfox</span>
+      </a>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="index.html">Homepage</a>
+        <a href="https://github.com/cwmoriarty/silverfox" target="_blank" rel="noopener noreferrer">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="section">
+    <div class="container" style="max-width: 46rem;">
+      <p class="eyebrow">Privacy &amp; Legal</p>
+      <h1 class="section-title">Silverfox Privacy Policy &amp; Legal Notice</h1>
+      <p class="section-desc">Effective date: December 2026</p>
+
+      <h2 style="margin-block: 2rem 0.75rem; font-size: 1.25rem;">1. Data Collection: None</h2>
+      <p>Silverfox does not collect, transmit, store, sell, or share any personal data, browsing history, analytics, telemetry, or crash reports. Its Firefox manifest explicitly declares <code>data_collection_permissions.required: ["none"]</code>.</p>
+
+      <h2 style="margin-block: 2rem 0.75rem; font-size: 1.25rem;">2. Local-Only Processing</h2>
+      <p>All CRX3 unpacking, compatibility scanning, Manifest V3 translation, runtime shim injection, and <code>.xpi</code> packaging run entirely inside your local Firefox browser. Silverfox operates no backend servers or proxy services.</p>
+
+      <h2 style="margin-block: 2rem 0.75rem; font-size: 1.25rem;">3. Direct Network Requests Initiated by You</h2>
+      <p>When you visit a supported extension store page or convert an extension, your browser connects directly to official public endpoints:</p>
+      <ul>
+        <li><code>clients2.google.com</code> / <code>clients2.googleusercontent.com</code> — to fetch Chrome Web Store extension packages you request.</li>
+        <li><code>edge.microsoft.com</code> / <code>microsoftedge.microsoft.com</code> — to fetch Microsoft Edge Add-ons packages you request.</li>
+        <li><code>addons.mozilla.org</code> — to check whether an official Mozilla Add-ons build already exists and, only if you enter your own Mozilla developer API key, to sign unlisted packages under your own account.</li>
+      </ul>
+
+      <h2 style="margin-block: 2rem 0.75rem; font-size: 1.25rem;">4. Local Browser Storage</h2>
+      <p>Silverfox stores conversion history, cached compatibility checks, optional JIT preview bundles, and any Mozilla API key you choose to enter exclusively in your local Firefox profile (<code>browser.storage.local</code>). You can clear this data at any time from the Add-on Loader or by removing Silverfox.</p>
+
+      <h2 style="margin-block: 2rem 0.75rem; font-size: 1.25rem;">5. Independence, Trademarks, &amp; Third-Party Licenses</h2>
+      <p>Silverfox is an independent open-source interoperability utility released under the MIT License. It is not affiliated with, endorsed by, or sponsored by Google LLC, Mozilla Corporation, or Microsoft Corporation. Chrome, Firefox, and Edge are trademarks of their respective owners.</p>
+      <p>Silverfox does not host, mirror, or redistribute third-party extensions. You are solely responsible for ensuring that your personal local conversion and use of any third-party extension complies with that extension's license and applicable terms of service.</p>
+
+      <h2 style="margin-block: 2rem 0.75rem; font-size: 1.25rem;">6. Contact</h2>
+      <p>For privacy, security, or legal inquiries, open an issue at <a href="https://github.com/cwmoriarty/silverfox/issues" target="_blank" rel="noopener noreferrer">github.com/cwmoriarty/silverfox/issues</a>.</p>
+    </div>
+  </main>
+</body>
+</html>

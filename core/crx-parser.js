@@ -8,6 +8,8 @@
 
   const CHROME_VERSION = '145.0.0.0';
   const MAX_CRX_BYTES = 150 * 1024 * 1024; // 150 MB safety cap against memory exhaustion
+  const FETCH_TIMEOUT_MS = 30000;
+  const RETRYABLE_STATUSES = new Set([429, 502, 503, 504]);
 
   /**
    * Constructs the official Google Update service URL for downloading .crx files.
@@ -78,12 +80,27 @@
       });
     }
 
-    const response = await fetch(url, {
-      method: 'GET',
-      headers: {
-        'Accept': 'application/x-chrome-extension,application/octet-stream,*/*'
+    let response = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const fetchOpts = {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/x-chrome-extension,application/octet-stream,*/*'
+        }
+      };
+      if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+        fetchOpts.signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
       }
-    });
+      try {
+        response = await fetch(url, fetchOpts);
+        if (!RETRYABLE_STATUSES.has(response.status) || attempt === 2) {
+          break;
+        }
+      } catch (netErr) {
+        if (attempt === 2) throw netErr;
+      }
+      await new Promise(r => setTimeout(r, 400 * Math.pow(2, attempt)));
+    }
 
     if (response.status === 204) {
       const err = new Error(`${storeLabel} returned 204 (No Content) for extension "${extensionId}". The extension may be discontinued, restricted to specific platforms, or delisted.`);

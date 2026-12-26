@@ -1618,6 +1618,32 @@ async function runTests() {
   console.log('  [PASS] FastZip zero-copy splicing, CRC32 integrity, single-pass scan, and JSZip interoperability verified');
   passed++;
 
+  console.log('Test 47: Production Readiness (CLI Translator, Zen/Floorp Support, Privacy/Legal Docs, Updates Manifest)');
+  const cliTmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'silverfox-cli-test-'));
+  try {
+    const cliIn = path.join(cliTmpDir, 'sample-input.zip');
+    const cliOut = path.join(cliTmpDir, 'sample-out.xpi');
+    fs.writeFileSync(cliIn, rawFzBytes);
+    const cliRun = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'translate-cli.js'), cliIn, cliOut], { encoding: 'utf8' });
+    assert.strictEqual(cliRun.status, 0, `translate-cli.js must exit 0: ${cliRun.stderr}`);
+    assert.ok(fs.existsSync(cliOut), 'translate-cli.js must write output .xpi');
+    const cliOutZip = await JSZip.loadAsync(fs.readFileSync(cliOut));
+    const cliManifest = JSON.parse(await cliOutZip.file('manifest.json').async('text'));
+    assert.ok(cliManifest.browser_specific_settings?.gecko?.id, 'CLI translated .xpi must contain Gecko ID');
+  } finally {
+    fs.rmSync(cliTmpDir, { recursive: true, force: true });
+  }
+  const profPySrc = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'install-to-profile.py'), 'utf8');
+  assert.ok(profPySrc.includes('Floorp') && profPySrc.includes("'zen'"), 'install-to-profile.py must support Zen Browser and Floorp');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'site', 'privacy.html')), 'site/privacy.html must exist');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'site', 'updates.json')), 'site/updates.json must exist');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs', 'PRIVACY.md')), 'docs/PRIVACY.md must exist');
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'docs', 'LEGAL.md')), 'docs/LEGAL.md must exist');
+  const updatesJson = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'site', 'updates.json'), 'utf8'));
+  assert.ok(Array.isArray(updatesJson.addons?.['silverfox@cwmoriarty.github.com']?.updates), 'site/updates.json must be valid Gecko update manifest');
+  console.log('  [PASS] CLI translator, Zen/Floorp support, privacy/legal docs, and updates.json verified');
+  passed++;
+
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
 }
 

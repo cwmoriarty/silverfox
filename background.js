@@ -55,10 +55,43 @@ if (typeof browser !== 'undefined' && browser.storage && browser.storage.onChang
 
 const NATIVE_HOST_NAME = 'com.cwmoriarty.silverfox_installer';
 
-// In-memory cache for extension evaluations to avoid duplicate downloads
+// In-memory + persistent cache for extension evaluations to avoid duplicate downloads across MV3 restarts
 const evaluationCache = new Map();
-const MAX_CACHE_SIZE = 20;
-const EVALUATION_TTL_MS = 15 * 60 * 1000; // 15 minutes
+const MAX_CACHE_SIZE = 100;
+const EVALUATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const EVAL_STORAGE_KEY = 'silverfoxEvalCacheV1';
+let evalCacheHydrated = false;
+
+// In-flight deduplication maps so rapid SPA nav or double clicks never fire duplicate CRX downloads
+const inFlightBuffers = new Map();
+const inFlightChecks = new Map();
+
+async function hydrateEvaluationCache() {
+  if (evalCacheHydrated) return;
+  evalCacheHydrated = true;
+  if (typeof browser === 'undefined' || !browser.storage || !browser.storage.local) return;
+  try {
+    const raw = await browser.storage.local.get(EVAL_STORAGE_KEY);
+    const saved = raw && raw[EVAL_STORAGE_KEY];
+    if (saved && typeof saved === 'object') {
+      const now = Date.now();
+      for (const [id, entry] of Object.entries(saved)) {
+        if (entry && entry.timestamp && now - entry.timestamp < EVALUATION_TTL_MS && entry.data) {
+          evaluationCache.set(id, entry);
+        }
+      }
+    }
+  } catch (_) {}
+}
+
+function persistEvaluationCache() {
+  if (typeof browser === 'undefined' || !browser.storage || !browser.storage.local) return;
+  const obj = {};
+  for (const [id, entry] of evaluationCache.entries()) {
+    obj[id] = entry;
+  }
+  browser.storage.local.set({ [EVAL_STORAGE_KEY]: obj }).catch(() => {});
+}
 
 // Binary buffer cache: prevents duplicate network fetches while enforcing a strict byte ceiling
 const bufferCache = new Map();
@@ -158,29 +191,42 @@ async function getOrFetchCrxBuffer(extensionId, progressCallback, store = 'auto'
     return cached.buffer;
   }
 
-  const buffer = await CrxParser.fetchCrxBuffer(extensionId, progressCallback, { store });
-  const resolvedStore = buffer.__silverfoxStore || (store === 'edge' ? 'edge' : 'chrome');
-  const resolvedKey = `${resolvedStore}:${extensionId}`;
-  const byteLength = buffer ? buffer.byteLength : 0;
-
-  if (byteLength > 0 && byteLength <= MAX_BUFFER_CACHE_BYTES) {
-    while (
-      bufferCache.size >= MAX_BUFFER_CACHE_SIZE ||
-      (bufferCache.size > 0 && bufferCacheBytes + byteLength > MAX_BUFFER_CACHE_BYTES)
-    ) {
-      const oldestKey = bufferCache.keys().next().value;
-      const oldest = bufferCache.get(oldestKey);
-      if (oldest) bufferCacheBytes -= oldest.byteLength;
-      bufferCache.delete(oldestKey);
-    }
-    bufferCache.set(resolvedKey, {
-      timestamp: Date.now(),
-      byteLength,
-      buffer
-    });
-    bufferCacheBytes += byteLength;
+  if (inFlightBuffers.has(cacheKey)) {
+    return inFlightBuffers.get(cacheKey);
   }
-  return buffer;
+
+  const fetchPromise = (async () => {
+    const buffer = await CrxParser.fetchCrxBuffer(extensionId, progressCallback, { store });
+    const resolvedStore = buffer.__silverfoxStore || (store === 'edge' ? 'edge' : 'chrome');
+    const resolvedKey = `${resolvedStore}:${extensionId}`;
+    const byteLength = buffer ? buffer.byteLength : 0;
+
+    if (byteLength > 0 && byteLength <= MAX_BUFFER_CACHE_BYTES) {
+      while (
+        bufferCache.size >= MAX_BUFFER_CACHE_SIZE ||
+        (bufferCache.size > 0 && bufferCacheBytes + byteLength > MAX_BUFFER_CACHE_BYTES)
+      ) {
+        const oldestKey = bufferCache.keys().next().value;
+        const oldest = bufferCache.get(oldestKey);
+        if (oldest) bufferCacheBytes -= oldest.byteLength;
+        bufferCache.delete(oldestKey);
+      }
+      bufferCache.set(resolvedKey, {
+        timestamp: Date.now(),
+        byteLength,
+        buffer
+      });
+      bufferCacheBytes += byteLength;
+    }
+    return buffer;
+  })();
+
+  inFlightBuffers.set(cacheKey, fetchPromise);
+  try {
+    return await fetchPromise;
+  } finally {
+    inFlightBuffers.delete(cacheKey);
+  }
 }
 
 function getCachedEvaluation(extensionId) {
@@ -207,6 +253,7 @@ function cacheResult(extensionId, data) {
     timestamp: Date.now(),
     data
   });
+  persistEvaluationCache();
 }
 
 /**
@@ -471,60 +518,75 @@ function syncUpdateBadge(updates) {
  * Handles checking compatibility of a Chrome or Edge extension.
  */
 async function handleCheckCompatibility(extensionId, store = 'auto') {
+  await hydrateEvaluationCache();
   const cachedData = getCachedEvaluation(extensionId);
   if (cachedData) {
     return { success: true, ...cachedData };
   }
 
-  const stopKeepAlive = createKeepAlive();
-  try {
-    const crxBuffer = await getOrFetchCrxBuffer(extensionId, null, store);
-    const resolvedStore = crxBuffer.__silverfoxStore || (store === 'edge' ? 'edge' : 'chrome');
-    const zipBytes = CrxParser.extractZipFromCrx(crxBuffer);
-    const zip = (typeof FastZip !== 'undefined' && FastZip.loadAsync)
-      ? await FastZip.loadAsync(zipBytes, JSZip)
-      : await JSZip.loadAsync(zipBytes);
+  const flightKey = `${store}:${extensionId}`;
+  if (inFlightChecks.has(flightKey)) {
+    return inFlightChecks.get(flightKey);
+  }
 
-    const manifestFile = zip.file('manifest.json');
-    if (!manifestFile) {
+  const checkPromise = (async () => {
+    const stopKeepAlive = createKeepAlive();
+    try {
+      const crxBuffer = await getOrFetchCrxBuffer(extensionId, null, store);
+      const resolvedStore = crxBuffer.__silverfoxStore || (store === 'edge' ? 'edge' : 'chrome');
+      const zipBytes = CrxParser.extractZipFromCrx(crxBuffer);
+      const zip = (typeof FastZip !== 'undefined' && FastZip.loadAsync)
+        ? await FastZip.loadAsync(zipBytes, JSZip)
+        : await JSZip.loadAsync(zipBytes);
+
+      const manifestFile = zip.file('manifest.json');
+      if (!manifestFile) {
+        return {
+          success: false,
+          error: 'manifest.json missing from CRX package.'
+        };
+      }
+
+      const manifest = JSON.parse(await manifestFile.async('text'));
+      const humanName = await Translator.resolveManifestString(manifest.name, zip, manifest) || manifest.name || 'Extension';
+      const fastFatal = CompatibilityEngine.hasFatalManifestBlockers
+        ? CompatibilityEngine.hasFatalManifestBlockers(manifest)
+        : false;
+      const [scanResults, amoAddon] = await Promise.all([
+        CompatibilityEngine.scanZipForApis(zip, { skipJsScan: fastFatal }),
+        lookupOfficialAmoAddon(humanName)
+      ]);
+      const report = CompatibilityEngine.evaluateCompatibility(manifest, scanResults, humanName);
+
+      const result = {
+        extensionId,
+        store: resolvedStore,
+        name: humanName,
+        version: manifest.version || '1.0',
+        compatible: report.compatible,
+        report,
+        amoAddon
+      };
+
+      cacheResult(extensionId, result);
+      return { success: true, ...result };
+    } catch (err) {
+      console.error(`[Silverfox] Compatibility check error for ${extensionId}:`, err);
       return {
         success: false,
-        error: 'manifest.json missing from CRX package.'
+        extensionId,
+        error: err.message || 'Failed to inspect extension.'
       };
+    } finally {
+      stopKeepAlive();
     }
+  })();
 
-    const manifest = JSON.parse(await manifestFile.async('text'));
-    const humanName = await Translator.resolveManifestString(manifest.name, zip, manifest) || manifest.name || 'Extension';
-    const fastFatal = CompatibilityEngine.hasFatalManifestBlockers
-      ? CompatibilityEngine.hasFatalManifestBlockers(manifest)
-      : false;
-    const [scanResults, amoAddon] = await Promise.all([
-      CompatibilityEngine.scanZipForApis(zip, { skipJsScan: fastFatal }),
-      lookupOfficialAmoAddon(humanName)
-    ]);
-    const report = CompatibilityEngine.evaluateCompatibility(manifest, scanResults, humanName);
-
-    const result = {
-      extensionId,
-      store: resolvedStore,
-      name: humanName,
-      version: manifest.version || '1.0',
-      compatible: report.compatible,
-      report,
-      amoAddon
-    };
-
-    cacheResult(extensionId, result);
-    return { success: true, ...result };
-  } catch (err) {
-    console.error(`[Silverfox] Compatibility check error for ${extensionId}:`, err);
-    return {
-      success: false,
-      extensionId,
-      error: err.message || 'Failed to inspect extension.'
-    };
+  inFlightChecks.set(flightKey, checkPromise);
+  try {
+    return await checkPromise;
   } finally {
-    stopKeepAlive();
+    inFlightChecks.delete(flightKey);
   }
 }
 

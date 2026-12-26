@@ -1,0 +1,17 @@
+{
+  "addons": {
+    "silverfox@cwmoriarty.github.com": {
+      "updates": [
+        {
+          "version": "1.1.1",
+          "update_link": "https://github.com/cwmoriarty/silverfox/releases/download/v1.1.1/silverfox-1.1.1.xpi",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "142.0"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

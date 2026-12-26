@@ -24,16 +24,18 @@ def get_default_manifest_dirs():
 
     if system == 'Darwin':
         dirs.append(os.path.join(home, 'Library', 'Application Support', 'Mozilla', 'NativeMessagingHosts'))
-        lw_root = os.path.join(home, 'Library', 'Application Support', 'LibreWolf')
-        if os.path.isdir(lw_root):
-            dirs.append(os.path.join(lw_root, 'NativeMessagingHosts'))
+        for fork_name in ('LibreWolf', 'Floorp', 'zen', 'Waterfox'):
+            fork_root = os.path.join(home, 'Library', 'Application Support', fork_name)
+            if os.path.isdir(fork_root):
+                dirs.append(os.path.join(fork_root, 'NativeMessagingHosts'))
     elif system == 'Windows':
         appdata = os.environ.get('APPDATA', os.path.join(home, 'AppData', 'Roaming'))
         dirs.append(os.path.join(appdata, 'Silverfox', 'NativeMessagingHosts'))
     else:
         dirs.append(os.path.join(home, '.mozilla', 'native-messaging-hosts'))
-        if os.path.isdir(os.path.join(home, '.librewolf')):
-            dirs.append(os.path.join(home, '.librewolf', 'native-messaging-hosts'))
+        for dot_dir in ('.librewolf', '.floorp', '.zen', '.waterfox'):
+            if os.path.isdir(os.path.join(home, dot_dir)):
+                dirs.append(os.path.join(home, dot_dir, 'native-messaging-hosts'))
 
     return dirs
 

@@ -111,36 +111,23 @@
         </div>
       </section>
 
-      <!-- Secondary Loading Method: Drag and Drop -->
-      <section class="card method-card">
-        <div class="method-header">
-          <span class="method-number">2</span>
-          <div>
-            <h2 class="card-title">Drag and drop into Firefox</h2>
-            <p class="card-desc">Install directly via native browser file drop</p>
+      <!-- Secondary & Advanced Loading Methods (Collapsible to keep primary flow uncluttered) -->
+      <section class="card amo-card">
+        <details class="amo-details">
+          <summary class="amo-summary">Alternative: Drag and drop or permanent profile install (Developer Edition, Zen, Floorp, LibreWolf)</summary>
+          <div class="amo-details-body">
+            <p class="step-text" style="margin-bottom: 12px;">
+              <strong>Drag and drop:</strong> Open your Downloads folder, find <code id="drag-filename">extension.xpi</code>, and drag it onto any Firefox window. Click <strong>Add</strong> when prompted.
+            </p>
+            <p class="step-text" style="margin-bottom: 8px;">
+              <strong>Permanent profile install (survives restarts):</strong> Set <code>xpinstall.signatures.required</code> to <code>false</code> in <code>about:config</code>, then run:
+            </p>
+            <div class="code-box-group">
+              <pre class="code-block"><code id="profile-install-cmd">python3 scripts/install-to-profile.py ~/Downloads/extension.xpi</code></pre>
+              <button type="button" class="btn btn-secondary" id="btn-copy-install-cmd">Copy command</button>
+            </div>
           </div>
-        </div>
-        <div class="method-body">
-          <p class="step-text">Open your system file manager (Finder on macOS or Downloads folder on Windows/Linux), find <code id="drag-filename">extension.xpi</code>, and drag the file directly onto any Firefox window. Click <strong>Add</strong> when prompted.</p>
-        </div>
-      </section>
-
-      <!-- Tertiary Loading Method: Permanent Profile Install -->
-      <section class="card method-card">
-        <div class="method-header">
-          <span class="method-number">3</span>
-          <div>
-            <h2 class="card-title">Permanent install (survives browser restarts)</h2>
-            <p class="card-desc">For Firefox Developer Edition, Nightly, or LibreWolf</p>
-          </div>
-        </div>
-        <div class="method-body">
-          <p class="step-text">Ensure <code>xpinstall.signatures.required</code> is set to <code>false</code> in <code>about:config</code>, then run the installer script in your terminal:</p>
-          <div class="code-box-group">
-            <pre class="code-block"><code id="profile-install-cmd">python3 scripts/install-to-profile.py ~/Downloads/extension.xpi</code></pre>
-            <button type="button" class="btn btn-secondary" id="btn-copy-install-cmd">Copy command</button>
-          </div>
-        </div>
+        </details>
       </section>
 
       <!-- Optional Method: One-Click Signed Install via Mozilla AMO -->

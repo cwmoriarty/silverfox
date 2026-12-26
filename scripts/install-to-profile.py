@@ -51,6 +51,8 @@ def find_profile_dir():
     if system == 'Darwin':
         roots = [
             (os.path.join(home, 'Library', 'Application Support', 'Firefox'), os.path.join(home, 'Library', 'Application Support', 'Firefox', 'Profiles')),
+            (os.path.join(home, 'Library', 'Application Support', 'zen'), os.path.join(home, 'Library', 'Application Support', 'zen', 'Profiles')),
+            (os.path.join(home, 'Library', 'Application Support', 'Floorp'), os.path.join(home, 'Library', 'Application Support', 'Floorp', 'Profiles')),
             (os.path.join(home, 'Library', 'Application Support', 'LibreWolf'), os.path.join(home, 'Library', 'Application Support', 'LibreWolf', 'Profiles')),
             (os.path.join(home, 'Library', 'Application Support', 'Waterfox'), os.path.join(home, 'Library', 'Application Support', 'Waterfox', 'Profiles')),
         ]
@@ -58,16 +60,22 @@ def find_profile_dir():
         appdata = os.environ.get('APPDATA', '')
         roots = [
             (os.path.join(appdata, 'Mozilla', 'Firefox'), os.path.join(appdata, 'Mozilla', 'Firefox', 'Profiles')),
+            (os.path.join(appdata, 'zen'), os.path.join(appdata, 'zen', 'Profiles')),
+            (os.path.join(appdata, 'Floorp'), os.path.join(appdata, 'Floorp', 'Profiles')),
             (os.path.join(appdata, 'LibreWolf'), os.path.join(appdata, 'LibreWolf', 'Profiles')),
             (os.path.join(appdata, 'Waterfox'), os.path.join(appdata, 'Waterfox', 'Profiles')),
         ]
-    else:  # Linux / BSD (native, LibreWolf, Waterfox, Snap, Flatpak)
+    else:  # Linux / BSD (native, Zen, Floorp, LibreWolf, Waterfox, Snap, Flatpak)
         roots = [
             (os.path.join(home, '.mozilla', 'firefox'), os.path.join(home, '.mozilla', 'firefox')),
+            (os.path.join(home, '.zen'), os.path.join(home, '.zen')),
+            (os.path.join(home, '.floorp'), os.path.join(home, '.floorp')),
             (os.path.join(home, '.librewolf'), os.path.join(home, '.librewolf')),
             (os.path.join(home, '.waterfox'), os.path.join(home, '.waterfox')),
             (os.path.join(home, 'snap', 'firefox', 'common', '.mozilla', 'firefox'), os.path.join(home, 'snap', 'firefox', 'common', '.mozilla', 'firefox')),
             (os.path.join(home, '.var', 'app', 'org.mozilla.firefox', '.mozilla', 'firefox'), os.path.join(home, '.var', 'app', 'org.mozilla.firefox', '.mozilla', 'firefox')),
+            (os.path.join(home, '.var', 'app', 'io.github.zen_browser.zen', '.zen'), os.path.join(home, '.var', 'app', 'io.github.zen_browser.zen', '.zen')),
+            (os.path.join(home, '.var', 'app', 'one.ablaze.floorp', '.floorp'), os.path.join(home, '.var', 'app', 'one.ablaze.floorp', '.floorp')),
             (os.path.join(home, '.var', 'app', 'io.gitlab.librewolf-community', '.librewolf'), os.path.join(home, '.var', 'app', 'io.gitlab.librewolf-community', '.librewolf')),
             (os.path.join(home, '.var', 'app', 'net.waterfox.waterfox', '.waterfox'), os.path.join(home, '.var', 'app', 'net.waterfox.waterfox', '.waterfox')),
         ]

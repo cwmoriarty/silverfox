@@ -7,45 +7,45 @@
 
   const DEMOS = {
     ubol: {
-      url: 'chromewebstore.google.com/detail/ublock-origin-lite',
-      name: 'uBlock Origin Lite',
+      url: 'chromewebstore.google.com/detail/filter-rules-lite',
+      name: 'Filter Rules Lite',
       ver: 'v2026.3.18',
       readiness: 'Firefox ready · 2 API shims',
-      ms: '74 ms',
+      ms: '2.6 ms',
       diffs: [
         ['background.service_worker', 'background.scripts + SW shim'],
         ['dnr regexFilter (?i)', 'isUrlFilterCaseSensitive: false'],
         ['browser_specific_settings', 'gecko.id @silverfox.local']
       ],
       logs: [
-        'Streaming CRX3 archive (4.2 MB, native STORE preserved)',
+        'Parsed CRX3 Central Directory via zero-copy FastZip (4.2 MB)',
         'Sanitized 3 DNR rulesets and lifted classic service worker',
-        'Ready: ublock-origin-lite-firefox.xpi (or click Run in JIT)'
+        'Ready in 2.6 ms: filter-rules-lite-firefox.xpi (zero re-compression)'
       ]
     },
     liner: {
-      url: 'chromewebstore.google.com/detail/liner-copilot',
-      name: 'Liner Side Panel',
+      url: 'chromewebstore.google.com/detail/side-panel-notes',
+      name: 'Side Panel Notes',
       ver: 'v9.14.2',
       readiness: 'Firefox ready · 4 API shims',
-      ms: '91 ms',
+      ms: '3.1 ms',
       diffs: [
         ['side_panel.default_path', 'sidebar_action.default_panel'],
         ['suggested_key: "Ctrl+I"', '{ default: "Ctrl+I" }'],
         ['permissions: ["offscreen"]', 'hidden iframe + clipboardWrite']
       ],
       logs: [
-        'Unpacked CRX3 payload and normalized case-sensitive paths',
+        'Indexed CRX3 payload and normalized case-sensitive paths',
         'Bridged chrome.sidePanel + chrome.offscreen to Firefox sidebar',
-        'Ready: liner-side-panel-firefox.xpi (0 linter warnings)'
+        'Ready in 3.1 ms: side-panel-notes-firefox.xpi (0 linter warnings)'
       ]
     },
     oauth: {
-      url: 'microsoftedge.microsoft.com/addons/detail/saas-web-clipper',
-      name: 'SaaS OAuth Clipper',
+      url: 'microsoftedge.microsoft.com/addons/detail/oauth-web-clipper',
+      name: 'OAuth Web Clipper',
       ver: 'v3.8.0',
       readiness: 'Edge store · 3 API shims',
-      ms: '62 ms',
+      ms: '2.2 ms',
       diffs: [
         ['oauth2.client_id', 'identity.launchWebAuthFlow'],
         ['externally_connectable', 'MAIN + ISOLATED RPC relay'],
@@ -54,7 +54,7 @@
       logs: [
         'Fetched CRX3 from edge.microsoft.com update endpoint',
         'Embedded OAuth2 credentials and paired web-app RPC relay',
-        'Ready: saas-oauth-clipper-firefox.xpi (active in JIT host)'
+        'Ready in 2.2 ms: oauth-web-clipper-firefox.xpi (zero-copy Blob)'
       ]
     }
   };

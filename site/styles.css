@@ -1,33 +1,34 @@
 :root {
-  --bg-light: #fafafa;
-  --surface-light: #ffffff;
-  --raised-light: #f4f4f5;
-  --border-light: rgba(23, 23, 23, 0.09);
-  --border-strong-light: rgba(23, 23, 23, 0.16);
-  --text-light: #171717;
-  --secondary-light: #525252;
-  --muted-light: #6e6e73;
+  /* Vintage precision utility palette — warm archival paper light / charcoal-olive dark + milkweed.app green */
+  --bg-light: #f5f2eb;
+  --surface-light: #fbf9f5;
+  --raised-light: #ece7dc;
+  --border-light: rgba(28, 27, 24, 0.14);
+  --border-strong-light: rgba(28, 27, 24, 0.24);
+  --text-light: #1c1b18;
+  --secondary-light: #4a473f;
+  --muted-light: #6b675c;
   --accent-light: #2d6a4f;
   --accent-hover-light: #23533d;
   --accent-tint-light: rgba(45, 106, 79, 0.11);
   --on-accent-light: #ffffff;
-  --scrollbar-track-light: #f0f0f1;
-  --scrollbar-thumb-light: #8a8a90;
+  --scrollbar-track-light: #ece7dc;
+  --scrollbar-thumb-light: #8a8475;
 
-  --bg-dark: #141415;
-  --surface-dark: #19191b;
-  --raised-dark: #232325;
-  --border-dark: rgba(237, 237, 237, 0.09);
-  --border-strong-dark: rgba(237, 237, 237, 0.17);
-  --text-dark: #ededed;
-  --secondary-dark: #a1a1a6;
-  --muted-dark: #8a8a91;
+  --bg-dark: #131513;
+  --surface-dark: #1a1d1a;
+  --raised-dark: #232723;
+  --border-dark: rgba(237, 234, 226, 0.11);
+  --border-strong-dark: rgba(237, 234, 226, 0.2);
+  --text-dark: #edeae2;
+  --secondary-dark: #b3afa4;
+  --muted-dark: #8e8a80;
   --accent-dark: #74c69d;
   --accent-hover-dark: #8fd4b2;
   --accent-tint-dark: rgba(116, 198, 157, 0.14);
   --on-accent-dark: #0c1f17;
-  --scrollbar-track-dark: #19191b;
-  --scrollbar-thumb-dark: #6c6c72;
+  --scrollbar-track-dark: #1a1d1a;
+  --scrollbar-thumb-dark: #686b65;
 
   --bg: var(--bg-light);
   --surface: var(--surface-light);
@@ -43,9 +44,10 @@
   --on-accent: var(--on-accent-light);
   --scrollbar-track: var(--scrollbar-track-light);
   --scrollbar-thumb: var(--scrollbar-thumb-light);
-  --shadow-frame: 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-frame: 0 3px 0 var(--border-strong), 0 10px 24px rgba(28, 27, 24, 0.07);
 
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
   --font-sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
   --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 
@@ -311,10 +313,11 @@ code {
 
 .hero-title {
   margin: 0 0 1.25rem;
-  font-size: clamp(2rem, 1.45rem + 2.2vw, 3.25rem);
-  font-weight: 500;
+  font-family: var(--font-serif);
+  font-size: clamp(2.125rem, 1.5rem + 2.4vw, 3.35rem);
+  font-weight: 600;
   line-height: 1.08;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.02em;
 }
 
 .hero-subhead {
@@ -607,10 +610,11 @@ code {
 
 .section-title {
   margin: 0 0 0.75rem;
-  font-size: clamp(1.5rem, 1.25rem + 1vw, 2.125rem);
-  font-weight: 500;
-  line-height: 1.18;
-  letter-spacing: -0.02em;
+  font-family: var(--font-serif);
+  font-size: clamp(1.625rem, 1.3rem + 1.1vw, 2.25rem);
+  font-weight: 600;
+  line-height: 1.16;
+  letter-spacing: -0.015em;
 }
 
 .section-desc {
@@ -643,8 +647,9 @@ code {
 }
 
 .stat-value {
-  font-size: 1.875rem;
-  font-weight: 500;
+  font-family: var(--font-serif);
+  font-size: 2rem;
+  font-weight: 600;
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
