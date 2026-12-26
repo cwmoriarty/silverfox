@@ -177,6 +177,7 @@ async function verifyLiveJitVirtualHost(firefoxBin) {
     'content.js',
     'content.css',
     'lib/jszip.min.js',
+    'core/fast-zip.js',
     'core/silverfox-shim.js',
     'core/crx-parser.js',
     'core/extension-recipes.js',

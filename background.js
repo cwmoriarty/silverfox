@@ -3,7 +3,7 @@
  * Coordinates CRX downloads, compatibility analysis, translation, and local Firefox installation.
  */
 
-/* global JSZip, CrxParser, CompatibilityEngine, Translator, JitHost */
+/* global JSZip, FastZip, CrxParser, CompatibilityEngine, Translator, JitHost */
 
 // Serialized storage mutation queue to prevent read-modify-write races
 let storageQueue = Promise.resolve();
@@ -481,7 +481,9 @@ async function handleCheckCompatibility(extensionId, store = 'auto') {
     const crxBuffer = await getOrFetchCrxBuffer(extensionId, null, store);
     const resolvedStore = crxBuffer.__silverfoxStore || (store === 'edge' ? 'edge' : 'chrome');
     const zipBytes = CrxParser.extractZipFromCrx(crxBuffer);
-    const zip = await JSZip.loadAsync(zipBytes);
+    const zip = (typeof FastZip !== 'undefined' && FastZip.loadAsync)
+      ? await FastZip.loadAsync(zipBytes, JSZip)
+      : await JSZip.loadAsync(zipBytes);
 
     const manifestFile = zip.file('manifest.json');
     if (!manifestFile) {
@@ -542,7 +544,9 @@ async function handleInstallJitExtension(extensionId, options = {}, progressCall
     const crxBuffer = await getOrFetchCrxBuffer(extensionId, progressCallback, requestedStore);
     const resolvedStore = crxBuffer.__silverfoxStore || (requestedStore === 'edge' ? 'edge' : 'chrome');
     const zipBytes = CrxParser.extractZipFromCrx(crxBuffer);
-    const zip = await JSZip.loadAsync(zipBytes);
+    const zip = (typeof FastZip !== 'undefined' && FastZip.loadAsync)
+      ? await FastZip.loadAsync(zipBytes, JSZip)
+      : await JSZip.loadAsync(zipBytes);
 
     const translation = await Translator.translateExtension(zip, extensionId, {
       ...options,
@@ -673,7 +677,9 @@ async function handleConvertAndDownload(extensionId, options = {}, progressCallb
     }
 
     const zipBytes = CrxParser.extractZipFromCrx(crxBuffer);
-    const zip = await JSZip.loadAsync(zipBytes);
+    const zip = (typeof FastZip !== 'undefined' && FastZip.loadAsync)
+      ? await FastZip.loadAsync(zipBytes, JSZip)
+      : await JSZip.loadAsync(zipBytes);
 
     if (progressCallback) {
       progressCallback({

@@ -1362,44 +1362,60 @@
     }
 
     // I. Safe JS literal & CSS protocol normalization for chrome-extension:// references
+    // Reuses single-pass scan results when available so untouched JS files are never decompressed twice
     const cleanOrigExtId = /^[a-p]{32}$/i.test(extensionId || '') ? extensionId.toLowerCase() : '';
     const jsOriginConcatRegex = /(['"])chrome-extension:\/\/\1\s*\+\s*(?:chrome|browser)\.runtime\.id\b/g;
-    for (const fileKey of Object.keys(zip.files)) {
-      const entry = zip.files[fileKey];
-      if (!entry || entry.dir) continue;
-      if (fileKey.startsWith('silverfox-')) continue;
-      if (entry._data && entry._data.uncompressedSize > 2 * 1024 * 1024) continue;
+    const usePreindexedJs = Boolean(report && report.jsScanCompleted && Array.isArray(report.chromeExtRefFiles));
+    const jsCandidates = usePreindexedJs
+      ? report.chromeExtRefFiles
+      : Object.keys(zip.files).filter(fk => /\.(?:js|mjs)$/i.test(fk));
+    const cssCandidates = cleanOrigExtId
+      ? Object.keys(zip.files).filter(fk => /\.css$/i.test(fk))
+      : [];
 
-      if (/\.(?:js|mjs)$/i.test(fileKey)) {
-        try {
-          const rawJs = await entry.async('text');
-          if (!rawJs.includes('chrome-extension://')) continue;
-          const nextJs = rawJs.replace(jsOriginConcatRegex, "chrome.runtime.getURL('').slice(0, -1)");
-          if (nextJs !== rawJs) {
-            zip.file(fileKey, nextJs, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
-          }
-        } catch (_) {}
-      } else if (/\.css$/i.test(fileKey) && cleanOrigExtId) {
-        try {
-          const rawCss = await entry.async('text');
-          if (!rawCss.toLowerCase().includes(`chrome-extension://${cleanOrigExtId}/`)) continue;
-          const idCssRegex = new RegExp(`chrome-extension://${cleanOrigExtId}/`, 'gi');
-          const nextCss = rawCss.replace(idCssRegex, '/');
-          if (nextCss !== rawCss) {
-            zip.file(fileKey, nextCss, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
-          }
-        } catch (_) {}
-      }
+    const patchTargets = [...jsCandidates, ...cssCandidates];
+    const PATCH_CONCURRENCY = zip.__isFastZip ? 16 : 8;
+    for (let i = 0; i < patchTargets.length; i += PATCH_CONCURRENCY) {
+      const batch = patchTargets.slice(i, i + PATCH_CONCURRENCY);
+      await Promise.all(batch.map(async (fileKey) => {
+        const entry = zip.files[fileKey];
+        if (!entry || entry.dir) return;
+        if (fileKey.startsWith('silverfox-')) return;
+        if (entry._data && entry._data.uncompressedSize > 2 * 1024 * 1024) return;
+
+        if (/\.(?:js|mjs)$/i.test(fileKey)) {
+          try {
+            const rawJs = await entry.async('text');
+            if (!rawJs.includes('chrome-extension://')) return;
+            const nextJs = rawJs.replace(jsOriginConcatRegex, "chrome.runtime.getURL('').slice(0, -1)");
+            if (nextJs !== rawJs) {
+              zip.file(fileKey, nextJs, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
+            }
+          } catch (_) {}
+        } else if (/\.css$/i.test(fileKey) && cleanOrigExtId) {
+          try {
+            const rawCss = await entry.async('text');
+            if (!rawCss.toLowerCase().includes(`chrome-extension://${cleanOrigExtId}/`)) return;
+            const idCssRegex = new RegExp(`chrome-extension://${cleanOrigExtId}/`, 'gi');
+            const nextCss = rawCss.replace(idCssRegex, '/');
+            if (nextCss !== rawCss) {
+              zip.file(fileKey, nextCss, { compression: 'DEFLATE', compressionOptions: { level: 6 } });
+            }
+          } catch (_) {}
+        }
+      }));
     }
 
-    // 5. Preserve native compression on untouched archive entries (avoids re-deflating STOREd media)
-    const precompressedExt = /\.(?:png|jpe?g|gif|webp|avif|woff2?|mp[34]|ogg|webm|zip|gz|br)$/i;
-    for (const entry of Object.values(zip.files)) {
-      if (entry.dir) continue;
-      if (entry._data && entry._data.compression) {
-        entry.options.compression = entry._data.compression.magic === '\x08\x00' ? 'DEFLATE' : 'STORE';
-      } else if (!entry.options.compression) {
-        entry.options.compression = precompressedExt.test(entry.name) ? 'STORE' : 'DEFLATE';
+    // 5. Preserve native compression on untouched archive entries (FastZip handles this natively via zero-copy)
+    if (!zip.__isFastZip) {
+      const precompressedExt = /\.(?:png|jpe?g|gif|webp|avif|woff2?|mp[34]|ogg|webm|zip|gz|br)$/i;
+      for (const entry of Object.values(zip.files)) {
+        if (entry.dir) continue;
+        if (entry._data && entry._data.compression) {
+          entry.options.compression = entry._data.compression.magic === '\x08\x00' ? 'DEFLATE' : 'STORE';
+        } else if (!entry.options.compression) {
+          entry.options.compression = precompressedExt.test(entry.name) ? 'STORE' : 'DEFLATE';
+        }
       }
     }
 

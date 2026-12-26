@@ -326,7 +326,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
 
       updateLocalProgress(55, 'Inspecting manifest and source files', 'Parsing manifest.json and scanning code for API compatibility');
-      const zip = await JSZip.loadAsync(zipBuffer);
+      const zip = (typeof FastZip !== 'undefined' && FastZip.loadAsync)
+        ? await FastZip.loadAsync(zipBuffer, JSZip)
+        : await JSZip.loadAsync(zipBuffer);
       const manifestEntry = zip.file('manifest.json');
       if (!manifestEntry) {
         throw new Error('Archive does not contain a manifest.json file');

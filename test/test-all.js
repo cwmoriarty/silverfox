@@ -1583,6 +1583,41 @@ async function runTests() {
   console.log('  [PASS] JIT RPC gating, Bash wrapper delegation, packaging hygiene, and returnZipOnly fast path verified');
   passed++;
 
+  console.log('Test 46: Zero-Copy Binary ZIP Engine (FastZip) Integrity, Splicing, & Single-Pass Scan');
+  const FastZip = require('../core/fast-zip.js');
+  const srcFz = new JSZip();
+  srcFz.file('manifest.json', JSON.stringify({
+    manifest_version: 3,
+    name: 'FastZip Test Ext',
+    version: '1.0.0',
+    background: { service_worker: 'bg.js' },
+    action: { default_popup: 'popup.html' },
+    permissions: ['storage']
+  }));
+  srcFz.file('bg.js', 'const base = "chrome-extension://" + chrome.runtime.id;');
+  srcFz.file('popup.html', '<!doctype html><html><head></head><body>OK</body></html>');
+  srcFz.file('assets/logo.png', Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4]), { compression: 'STORE' });
+  srcFz.file('.DS_Store', 'junk');
+  const rawFzBytes = await srcFz.generateAsync({ type: 'uint8array' });
+
+  const fastArchive = await FastZip.loadAsync(rawFzBytes, JSZip);
+  assert.strictEqual(fastArchive.__isFastZip, true, 'FastZip must parse standard ZIP archives without JSZip fallback');
+  const fastRes = await Translator.translateExtension(fastArchive, 'd'.repeat(32));
+  assert.strictEqual(fastRes.success, true, 'FastZip translation must succeed');
+  assert.strictEqual(fastRes.report.jsScanCompleted, true, 'Single-pass scan must mark jsScanCompleted');
+  assert.ok(fastRes.report.chromeExtRefFiles.includes('bg.js'), 'Single-pass scan must index chrome-extension:// JS files');
+
+  // Verify FastZip output is 100% readable by JSZip with exact binary integrity & junk removal
+  const verifyFz = await JSZip.loadAsync(fastRes.output);
+  assert.strictEqual(verifyFz.file('.DS_Store'), null, 'FastZip must omit removed junk entries');
+  assert.ok(verifyFz.file('silverfox-shim.js'), 'FastZip must inject silverfox-shim.js');
+  const verifyBg = await verifyFz.file('bg.js').async('text');
+  assert.ok(verifyBg.includes("chrome.runtime.getURL('').slice(0, -1)"), 'FastZip + single-pass scan must rewrite chrome-extension:// concat');
+  const verifyPng = await verifyFz.file('assets/logo.png').async('uint8array');
+  assert.deepStrictEqual(Array.from(verifyPng), [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4], 'Zero-copy spliced binary assets must match byte-for-byte');
+  console.log('  [PASS] FastZip zero-copy splicing, CRC32 integrity, single-pass scan, and JSZip interoperability verified');
+  passed++;
+
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
 }
 

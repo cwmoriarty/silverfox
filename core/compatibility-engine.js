@@ -507,7 +507,11 @@
       blockers,
       warnings,
       fixesApplied: fixes,
-      scannedApis
+      scannedApis,
+      jsScanCompleted: Boolean(codeScanResults && codeScanResults.__jsScanCompleted),
+      chromeExtRefFiles: Array.isArray(codeScanResults && codeScanResults.__chromeExtRefFiles)
+        ? codeScanResults.__chromeExtRefFiles
+        : null
     };
   }
 
@@ -542,16 +546,22 @@
     }
 
     if (options.skipJsScan || jsFiles.length === 0) {
+      results.__jsScanCompleted = !options.skipJsScan;
+      results.__chromeExtRefFiles = [];
       return results;
     }
 
+    const chromeExtRefFiles = [];
     // Bounded-concurrency decompression + single-pass compiled regex scan
-    const CONCURRENCY = 8;
+    const CONCURRENCY = zip.__isFastZip ? 16 : 8;
     for (let i = 0; i < jsFiles.length; i += CONCURRENCY) {
       const batch = jsFiles.slice(i, i + CONCURRENCY);
       await Promise.all(batch.map(async (filename) => {
         try {
           const content = await zip.files[filename].async('text');
+          if (content.includes('chrome-extension://')) {
+            chromeExtRefFiles.push(filename);
+          }
           if (!content.includes('chrome.')) return;
 
           const counts = new Map();
@@ -568,6 +578,8 @@
       }));
     }
 
+    results.__jsScanCompleted = true;
+    results.__chromeExtRefFiles = chromeExtRefFiles;
     return results;
   }
 

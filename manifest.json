@@ -49,6 +49,7 @@
   "background": {
     "scripts": [
       "lib/jszip.min.js",
+      "core/fast-zip.js",
       "core/silverfox-shim.js",
       "core/crx-parser.js",
       "core/extension-recipes.js",
