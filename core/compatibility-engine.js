@@ -417,7 +417,7 @@
     // Inspect code scan results for fatal API usage vs unpermitted feature-detected/dead references
     if (codeScanResults && typeof codeScanResults === 'object') {
       for (const [apiName, occurrences] of Object.entries(codeScanResults)) {
-        if (apiName === '__hasNativeBinaries') continue;
+        if (apiName.startsWith('__')) continue;
         if (occurrences && occurrences.length > 0) {
           scannedApis.push({ api: apiName, count: occurrences.length, locations: occurrences.slice(0, 5) });
 
@@ -539,7 +539,7 @@
         results.__hasNativeBinaries = true;
       }
       const entry = zip.files[filename];
-      if (!options.skipJsScan && !entry.dir && (filename.endsWith('.js') || filename.endsWith('.mjs'))) {
+      if (!options.skipJsScan && !entry.dir && /\.(?:js|mjs)$/i.test(filename)) {
         if (entry._data && entry._data.uncompressedSize > MAX_SCAN_JS_BYTES) continue;
         jsFiles.push(filename);
       }

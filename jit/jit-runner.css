@@ -1,9 +1,10 @@
 :root {
-  --jit-bg: #f6f7f6;
-  --jit-surface: #ffffff;
-  --jit-border: #dfe4e1;
-  --jit-ink: #161d19;
-  --jit-muted: #55625b;
+  color-scheme: light dark;
+  --jit-bg: #f5f2eb;
+  --jit-surface: #fbf9f5;
+  --jit-border: #dcd5c6;
+  --jit-ink: #1c1b18;
+  --jit-muted: #4a473f;
   --jit-accent: #2d6a4f;
   --jit-accent-hover: #23533d;
   --jit-accent-tint: rgba(45, 106, 79, 0.11);
@@ -13,11 +14,11 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --jit-bg: #101513;
-    --jit-surface: #171f1b;
-    --jit-border: #28352f;
-    --jit-ink: #edf3ef;
-    --jit-muted: #9aa9a1;
+    --jit-bg: #131513;
+    --jit-surface: #1a1d1a;
+    --jit-border: #2e342e;
+    --jit-ink: #edeae2;
+    --jit-muted: #b3afa4;
     --jit-accent: #74c69d;
     --jit-accent-hover: #8fd4b2;
     --jit-accent-tint: rgba(116, 198, 157, 0.14);

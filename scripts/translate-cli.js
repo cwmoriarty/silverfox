@@ -29,11 +29,18 @@ async function main() {
     const a = args[i];
     if (a === '--force') {
       force = true;
-    } else if (a === '--id' && args[i + 1]) {
-      explicitId = args[++i];
+    } else if (a === '--id') {
+      if (!args[i + 1] || args[i + 1].startsWith('-')) {
+        console.error('[ERROR] --id requires a value.');
+        process.exit(1);
+      }
+      explicitId = args[++i].toLowerCase();
     } else if (a === '--help' || a === '-h') {
       console.log('Usage: node scripts/translate-cli.js <input.crx|input.zip> [output.xpi] [--force] [--id <32-char-id>]');
       process.exit(0);
+    } else if (a.startsWith('-')) {
+      console.error(`[ERROR] Unknown option: ${a}`);
+      process.exit(1);
     } else if (!inputPath) {
       inputPath = a;
     } else if (!outputPath) {

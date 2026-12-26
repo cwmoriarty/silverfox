@@ -82,21 +82,23 @@
 
     let response = null;
     for (let attempt = 0; attempt < 3; attempt++) {
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const connectTimer = controller ? setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS) : null;
       const fetchOpts = {
         method: 'GET',
         headers: {
           'Accept': 'application/x-chrome-extension,application/octet-stream,*/*'
         }
       };
-      if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
-        fetchOpts.signal = AbortSignal.timeout(FETCH_TIMEOUT_MS);
-      }
+      if (controller) fetchOpts.signal = controller.signal;
       try {
         response = await fetch(url, fetchOpts);
+        if (connectTimer) clearTimeout(connectTimer);
         if (!RETRYABLE_STATUSES.has(response.status) || attempt === 2) {
           break;
         }
       } catch (netErr) {
+        if (connectTimer) clearTimeout(connectTimer);
         if (attempt === 2) throw netErr;
       }
       await new Promise(r => setTimeout(r, 400 * Math.pow(2, attempt)));

@@ -17,7 +17,7 @@ import struct
 import sys
 import zipfile
 
-HOST_VERSION = '1.1.1'
+HOST_VERSION = '1.1.2'
 SAFE_GECKO_ID_RE = re.compile(r'^[A-Za-z0-9._@-]{3,100}$')
 PROTECTED_GECKO_IDS = {'silverfox@cwmoriarty.github.com'}
 

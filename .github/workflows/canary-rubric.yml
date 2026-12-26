@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firefox-channel: [beta, latest-nightly]
+        firefox-channel: [latest-beta, latest-nightly]
 
     steps:
       - name: Checkout repository

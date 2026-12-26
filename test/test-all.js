@@ -1644,6 +1644,28 @@ async function runTests() {
   console.log('  [PASS] CLI translator, Zen/Floorp support, privacy/legal docs, and updates.json verified');
   passed++;
 
+  console.log('Test 48: Audit Regression Guards (No __* Scan Leak, Uppercase .JS, FastZip Dir Normalization, CLI Flags)');
+  assert.strictEqual(
+    fastRes.report.scannedApis.some(a => String(a.api || '').startsWith('__')),
+    false,
+    'evaluateCompatibility must not leak __* metadata keys into report.scannedApis'
+  );
+  const upperZip = new JSZip();
+  upperZip.file('manifest.json', JSON.stringify({ manifest_version: 3, name: 'UpperJS', version: '1.0', permissions: ['tabCapture'] }));
+  upperZip.file('MAIN.JS', 'chrome.tabCapture.capture({}, () => {});');
+  upperZip.folder('subdir');
+  const upperRaw = await upperZip.generateAsync({ type: 'uint8array' });
+  const upperFast = await FastZip.loadAsync(upperRaw, JSZip);
+  const upperScan = await CompatibilityEngine.scanZipForApis(upperFast);
+  assert.ok(upperScan['chrome.tabCapture'].length > 0, 'scanZipForApis must match uppercase .JS/.MJS filenames');
+  const upperOut = await upperFast.generateAsync({ type: 'uint8array' });
+  const upperCheck = await JSZip.loadAsync(upperOut);
+  assert.ok(upperCheck.file('manifest.json'), 'FastZip output with directory entries must parse cleanly');
+  const badFlagRun = spawnSync(process.execPath, [path.join(__dirname, '..', 'scripts', 'translate-cli.js'), '--unknown-flag'], { encoding: 'utf8' });
+  assert.notStrictEqual(badFlagRun.status, 0, 'translate-cli.js must reject unknown flags');
+  console.log('  [PASS] Audit regression guards verified');
+  passed++;
+
   console.log(`\n[SUCCESS] All ${passed} tests passed successfully.`);
 }
 

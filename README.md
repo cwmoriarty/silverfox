@@ -3,7 +3,7 @@
 Install Google Chrome and Microsoft Edge extensions directly in Mozilla Firefox. Silverfox runs locally in your browser with zero external servers and zero telemetry.
 
 [![Website](https://img.shields.io/badge/Website-silverfox.cwmoriarty.com-2d6a4f.svg)](https://silverfox.cwmoriarty.com/)
-[![Test Suite](https://img.shields.io/badge/tests-47%20passed-brightgreen.svg)](test/test-all.js)
+[![Test Suite](https://img.shields.io/badge/tests-48%20passed-brightgreen.svg)](test/test-all.js)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Firefox WebExtension](https://img.shields.io/badge/Firefox-MV3%20Compatible-orange.svg)](manifest.json)
 [![Workarounds Catalog](https://img.shields.io/badge/workarounds-41%20documented-red.svg)](docs/WORKAROUNDS.md)

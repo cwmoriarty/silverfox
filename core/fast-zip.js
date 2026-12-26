@@ -63,17 +63,30 @@
     const stream = new StreamCtor('deflate-raw');
     const writer = stream.writable.getWriter();
     const reader = stream.readable.getReader();
-    const writePromise = writer.write(bytes).then(() => writer.close());
+
+    const writePromise = (async () => {
+      await writer.write(bytes);
+      await writer.close();
+    })();
+    // Prevent unhandled rejection if reader fails before writePromise is awaited
+    writePromise.catch(() => {});
+
     const chunks = [];
     let total = 0;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      total += value.byteLength;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        total += value.byteLength;
+      }
+      await writePromise;
+      return concatUint8Arrays(chunks, total);
+    } catch (err) {
+      try { await writer.abort(err); } catch (_) {}
+      try { await reader.cancel(err); } catch (_) {}
+      throw err;
     }
-    await writePromise;
-    return concatUint8Arrays(chunks, total);
   }
 
   async function inflateRaw(compressedBytes) {
@@ -95,7 +108,11 @@
       return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
     }
     if (typeof CompressionStream === 'function') {
-      return runWebStream(rawBytes, CompressionStream);
+      try {
+        return await runWebStream(rawBytes, CompressionStream);
+      } catch (_) {
+        return null;
+      }
     }
     return null; // Signal caller to fall back to STORE
   }
@@ -244,21 +261,22 @@
 
         if (!entry._dirty) {
           // ZERO-COPY PATH: reuse raw compressed bytes & CRC32 straight from source CRX
-          const compSlice = entry.dir ? new Uint8Array(0) : entry._getRawCompressedSlice();
+          const isDir = entry.dir;
+          const compSlice = isDir ? new Uint8Array(0) : entry._getRawCompressedSlice();
           const flags = entry._flags & ~0x0008; // Clear data-descriptor bit since header has exact sizes
           prepared[idx] = {
             nameBytes,
-            method: entry._compressionMethod,
+            method: isDir ? 0 : entry._compressionMethod,
             flags,
             dosTime: entry._dosTime,
             dosDate: entry._dosDate,
-            crc: entry._crc32,
-            compSize: compSlice.byteLength,
-            uncompSize: entry._uncompressedSize,
+            crc: isDir ? 0 : entry._crc32,
+            compSize: isDir ? 0 : compSlice.byteLength,
+            uncompSize: isDir ? 0 : entry._uncompressedSize,
             extAttr: entry._externalAttr,
             payload: compSlice
           };
-          totalLocalSize += 30 + nameLen + compSlice.byteLength;
+          totalLocalSize += 30 + nameLen + (isDir ? 0 : compSlice.byteLength);
           totalCdSize += 46 + nameLen;
           return;
         }
@@ -434,9 +452,12 @@
    */
   function parseZip(rawData) {
     if (!hasNativeRawCodec()) return null;
-    const buf = rawData instanceof Uint8Array
-      ? rawData
-      : (rawData instanceof ArrayBuffer ? new Uint8Array(rawData) : null);
+    let buf = null;
+    if (ArrayBuffer.isView(rawData)) {
+      buf = new Uint8Array(rawData.buffer, rawData.byteOffset, rawData.byteLength);
+    } else if (rawData instanceof ArrayBuffer) {
+      buf = new Uint8Array(rawData);
+    }
     if (!buf || buf.byteLength < 22) return null;
 
     const view = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
@@ -458,6 +479,10 @@
     }
     if (eocdOff < 0) return null;
 
+    const diskNum = view.getUint16(eocdOff + 4, true);
+    const cdDiskNum = view.getUint16(eocdOff + 6, true);
+    if (diskNum !== 0 || cdDiskNum !== 0) return null; // Multi-disk archive -> fallback
+
     const entryCount = view.getUint16(eocdOff + 10, true);
     const cdSize = view.getUint32(eocdOff + 12, true);
     const cdOffset = view.getUint32(eocdOff + 16, true);
@@ -469,8 +494,10 @@
     const archive = new FastZipArchive(buf);
     let pos = cdOffset;
     const cdEnd = cdOffset + cdSize;
+    let parsedCount = 0;
 
-    for (let i = 0; i < entryCount && pos + 46 <= cdEnd; i++) {
+    for (let i = 0; i < entryCount; i++) {
+      if (pos + 46 > cdEnd) return null;
       if (view.getUint32(pos, true) !== 0x02014B50) return null;
 
       const flags = view.getUint16(pos + 8, true);
@@ -495,7 +522,16 @@
       }
 
       const nameStart = pos + 46;
+      const nextPos = nameStart + nameLen + extraLen + commentLen;
+      if (nextPos > cdEnd) return null;
+
       const nameBytes = buf.subarray(nameStart, nameStart + nameLen);
+      // If UTF-8 flag (bit 11) is unset and filename has non-ASCII bytes, fall back to JSZip for CP437
+      if ((flags & 0x0800) === 0) {
+        for (let b = 0; b < nameBytes.length; b++) {
+          if (nameBytes[b] >= 0x80) return null;
+        }
+      }
       const name = textDecoder.decode(nameBytes);
 
       archive.files[name] = new FastZipEntry({
@@ -515,9 +551,11 @@
         nameBytes
       });
 
-      pos = nameStart + nameLen + extraLen + commentLen;
+      pos = nextPos;
+      parsedCount++;
     }
 
+    if (parsedCount !== entryCount) return null;
     return archive;
   }
 

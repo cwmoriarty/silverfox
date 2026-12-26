@@ -55,42 +55,66 @@ if (typeof browser !== 'undefined' && browser.storage && browser.storage.onChang
 
 const NATIVE_HOST_NAME = 'com.cwmoriarty.silverfox_installer';
 
-// In-memory + persistent cache for extension evaluations to avoid duplicate downloads across MV3 restarts
+// In-memory + versioned persistent cache for extension evaluations across MV3 event-page restarts
 const evaluationCache = new Map();
 const MAX_CACHE_SIZE = 100;
 const EVALUATION_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const EVAL_STORAGE_KEY = 'silverfoxEvalCacheV1';
-let evalCacheHydrated = false;
+const ENGINE_VERSION = (typeof browser !== 'undefined' && browser.runtime && typeof browser.runtime.getManifest === 'function')
+  ? (browser.runtime.getManifest()?.version || '1.1.2')
+  : '1.1.2';
+let evalCacheHydratePromise = null;
 
 // In-flight deduplication maps so rapid SPA nav or double clicks never fire duplicate CRX downloads
 const inFlightBuffers = new Map();
 const inFlightChecks = new Map();
 
-async function hydrateEvaluationCache() {
-  if (evalCacheHydrated) return;
-  evalCacheHydrated = true;
-  if (typeof browser === 'undefined' || !browser.storage || !browser.storage.local) return;
-  try {
-    const raw = await browser.storage.local.get(EVAL_STORAGE_KEY);
-    const saved = raw && raw[EVAL_STORAGE_KEY];
-    if (saved && typeof saved === 'object') {
-      const now = Date.now();
-      for (const [id, entry] of Object.entries(saved)) {
-        if (entry && entry.timestamp && now - entry.timestamp < EVALUATION_TTL_MS && entry.data) {
-          evaluationCache.set(id, entry);
+function hydrateEvaluationCache() {
+  if (evalCacheHydratePromise) return evalCacheHydratePromise;
+  evalCacheHydratePromise = (async () => {
+    if (typeof browser === 'undefined' || !browser.storage || !browser.storage.local) return;
+    try {
+      const raw = await browser.storage.local.get(EVAL_STORAGE_KEY);
+      const saved = raw && raw[EVAL_STORAGE_KEY];
+      if (saved && typeof saved === 'object') {
+        const now = Date.now();
+        let pruned = false;
+        for (const [id, entry] of Object.entries(saved)) {
+          if (
+            entry &&
+            entry.timestamp &&
+            entry.engineVersion === ENGINE_VERSION &&
+            now - entry.timestamp < EVALUATION_TTL_MS &&
+            entry.data
+          ) {
+            evaluationCache.set(id, entry);
+          } else {
+            pruned = true;
+          }
         }
+        if (pruned) persistEvaluationCache();
       }
-    }
-  } catch (_) {}
+    } catch (_) {}
+  })();
+  return evalCacheHydratePromise;
 }
 
 function persistEvaluationCache() {
   if (typeof browser === 'undefined' || !browser.storage || !browser.storage.local) return;
-  const obj = {};
-  for (const [id, entry] of evaluationCache.entries()) {
-    obj[id] = entry;
-  }
-  browser.storage.local.set({ [EVAL_STORAGE_KEY]: obj }).catch(() => {});
+  enqueueStorageOp(async () => {
+    const obj = {};
+    for (const [id, entry] of evaluationCache.entries()) {
+      // Omit large file-index arrays from persisted storage to keep local storage compact
+      const slimData = entry.data && entry.data.report
+        ? {
+            ...entry.data,
+            report: { ...entry.data.report, jsScanCompleted: false, chromeExtRefFiles: null }
+          }
+        : entry.data;
+      obj[id] = { timestamp: entry.timestamp, engineVersion: ENGINE_VERSION, data: slimData };
+    }
+    await browser.storage.local.set({ [EVAL_STORAGE_KEY]: obj }).catch(() => {});
+  });
 }
 
 // Binary buffer cache: prevents duplicate network fetches while enforcing a strict byte ceiling
@@ -191,12 +215,25 @@ async function getOrFetchCrxBuffer(extensionId, progressCallback, store = 'auto'
     return cached.buffer;
   }
 
-  if (inFlightBuffers.has(cacheKey)) {
-    return inFlightBuffers.get(cacheKey);
+  const existingFlight = inFlightBuffers.get(cacheKey) ||
+    (store === 'auto' ? (inFlightBuffers.get(`chrome:${extensionId}`) || inFlightBuffers.get(`edge:${extensionId}`)) : null);
+  if (existingFlight) {
+    if (typeof progressCallback === 'function') {
+      existingFlight.listeners.add(progressCallback);
+    }
+    return existingFlight.promise;
   }
 
+  const listeners = new Set();
+  if (typeof progressCallback === 'function') listeners.add(progressCallback);
+  const fanOutProgress = (prog) => {
+    for (const fn of listeners) {
+      try { fn(prog); } catch (_) {}
+    }
+  };
+
   const fetchPromise = (async () => {
-    const buffer = await CrxParser.fetchCrxBuffer(extensionId, progressCallback, { store });
+    const buffer = await CrxParser.fetchCrxBuffer(extensionId, fanOutProgress, { store });
     const resolvedStore = buffer.__silverfoxStore || (store === 'edge' ? 'edge' : 'chrome');
     const resolvedKey = `${resolvedStore}:${extensionId}`;
     const byteLength = buffer ? buffer.byteLength : 0;
@@ -221,7 +258,7 @@ async function getOrFetchCrxBuffer(extensionId, progressCallback, store = 'auto'
     return buffer;
   })();
 
-  inFlightBuffers.set(cacheKey, fetchPromise);
+  inFlightBuffers.set(cacheKey, { promise: fetchPromise, listeners });
   try {
     return await fetchPromise;
   } finally {
@@ -307,7 +344,7 @@ async function probeNativeInstaller() {
       return {
         available: true,
         permissionGranted: true,
-        version: res.version || '1.1.0',
+        version: res.version || ENGINE_VERSION,
         profileDir: res.profileDir || null
       };
     }
@@ -328,6 +365,10 @@ async function installViaNativeHost(xpiBytes, geckoId) {
   const u8 = xpiBytes instanceof Blob
     ? new Uint8Array(await xpiBytes.arrayBuffer())
     : (xpiBytes instanceof Uint8Array ? xpiBytes : new Uint8Array(xpiBytes));
+  // Native messaging frames cap at 64 MB; base64 adds 33% overhead, so fall back to Downloads above 45 MB
+  if (u8.byteLength > 45 * 1024 * 1024) {
+    return null;
+  }
   const resp = await browser.runtime.sendNativeMessage(NATIVE_HOST_NAME, {
     action: 'installXpi',
     geckoId,
@@ -595,6 +636,7 @@ async function handleCheckCompatibility(extensionId, store = 'auto') {
  * (zero .xpi signing and zero browser restart required).
  */
 async function handleInstallJitExtension(extensionId, options = {}, progressCallback) {
+  await hydrateEvaluationCache();
   const stopKeepAlive = createKeepAlive();
   try {
     const requestedStore = (options && options.store) || 'auto';
@@ -641,6 +683,10 @@ async function handleInstallJitExtension(extensionId, options = {}, progressCall
         const jitMap = (existing && existing[JitHost.STORAGE_KEY_EXTENSIONS] && typeof existing[JitHost.STORAGE_KEY_EXTENSIONS] === 'object')
           ? { ...existing[JitHost.STORAGE_KEY_EXTENSIONS] }
           : {};
+        // Delete before re-inserting so updated entries move to the MRU tail before LRU eviction
+        if (Object.prototype.hasOwnProperty.call(jitMap, bundle.extensionId)) {
+          delete jitMap[bundle.extensionId];
+        }
         jitMap[bundle.extensionId] = bundle;
         const keys = Object.keys(jitMap);
         const evictedDataKeys = [];
@@ -705,6 +751,7 @@ async function handleInstallJitExtension(extensionId, options = {}, progressCall
  * Handles converting and downloading the extension.
  */
 async function handleConvertAndDownload(extensionId, options = {}, progressCallback) {
+  await hydrateEvaluationCache();
   const stopKeepAlive = createKeepAlive();
   try {
     const requestedStore = (options && options.store) || 'auto';

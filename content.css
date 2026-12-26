@@ -1,14 +1,14 @@
 /* Silverfox Chrome & Edge Store Content Styles — milkweed.app green + light/dark mode */
 
 :root {
-  --sf-bg: #fafafa;
-  --sf-surface: #ffffff;
-  --sf-raised: #f4f4f5;
-  --sf-border: #e5e7eb;
-  --sf-border-strong: #d4d4d8;
-  --sf-text: #171717;
-  --sf-muted: #525252;
-  --sf-subtle: #737373;
+  --sf-bg: #f5f2eb;
+  --sf-surface: #fbf9f5;
+  --sf-raised: #ece7dc;
+  --sf-border: #dcd5c6;
+  --sf-border-strong: #c8bfb0;
+  --sf-text: #1c1b18;
+  --sf-muted: #4a473f;
+  --sf-subtle: #6b675c;
   --sf-accent: #2d6a4f;
   --sf-accent-hover: #23533d;
   --sf-accent-active: #1b4332;
@@ -21,14 +21,14 @@
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --sf-bg: #141415;
-    --sf-surface: #1b1b1d;
-    --sf-raised: #232326;
-    --sf-border: #2a2a2e;
-    --sf-border-strong: #3a3a40;
-    --sf-text: #f4f4f5;
-    --sf-muted: #a1a1aa;
-    --sf-subtle: #8b8b94;
+    --sf-bg: #131513;
+    --sf-surface: #1a1d1a;
+    --sf-raised: #232723;
+    --sf-border: #2e342e;
+    --sf-border-strong: #3e453e;
+    --sf-text: #edeae2;
+    --sf-muted: #b3afa4;
+    --sf-subtle: #969288;
     --sf-accent: #74c69d;
     --sf-accent-hover: #8fd4b2;
     --sf-accent-active: #5cb589;

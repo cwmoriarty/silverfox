@@ -79,6 +79,9 @@ def install_host(target_dirs=None):
         for reg_root in (
             rf'Software\Mozilla\NativeMessagingHosts\{HOST_NAME}',
             rf'Software\LibreWolf\NativeMessagingHosts\{HOST_NAME}',
+            rf'Software\Floorp\NativeMessagingHosts\{HOST_NAME}',
+            rf'Software\Waterfox\NativeMessagingHosts\{HOST_NAME}',
+            rf'Software\zen\NativeMessagingHosts\{HOST_NAME}',
         ):
             with winreg.CreateKey(winreg.HKEY_CURRENT_USER, reg_root) as key:
                 winreg.SetValueEx(key, '', 0, winreg.REG_SZ, written[0])
@@ -94,6 +97,27 @@ def uninstall_host(target_dirs=None):
         if os.path.isfile(manifest_path):
             os.remove(manifest_path)
             removed.append(manifest_path)
+
+    if platform.system() == 'Windows' and not target_dirs:
+        import winreg  # pylint: disable=import-outside-toplevel
+        for reg_root in (
+            rf'Software\Mozilla\NativeMessagingHosts\{HOST_NAME}',
+            rf'Software\LibreWolf\NativeMessagingHosts\{HOST_NAME}',
+            rf'Software\Floorp\NativeMessagingHosts\{HOST_NAME}',
+            rf'Software\Waterfox\NativeMessagingHosts\{HOST_NAME}',
+            rf'Software\zen\NativeMessagingHosts\{HOST_NAME}',
+        ):
+            try:
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, reg_root)
+            except OSError:
+                pass
+        script_dir = os.path.dirname(os.path.abspath(__file__))
+        bat_path = os.path.join(script_dir, 'native-host', 'silverfox_native_host.bat')
+        if os.path.isfile(bat_path):
+            try:
+                os.remove(bat_path)
+            except OSError:
+                pass
     return removed
 
 

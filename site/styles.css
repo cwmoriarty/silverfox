@@ -22,7 +22,7 @@
   --border-strong-dark: rgba(237, 234, 226, 0.2);
   --text-dark: #edeae2;
   --secondary-dark: #b3afa4;
-  --muted-dark: #8e8a80;
+  --muted-dark: #969288;
   --accent-dark: #74c69d;
   --accent-hover-dark: #8fd4b2;
   --accent-tint-dark: rgba(116, 198, 157, 0.14);
@@ -1142,4 +1142,25 @@ code {
 
 .footer-links a:hover {
   color: var(--text);
+}
+
+/* Legal & Privacy Document */
+.legal-doc {
+  max-inline-size: 46rem;
+}
+
+.legal-doc h2 {
+  margin-block: 2rem 0.625rem;
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.legal-doc p,
+.legal-doc li {
+  color: var(--secondary);
+}
+
+.legal-doc a {
+  color: var(--accent);
 }

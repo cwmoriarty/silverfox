@@ -106,8 +106,20 @@ def get_gecko_id(xpi_path):
         return None
 
 def main():
-    xpi_path = sys.argv[1] if len(sys.argv) > 1 else None
-    
+    args = sys.argv[1:]
+    explicit_profile = None
+    xpi_path = None
+    i = 0
+    while i < len(args):
+        if args[i] == '--profile' and i + 1 < len(args):
+            explicit_profile = os.path.expanduser(args[i + 1])
+            i += 2
+        elif not xpi_path:
+            xpi_path = args[i]
+            i += 1
+        else:
+            i += 1
+
     if not xpi_path:
         downloads = os.path.join(os.path.expanduser('~'), 'Downloads')
         candidates = glob.glob(os.path.join(downloads, '*-firefox.xpi'))
@@ -117,12 +129,12 @@ def main():
             
     if not xpi_path or not os.path.isfile(xpi_path):
         print('[ERROR] No .xpi file specified and none found in Downloads.')
-        print(f'Usage: {sys.argv[0]} /path/to/extension.xpi')
+        print(f'Usage: {sys.argv[0]} [--profile /path/to/profile] /path/to/extension.xpi')
         sys.exit(1)
         
     print(f'[INFO] Target package: {xpi_path}')
-    profile_dir = find_profile_dir()
-    if not profile_dir:
+    profile_dir = explicit_profile if explicit_profile else find_profile_dir()
+    if not profile_dir or not os.path.isdir(profile_dir):
         print('[ERROR] No active Firefox profile directory detected.')
         sys.exit(1)
         
