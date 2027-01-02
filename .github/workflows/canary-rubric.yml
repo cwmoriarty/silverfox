@@ -11,6 +11,9 @@ on:
         required: false
         default: '100'
 
+permissions:
+  contents: read
+
 jobs:
   canary-rubric:
     name: Rubric (${{ matrix.firefox-channel }})
@@ -43,9 +46,15 @@ jobs:
       - name: Run Silverfox live Firefox rubric
         env:
           FIREFOX_BINARY: ${{ steps.setup-firefox.outputs.firefox-path }}
+          INPUT_LIMIT: ${{ inputs.limit }}
+          FIREFOX_CHANNEL: ${{ matrix.firefox-channel }}
         run: |
-          LIMIT="${{ inputs.limit || '100' }}"
-          OUT_FILE=".rubric-cache/canary-${{ matrix.firefox-channel }}-summary.json"
+          LIMIT="${INPUT_LIMIT:-100}"
+          if ! [[ "${LIMIT}" =~ ^[1-9][0-9]*$ ]]; then
+            echo "Invalid limit input: ${LIMIT}" >&2
+            exit 1
+          fi
+          OUT_FILE=".rubric-cache/canary-${FIREFOX_CHANNEL}-summary.json"
           node test/rubric/run-rubric.js \
             --limit "${LIMIT}" \
             --workers 4 \

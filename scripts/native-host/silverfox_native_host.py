@@ -15,9 +15,11 @@ import os
 import re
 import struct
 import sys
+import tempfile
 import zipfile
 
 HOST_VERSION = '1.1.2'
+MAX_MANIFEST_BYTES = 1024 * 1024  # 1 MB cap for manifest.json inside .xpi
 SAFE_GECKO_ID_RE = re.compile(r'^[A-Za-z0-9._@-]{3,100}$')
 PROTECTED_GECKO_IDS = {'silverfox@cwmoriarty.github.com'}
 
@@ -87,17 +89,26 @@ def handle_request(req):
         manifest_gecko_id = None
         try:
             with zipfile.ZipFile(io.BytesIO(xpi_bytes), 'r') as zf:
-                with zf.open('manifest.json') as mf:
-                    manifest_data = json.load(mf)
-                    manifest_gecko_id = (
-                        manifest_data.get('browser_specific_settings', {})
-                        .get('gecko', {})
-                        .get('id')
-                    )
+                mf_info = zf.getinfo('manifest.json')
+                if mf_info.file_size > MAX_MANIFEST_BYTES:
+                    return {'ok': False, 'error': 'manifest.json exceeds 1 MB size limit'}
+                with zf.open(mf_info) as mf:
+                    raw_manifest = mf.read(MAX_MANIFEST_BYTES + 1)
+                    if len(raw_manifest) > MAX_MANIFEST_BYTES:
+                        return {'ok': False, 'error': 'manifest.json exceeds 1 MB size limit'}
+                    manifest_data = json.loads(raw_manifest.decode('utf-8'))
+                    if not isinstance(manifest_data, dict):
+                        return {'ok': False, 'error': 'manifest.json must be a JSON object'}
+                    bss = manifest_data.get('browser_specific_settings')
+                    gecko = bss.get('gecko') if isinstance(bss, dict) else None
+                    manifest_gecko_id = gecko.get('id') if isinstance(gecko, dict) else None
         except Exception as exc:
             return {'ok': False, 'error': f'Invalid .xpi archive: {exc}'}
 
-        gecko_id = manifest_gecko_id or req.get('geckoId', '')
+        if not manifest_gecko_id:
+            return {'ok': False, 'error': 'Missing browser_specific_settings.gecko.id in manifest.json'}
+
+        gecko_id = manifest_gecko_id
         if (
             not isinstance(gecko_id, str)
             or '..' in gecko_id
@@ -123,13 +134,21 @@ def handle_request(req):
             return {'ok': False, 'error': 'Refusing to overwrite symlinked extension package'}
         if os.path.dirname(os.path.realpath(dest_path)) != real_ext_dir:
             return {'ok': False, 'error': 'Resolved package path escapes profile extensions directory'}
-        tmp_path = f'{dest_path}.tmp.{os.getpid()}'
+        tmp_path = None
         try:
-            with open(tmp_path, 'wb') as out_f:
+            with tempfile.NamedTemporaryFile(
+                mode='wb',
+                dir=real_ext_dir,
+                prefix=f'.{gecko_id}.',
+                suffix='.tmp',
+                delete=False
+            ) as out_f:
+                tmp_path = out_f.name
                 out_f.write(xpi_bytes)
             os.replace(tmp_path, dest_path)
+            tmp_path = None
         finally:
-            if os.path.exists(tmp_path):
+            if tmp_path and os.path.exists(tmp_path):
                 try:
                     os.remove(tmp_path)
                 except OSError:
