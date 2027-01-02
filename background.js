@@ -447,7 +447,9 @@ async function createAmoJwt(issuer, secret, nowSec = Math.floor(Date.now() / 100
   }
   const enc = new TextEncoder();
   const header = toBase64Url(enc.encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })));
-  const jti = `${nowSec}-${Math.random().toString(36).slice(2, 12)}`;
+  const jti = typeof cryptoObj.randomUUID === 'function'
+    ? cryptoObj.randomUUID()
+    : toBase64Url(cryptoObj.getRandomValues(new Uint8Array(16)));
   const payload = toBase64Url(enc.encode(JSON.stringify({
     iss: String(issuer).trim(),
     jti,
@@ -472,6 +474,12 @@ async function createAmoJwt(issuer, secret, nowSec = Math.floor(Date.now() / 100
 async function signXpiWithAmo(xpiBlob, filename, geckoId, version, creds, progressCallback) {
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   const authHeader = async () => ({ Authorization: `JWT ${await createAmoJwt(creds.apiKey, creds.apiSecret)}` });
+  const withTimeout = (opts) => {
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      return { ...opts, signal: AbortSignal.timeout(30000) };
+    }
+    return opts;
+  };
 
   if (progressCallback) {
     progressCallback({ status: 'signing', percent: 92, message: 'Uploading package to Mozilla AMO for unlisted signing' });
@@ -481,11 +489,11 @@ async function signXpiWithAmo(xpiBlob, filename, geckoId, version, creds, progre
   form.append('upload', xpiBlob, filename);
   form.append('channel', 'unlisted');
 
-  const upRes = await fetch('https://addons.mozilla.org/api/v5/addons/upload/', {
+  const upRes = await fetch('https://addons.mozilla.org/api/v5/addons/upload/', withTimeout({
     method: 'POST',
     headers: await authHeader(),
     body: form
-  });
+  }));
   if (!upRes.ok) {
     throw new Error(`AMO upload rejected (HTTP ${upRes.status})`);
   }
@@ -493,11 +501,12 @@ async function signXpiWithAmo(xpiBlob, filename, geckoId, version, creds, progre
   const uploadUuid = upData.uuid;
   if (!uploadUuid) throw new Error('AMO upload response missing UUID');
 
+  let uploadProcessed = false;
   for (let attempt = 0; attempt < 20; attempt++) {
     await sleep(2500);
-    const pollRes = await fetch(`https://addons.mozilla.org/api/v5/addons/upload/${encodeURIComponent(uploadUuid)}/`, {
+    const pollRes = await fetch(`https://addons.mozilla.org/api/v5/addons/upload/${encodeURIComponent(uploadUuid)}/`, withTimeout({
       headers: await authHeader()
-    });
+    }));
     if (!pollRes.ok) continue;
     const pollData = await pollRes.json();
     if (pollData.processed) {
@@ -505,8 +514,12 @@ async function signXpiWithAmo(xpiBlob, filename, geckoId, version, creds, progre
         const msg = pollData.validation?.messages?.[0]?.message || 'AMO validation failed';
         throw new Error(`AMO validation error: ${msg}`);
       }
+      uploadProcessed = true;
       break;
     }
+  }
+  if (!uploadProcessed) {
+    throw new Error('Timed out waiting for Mozilla AMO upload validation');
   }
 
   if (progressCallback) {
@@ -514,17 +527,17 @@ async function signXpiWithAmo(xpiBlob, filename, geckoId, version, creds, progre
   }
 
   const verUrl = `https://addons.mozilla.org/api/v5/addons/addon/${encodeURIComponent(geckoId)}/versions/${encodeURIComponent(version)}/`;
-  let verRes = await fetch(verUrl, {
+  let verRes = await fetch(verUrl, withTimeout({
     method: 'PUT',
     headers: { ...(await authHeader()), 'Content-Type': 'application/json' },
     body: JSON.stringify({ upload: uploadUuid })
-  });
+  }));
   if (verRes.status === 404) {
-    verRes = await fetch('https://addons.mozilla.org/api/v5/addons/addon/', {
+    verRes = await fetch('https://addons.mozilla.org/api/v5/addons/addon/', withTimeout({
       method: 'POST',
       headers: { ...(await authHeader()), 'Content-Type': 'application/json' },
       body: JSON.stringify({ version: { upload: uploadUuid } })
-    });
+    }));
   }
   if (!verRes.ok) {
     throw new Error(`AMO version creation failed (HTTP ${verRes.status})`);
@@ -532,11 +545,15 @@ async function signXpiWithAmo(xpiBlob, filename, geckoId, version, creds, progre
 
   for (let attempt = 0; attempt < 20; attempt++) {
     await sleep(2500);
-    const checkRes = await fetch(verUrl, { headers: await authHeader() });
+    const checkRes = await fetch(verUrl, withTimeout({ headers: await authHeader() }));
     if (!checkRes.ok) continue;
     const checkData = await checkRes.json();
     if (checkData && checkData.file && checkData.file.url) {
-      return checkData.file.url;
+      const fileUrl = String(checkData.file.url);
+      if (!/^https:\/\//i.test(fileUrl)) {
+        throw new Error('AMO returned a non-HTTPS download URL');
+      }
+      return fileUrl;
     }
   }
   throw new Error('Timed out waiting for Mozilla AMO signature');

@@ -59,7 +59,9 @@
     return out;
   }
 
-  async function runWebStream(bytes, StreamCtor) {
+  const MAX_INFLATE_BYTES = 64 * 1024 * 1024; // 64 MB per-entry decompression cap
+
+  async function runWebStream(bytes, StreamCtor, maxOutputBytes = 0) {
     const stream = new StreamCtor('deflate-raw');
     const writer = stream.writable.getWriter();
     const reader = stream.readable.getReader();
@@ -77,8 +79,11 @@
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        chunks.push(value);
         total += value.byteLength;
+        if (maxOutputBytes > 0 && total > maxOutputBytes) {
+          throw new Error(`ZIP entry exceeds maximum decompressed size (${maxOutputBytes} bytes)`);
+        }
+        chunks.push(value);
       }
       await writePromise;
       return concatUint8Arrays(chunks, total);
@@ -89,14 +94,14 @@
     }
   }
 
-  async function inflateRaw(compressedBytes) {
+  async function inflateRaw(compressedBytes, maxOutputBytes = MAX_INFLATE_BYTES) {
     if (compressedBytes.byteLength === 0) return new Uint8Array(0);
     if (nodeZlib && typeof nodeZlib.inflateRawSync === 'function') {
-      const buf = nodeZlib.inflateRawSync(compressedBytes);
+      const buf = nodeZlib.inflateRawSync(compressedBytes, { maxOutputLength: maxOutputBytes });
       return new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength);
     }
     if (typeof DecompressionStream === 'function') {
-      return runWebStream(compressedBytes, DecompressionStream);
+      return runWebStream(compressedBytes, DecompressionStream, maxOutputBytes);
     }
     throw new Error('No native deflate-raw decompressor available');
   }
